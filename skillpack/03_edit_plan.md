@@ -36,3 +36,10 @@ start,end,zoom,note
 ## 결과물 쓰는 법
 - CapCut, Vrew, Premiere: B 표를 보고 컷, `subtitles.srt`는 자막 가져오기로 불러오기
 - 자동 렌더링: `python3 tools/render.py 원본.mp4 edit_plan.csv --srt subtitles.srt`
+
+## AI 없이 자동으로 1차 편집본 만들기 (추천: 이걸 먼저 돌리고 AI에게 다듬게 하기)
+`bash tools/pipeline.sh my_videos/영상.mp4 [대본.txt]`
+1. whisperX가 목소리를 단어 단위로 받아씀 (`words.json`)
+2. FFmpeg 무음·"음/어" 자동 컷 → `edit_plan.csv` (이 형식 그대로라서 AI에게 보여주고 고치게 하면 됨)
+3. 컷 편집 렌더
+4. 대본이 있으면 HyperFrames 모션 자막, 없으면 SRT 자막

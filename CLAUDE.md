@@ -16,6 +16,13 @@
 3. 수치(컷 리듬, 색, 라우드니스) + 시각 관찰을 my_style_profile.md 1번 표에 기록. 여러 영상의 공통점 = 핵심 스킬
 4. 2번 "내 색깔"이 비어 있으면 사용자에게 물어본다
 
+## 도구 (README 참고)
+- whisperX `tools/transcribe.py` → `analysis/<이름>/words.json` (단어 시간). 대본이 있으면 반드시 `--script`
+- FFmpeg `tools/autocut.py`(무음·군더더기 컷 계획) → `tools/render.py`(컷·줌·자막·음량)
+- HyperFrames `tools/motion.py` (대본 → 자막+모션, `skillpack/04_script_to_motion.md` 형식). 생성 후 `output/motion_<이름>/`에서 `npx hyperframes lint .`로 오류 0 확인하고, 렌더 결과 프레임을 직접 보고 확인
+- 한 번에: `bash tools/pipeline.sh 영상 [대본] [강조색]`. 색·자막 설정은 my_style_profile.md 레시피 값을 쓴다
+- 이 클라우드 환경에서는 huggingface.co가 막혀 있으면 whisperX 모델을 못 받는다. 그 경우 사용자에게 네트워크 허용을 요청한다
+
 ## 사용자 영상 편집 시
 - my_style_profile.md 3번 레시피를 따르되 레퍼런스를 그대로 복제하지 않는다 (같은 폰트·같은 멘트·같은 구성 X). 리듬과 원리만 가져오고, 표현은 사용자 색깔로.
 - `skillpack/03_edit_plan.md` 형식으로 edit_plan.csv + subtitles.srt를 만든 뒤 `python3 tools/render.py`로 렌더링 → `output/`

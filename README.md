@@ -10,10 +10,16 @@ skillpack/                 ← 이 폴더만 있으면 어떤 AI든 사용 가�
   01_analyze_reference.md  레퍼런스 분석 절차 + 복붙 프롬프트
   02_my_color_interview.md 내 색깔 찾기 인터뷰
   03_edit_plan.md          편집 계획 출력 형식 (CSV + SRT)
+  04_script_to_motion.md   대본 → 모션그래픽 대본 형식
   my_style_profile.md      ★ 유일한 기준 파일. 계속 업데이트됨
 tools/
+  pipeline.sh              ★ 원본 영상 한 번에 자동 편집 (아래 3개 도구 연결)
+  transcribe.py            [whisperX] 목소리를 단어 단위로 받아써서 정확한 자막
+  autocut.py               [FFmpeg] 무음·"음/어" 자동 컷 + 펀치인 줌 계획
+  render.py                [FFmpeg] CSV + SRT로 컷 편집·자막·음량 맞춤
+  motion.py                [HyperFrames] 대본 → 자막 + 모션그래픽
   analyze.py               레퍼런스를 숫자로 분석 (컷 리듬, 색, 음량) + 캡처
-  render.py                AI가 준 CSV + SRT로 자동 편집
+  setup.sh                 처음 한 번 설치
   make_bundle.sh           스킬팩 + 분석 결과를 zip 하나로 묶기
 ```
 
@@ -36,7 +42,25 @@ tools/
    - 편집 앱(CapCut, Vrew, Premiere)에서 표 보고 컷 + SRT 자막 불러오기, 또는
    - `python3 tools/render.py 내영상.mp4 edit_plan.csv --srt subtitles.srt --color FFE14D`
 
+## 영상 자동 편집 3종 세트
+처음 한 번: `bash tools/setup.sh` (FFmpeg, Node.js 22 이상, Python 3 필요)
+
+| 도구 | 하는 일 | 명령 |
+|---|---|---|
+| **whisperX** | 목소리를 0.01초 단위 단어로 받아씀. 대본이 있으면 대본 글자를 목소리에 정렬해서 오타 0 | `python3 tools/transcribe.py 영상.mp4 --script 대본.txt` |
+| **FFmpeg** | 무음·군더더기 말 자동 컷, 펀치인 줌, 자막 입히기, 음량 -14 LUFS | `python3 tools/autocut.py 영상.mp4 --words words.json` → `python3 tools/render.py ...` |
+| **HyperFrames** | 대본을 읽고 단어별 등장 자막, 제목 카드, 숫자 강조, 목록 모션 | `python3 tools/motion.py 대본.txt --render` |
+
+한 번에: `bash tools/pipeline.sh my_videos/영상.mp4 대본.txt FFE14D`
+→ `output/영상_motion.mp4` (대본 없으면 `output/영상_final.mp4`)
+
+자막 정확도 올리는 요령
+1. 대본이 있으면 꼭 `--script`로 주기 (받아쓰기 대신 대본 글자를 그대로 씀)
+2. 대본이 없으면 `--hint "브랜드명, 사람 이름"`으로 자주 틀리는 단어 알려주기
+3. 결과 `words.json`이나 `.srt`를 AI에게 보여주고 오타만 고치게 한 뒤 `--import`로 다시 읽기
+
 ## 꼭 지킬 것
 - **기준 파일은 하나**: 여러 AI에서 따로 업데이트하면 내용이 갈라집니다. 항상 최신 `my_style_profile.md`를 올리고, 받은 결과로 덮어쓰세요.
 - 레퍼런스의 원리와 리듬만 가져오고, 남의 장면·음악·멘트는 결과물에 넣지 않습니다.
-- 필요한 프로그램(직접 렌더링할 때만): Python 3, ffmpeg
+- 필요한 프로그램(직접 렌더링할 때만): Python 3, FFmpeg, Node.js 22 이상
+- 기본 폰트 Pretendard는 무료(OFL)로 상업용 사용 가능. 내 폰트는 `--font-file`

@@ -2,7 +2,7 @@
 """AI가 만든 edit_plan.csv(+ subtitles.srt)로 영상을 자동 편집한다. 어떤 AI가 만든 계획이든 형식만 맞으면 된다.
 
 사용법: python3 tools/render.py 원본.mp4 edit_plan.csv [--srt subtitles.srt] [--out output/결과.mp4]
-        [--font-size 16] [--color FFFFFF] [--lufs -14]
+        [--font-size 16] [--color FFFFFF] [--font-file 내폰트.ttf] [--lufs -14]
 CSV 열: start,end,zoom,note  (원본 기준 초, 남길 구간만)
 """
 import argparse, csv, subprocess, sys
@@ -14,6 +14,7 @@ def main():
     ap.add_argument("--srt"); ap.add_argument("--out")
     ap.add_argument("--font-size", type=int, default=16)
     ap.add_argument("--color", default="FFFFFF", help="자막 색 RRGGBB")
+    ap.add_argument("--font-file", help="자막 폰트 파일 (없으면 Pretendard ExtraBold)")
     ap.add_argument("--lufs", type=float, default=-14)
     a = ap.parse_args()
 
@@ -42,9 +43,18 @@ def main():
     if a.srt:
         srt = str(Path(a.srt).resolve()).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
         bgr = a.color[4:6] + a.color[2:4] + a.color[0:2]
-        style = (f"FontSize={a.font_size},Bold=1,PrimaryColour=&H00{bgr},"
+        root = Path(__file__).resolve().parent.parent
+        ff = Path(a.font_file) if a.font_file else root / "node_modules/pretendard/dist/public/static/Pretendard-ExtraBold.otf"
+        font_opt = ""
+        if ff.exists():
+            fdir = str(ff.resolve().parent).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+            fname = "Pretendard ExtraBold" if not a.font_file else ff.stem.replace("-", " ")
+            font_opt, fdir_opt = f"FontName={fname},", f":fontsdir='{fdir}'"
+        else:
+            fdir_opt = ""
+        style = (f"{font_opt}FontSize={a.font_size},Bold=1,PrimaryColour=&H00{bgr},"
                  "OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=60")
-        parts.append(f"[vc]subtitles='{srt}':force_style='{style}'[vs]")
+        parts.append(f"[vc]subtitles='{srt}'{fdir_opt}:force_style='{style}'[vs]")
         vout = "[vs]"
     parts.append(f"[ac]loudnorm=I={a.lufs}:TP=-1.5:LRA=11[ao]")
 
