@@ -1,0 +1,42 @@
+# 🎬 나만의 영상 편집 스킬팩
+
+레퍼런스 영상에서 편집 기술을 뜯어 배우고, 내 영상을 **내 색깔로** 편집하기 위한 파일 모음입니다.
+**Claude, ChatGPT, Gemini 어디서든** 같은 파일로 같은 결과를 냅니다.
+
+## 구조: "두뇌"는 아무 AI나, "기준"은 파일 하나
+```
+skillpack/                 ← 이 폴더만 있으면 어떤 AI든 사용 가능
+  00_SYSTEM.md             AI에게 줄 역할과 원칙 (지침 칸에 붙여넣기)
+  01_analyze_reference.md  레퍼런스 분석 절차 + 복붙 프롬프트
+  02_my_color_interview.md 내 색깔 찾기 인터뷰
+  03_edit_plan.md          편집 계획 출력 형식 (CSV + SRT)
+  my_style_profile.md      ★ 유일한 기준 파일. 계속 업데이트됨
+tools/
+  analyze.py               레퍼런스를 숫자로 분석 (컷 리듬, 색, 음량) + 캡처
+  render.py                AI가 준 CSV + SRT로 자동 편집
+  make_bundle.sh           스킬팩 + 분석 결과를 zip 하나로 묶기
+```
+
+## AI별 설정 (한 번만)
+| AI | 어디에 넣나 | 영상 분석 |
+|---|---|---|
+| **ChatGPT** | 맞춤형 GPT 만들기 → 지침에 `00_SYSTEM.md`, 지식에 나머지 파일 | 짧은 영상 업로드 가능. 길면 `report.md` + 캡처 이미지 |
+| **Gemini** | Gem 만들기 → 안내에 `00_SYSTEM.md`, 파일에 나머지 | **영상을 직접 보고 소리까지 이해. 레퍼런스 분석에 가장 강함** |
+| **Claude** | 프로젝트 지침 + 파일, 또는 이 저장소에서 Claude Code | `analyze.py` 결과 + 캡처를 직접 봄. 렌더링까지 직접 실행 |
+
+추천 조합: **분석은 Gemini**(영상을 통째로 봄), **편집 계획과 렌더링은 Claude Code나 아무 AI**.
+어느 쪽이든 결과를 `my_style_profile.md`에 저장하면 다음 AI가 이어받습니다.
+
+## 사용 순서
+1. 레퍼런스 분석: `01_analyze_reference.md`의 프롬프트를 복붙하고 영상 첨부 → 나온 표를 `my_style_profile.md` 1번에 붙이기
+2. 내 색깔: `02_my_color_interview.md` 프롬프트로 인터뷰 → 2번 칸 저장
+3. 레시피: "1번과 2번을 합쳐서 3번 레시피 표를 채워줘" → 저장
+4. 편집: `03_edit_plan.md` 프롬프트 + 내 원본 영상 → `edit_plan.csv`, `subtitles.srt` 받기
+5. 완성:
+   - 편집 앱(CapCut, Vrew, Premiere)에서 표 보고 컷 + SRT 자막 불러오기, 또는
+   - `python3 tools/render.py 내영상.mp4 edit_plan.csv --srt subtitles.srt --color FFE14D`
+
+## 꼭 지킬 것
+- **기준 파일은 하나**: 여러 AI에서 따로 업데이트하면 내용이 갈라집니다. 항상 최신 `my_style_profile.md`를 올리고, 받은 결과로 덮어쓰세요.
+- 레퍼런스의 원리와 리듬만 가져오고, 남의 장면·음악·멘트는 결과물에 넣지 않습니다.
+- 필요한 프로그램(직접 렌더링할 때만): Python 3, ffmpeg
