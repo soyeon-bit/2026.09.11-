@@ -14,8 +14,8 @@
   --dark:#3a2e29;
   --wood:#6f9b5a; --fire:#d06e60; --earth:#bf9d66; --metal:#a9a9a9; --water:#4f6f96;
   --radius:22px;
-  --brush:'Nanum Brush Script', 'East Sea Dokdo', cursive;
-  --hand:'Gaegu', 'Hi Melody', cursive;
+  --brush:'East Sea Dokdo', 'Nanum Brush Script', cursive;
+  --hand:'Gamja Flower', 'Gaegu', cursive;
   --body:'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -29,7 +29,7 @@ a{color:inherit}
 
 /* header */
 .top{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;position:sticky;top:0;z-index:20;background:rgba(248,245,239,.94);backdrop-filter:blur(8px)}
-.logo{font-family:var(--brush);font-size:38px;line-height:1;letter-spacing:1px;text-decoration:none;display:flex;align-items:flex-end;gap:4px}
+.logo{font-family:var(--brush);font-size:46px;line-height:1;letter-spacing:1px;text-decoration:none;display:flex;align-items:flex-end;gap:4px}
 .logo .seal{display:inline-flex;width:17px;height:17px;border:1.5px solid var(--red);color:var(--red);font-size:11px;font-family:serif;align-items:center;justify-content:center;border-radius:3px;margin-bottom:6px}
 .top.center{justify-content:center}
 .top .iconbtn{position:absolute;top:14px;background:none;border:0;padding:6px;color:var(--ink)}
@@ -242,7 +242,7 @@ textarea.input{min-height:140px;resize:vertical}
 .relmap .mg-sc{font-family:var(--hand);font-size:13px;fill:#fff;font-weight:700}
 .relmap .mg-empty{font-size:10px;fill:rgba(255,255,255,.95);pointer-events:auto;cursor:pointer}
 .relmap .mg-more{font-size:12px;font-weight:700;fill:#fff}
-.relmap .mg-me{font-size:13px;font-weight:700;fill:#fff}
+.relmap .mg-me{font-size:12px;font-weight:700;fill:#3b2b25}
 .relmap .mg-me-e{font-size:20px}
 .relmap .slot,.relmap .pin{cursor:pointer;transition:filter .15s}
 .relmap .slot:hover,.relmap .pin:hover{filter:brightness(1.08)}
@@ -253,4 +253,11 @@ textarea.input{min-height:140px;resize:vertical}
 .cat b{display:block;font-family:var(--hand);font-size:24px;line-height:1.1}
 .cat small{color:var(--ink-2);font-size:15px}
 .cat .arr{margin-left:auto;color:var(--accent);font-size:22px}
-.openchat{display:flex;align-items:center;justify-content:center;gap:8px;background:#fee500;color:#191600;border-radius:18px;padding:16px;font-weight:700;font-size:17px;text-decoration:none}
+
+/* 아기호랑이 이미지 */
+img.tiger{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 10px rgba(80,50,20,.12))}
+.mascot-wrap img.tiger{width:150px}
+.hero-card .mascot img.tiger{width:100%}
+/* 감자꽃은 굵기가 하나뿐이라 가짜 굵게 처리 방지 */
+.hand,.big-title,.section-title,.speech,.quote,.yk .v,.manual .v,.pack .ct,.pack .pr,.pack .dc,.rank .n,.rank .sc,.verdict,.cat b,.topic .body .hl,.check{font-weight:400!important}
+.relmap .mg-t,.relmap .mg-sc{font-weight:400}

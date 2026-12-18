@@ -15,7 +15,6 @@
       { name: '넉넉 꾸러미', n: 5, price: 19900 },
       { name: '듬뿍 꾸러미', n: 10, price: 34900 }
     ],
-    openChat: 'https://open.kakao.com/o/XXXXXXX', // 카카오 오픈채팅 문의방 링크로 교체
     biz: {
       company: '[상호명]', ceo: '[대표자명]', regNo: '[사업자등록번호]', mailOrder: '[통신판매업 신고번호]',
       address: '[사업장 주소(시·구까지만)]', email: 'contact@example.com', since: '2027년 1월 1일'
@@ -49,41 +48,15 @@
     setTimeout(() => t.remove(), 2200);
   }
 
-  /* ===================== 마스코트 (오리지널 SVG) ===================== */
+  /* ===================== 마스코트 (아기호랑이 투명 이미지) ===================== */
+  // t1 주황 웃음 · t2 흰범 · t3 누렁범 · t4 복숭범(손인사) · t5 잿빛범(윙크) · t6 아기범(발바닥)
+  const TIGER_BY = {
+    'smile/brush': 't1', 'smile/': 't1', 'smile/heart': 't2', 'wink/heart': 't4',
+    'wink/fan': 't5', 'sleepy/fan': 't3', 'sleepy/zzz': 't5', 'smile/coin': 't6'
+  };
   function mascot(mood = 'smile', prop = '') {
-    const eyes = mood === 'wink'
-      ? '<path d="M70 104 q8 -7 16 0" stroke="#2f2722" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="122" cy="102" r="6" fill="#2f2722"/>'
-      : mood === 'sleepy'
-      ? '<path d="M70 104 q8 5 16 0" stroke="#2f2722" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M114 104 q8 5 16 0" stroke="#2f2722" stroke-width="4" fill="none" stroke-linecap="round"/>'
-      : '<circle cx="78" cy="102" r="6" fill="#2f2722"/><circle cx="122" cy="102" r="6" fill="#2f2722"/><circle cx="80" cy="100" r="2" fill="#fff"/><circle cx="124" cy="100" r="2" fill="#fff"/>';
-    const props = {
-      fan: '<g transform="translate(150 140) rotate(20)"><path d="M0 0 L-30 -40 A50 50 0 0 1 30 -40 Z" fill="#f3e1c2" stroke="#2f2722" stroke-width="3"/><path d="M0 0 L-15 -45 M0 0 L0 -48 M0 0 L15 -45" stroke="#c98a3e" stroke-width="2"/><rect x="-3" y="0" width="6" height="22" rx="3" fill="#8a5a2b"/></g>',
-      brush: '<g transform="translate(152 150) rotate(-25)"><rect x="-4" y="-50" width="8" height="46" rx="3" fill="#8a5a2b" stroke="#2f2722" stroke-width="2.5"/><path d="M-6 -4 Q0 22 6 -4 Z" fill="#2f2722"/></g>',
-      heart: '<path d="M160 60 c-8 -14 -28 -6 -18 10 l18 18 l18 -18 c10 -16 -10 -24 -18 -10z" fill="#e57d74" stroke="#2f2722" stroke-width="2.5"/>',
-      coin: '<g transform="translate(160 150)"><circle r="20" fill="#e8b85c" stroke="#2f2722" stroke-width="3"/><rect x="-6" y="-6" width="12" height="12" fill="#fff8ea" stroke="#2f2722" stroke-width="2.5"/></g>',
-      zzz: '<text x="150" y="60" font-family="Gaegu" font-size="26" fill="#9a8f85">z z</text>'
-    };
-    return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="${CONFIG.mascot}" role="img">
-      <ellipse cx="100" cy="192" rx="54" ry="6" fill="#000" opacity=".06"/>
-      <path d="M58 150 q-6 40 42 40 q48 0 42 -40z" fill="#f2a24b" stroke="#2f2722" stroke-width="3.5"/>
-      <path d="M78 160 q22 14 44 0 l-4 26 h-36z" fill="#fff6ea" stroke="#2f2722" stroke-width="3"/>
-      <path d="M100 152 v34" stroke="#2f2722" stroke-width="2.5"/>
-      <circle cx="62" cy="72" r="15" fill="#f2a24b" stroke="#2f2722" stroke-width="3.5"/><circle cx="62" cy="72" r="7" fill="#fbd7b4"/>
-      <circle cx="138" cy="72" r="15" fill="#f2a24b" stroke="#2f2722" stroke-width="3.5"/><circle cx="138" cy="72" r="7" fill="#fbd7b4"/>
-      <ellipse cx="100" cy="110" rx="56" ry="48" fill="#f2a24b" stroke="#2f2722" stroke-width="3.5"/>
-      <path d="M100 64 v14 M88 66 l4 12 M112 66 l-4 12" stroke="#2f2722" stroke-width="3.5" stroke-linecap="round"/>
-      <path d="M46 104 h14 M47 116 h12 M154 104 h-14 M153 116 h-12" stroke="#2f2722" stroke-width="3.5" stroke-linecap="round"/>
-      <ellipse cx="100" cy="128" rx="30" ry="22" fill="#fff6ea"/>
-      ${eyes}
-      <ellipse cx="66" cy="120" rx="8" ry="5" fill="#f08a7e" opacity=".55"/><ellipse cx="134" cy="120" rx="8" ry="5" fill="#f08a7e" opacity=".55"/>
-      <path d="M94 118 q6 5 12 0 q-6 6 -12 0z" fill="#2f2722" stroke="#2f2722" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M100 122 v6 M100 128 q-7 7 -12 2 M100 128 q7 7 12 2" stroke="#2f2722" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <ellipse cx="100" cy="62" rx="74" ry="11" fill="#2f2722" opacity=".92"/>
-      <path d="M74 60 q0 -34 26 -34 q26 0 26 34z" fill="#2f2722"/>
-      <ellipse cx="100" cy="62" rx="74" ry="11" fill="none" stroke="#5a4a40" stroke-width="1.5"/>
-      <path d="M58 66 q-4 40 6 60 M142 66 q4 40 -6 60" stroke="#2f2722" stroke-width="2" fill="none" stroke-dasharray="2 5" stroke-linecap="round"/>
-      ${props[prop] || ''}
-    </svg>`;
+    const t = TIGER_BY[`${mood}/${prop}`] || 't1';
+    return `<img class="tiger" src="assets/tigers/cut/${t}.webp" alt="${CONFIG.mascot}" loading="lazy">`;
   }
 
   /* ===================== 아이콘 ===================== */
@@ -445,7 +418,7 @@
       }
     });
     const type = Saju.typeOf(rMe);
-    svg += `<circle cx="${C}" cy="${C}" r="${R0 - 3}" fill="#2f2722"/><text x="${C}" y="${C - 4}" class="mg-me-e">${type.em}</text><text x="${C}" y="${C + 17}" class="mg-me">${esc(me.name.slice(0, 4))}</text>`;
+    svg += `<circle cx="${C}" cy="${C}" r="${R0 - 3}" fill="#fffaf2"/><image href="assets/tigers/cut/t1.webp" x="${C - 25}" y="${C - 42}" width="50" height="62"/><text x="${C}" y="${C + 34}" class="mg-me">${esc(me.name.slice(0, 4))}</text>`;
     return `<svg class="relmap" viewBox="0 0 400 400" role="img" aria-label="${esc(me.name)}의 관계 지도">${svg}</svg>`;
   }
 
@@ -672,10 +645,6 @@
   /* ===================== 문의 ===================== */
   function pageContact() {
     header('sub'); tabbar('');
-    const faqs = [
-      ['음력 생일인데 어떻게 입력하나요?', '생년월일 입력에서 「음력」을 고르세요. 윤달에 태어났다면 「음력(윤달)」을 골라주세요.'],
-      ['태어난 시간을 몰라요.', '「모름」에 체크하면 시주를 빼고 풀어드려요. 성향·연애 등 대부분의 풀이는 그대로 볼 수 있어요.'],
-    ];
     const cats = [
       ['⚠️', '오류 문의', '풀이가 안 떴나요?', '결제는 됐는데 풀이가 안 보이면 결제일시·금액과 함께 알려주세요.'],
       ['💬', '피드백', '이렇게 바뀌면 좋겠어요', '불편했던 점, 있었으면 하는 기능을 편하게 적어주세요.'],
@@ -688,11 +657,6 @@
       <p class="big-sub hand" style="font-size:20px">문의 종류를 골라보게</p>
       ${cats.map(([e, t, s], i) => `<button class="cat" data-i="${i}"><span class="ce">${e}</span><span><b>${t}</b><small>${s}</small></span><span class="arr">→</span></button>`).join('')}
 
-      <a class="openchat" href="${CONFIG.openChat}" target="_blank" rel="noopener" style="margin-top:20px">💬 카카오 오픈채팅으로 바로 묻기</a>
-      <p class="notice">오픈채팅은 운영시간에 순서대로 답해드려요 · 이메일 ${CONFIG.biz.email}</p>
-
-      <h3 class="section-title" style="font-size:26px">자주 묻는 질문</h3>
-      ${faqs.map(([q, a]) => `<details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join('')}
     </div>`;
     $$('.cat', view).forEach(b => b.onclick = () => {
       const [e, t, , hint] = cats[+b.dataset.i];
