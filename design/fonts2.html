@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>손글씨체 시안 2</title>
+<meta name="claude:search" content="사주 사이트용 한글 손글씨체 두 번째 비교 시안. 아기호랑이 캐릭터가 들어간 작은 모바일 화면 7개를 나란히 놓고, 각 화면의 제목·말풍선·본문·버튼·가격을 한 가지 손글씨체로 통일했을 때 어떻게 보이는지 비교해요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gamja+Flower&family=Cute+Font&family=Dokdo&family=Kirang+Haerang&family=Jua&family=Dongle:wght@400;700&family=Black+And+White+Picture&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#efe7dc;color:#3b2b25;font-family:'Gowun Dodum',sans-serif}
+.board{padding:44px 40px 56px;max-width:1640px;margin:0 auto}
+h1{font-family:'East Sea Dokdo',cursive;font-size:60px;margin:0;line-height:1}
+.lead{color:#7a6a60;margin:8px 0 28px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px}
+.item h2{margin:0 0 4px;font-family:'Gowun Dodum';font-size:19px}
+.item h2 span{color:#e8893a}
+.item p.d{margin:0 0 10px;color:#7a6a60;font-size:13.5px;line-height:1.45;min-height:40px}
+.ph{background:#fbf6ef;border-radius:30px;border:8px solid #2d2320;padding:12px 16px 18px;box-shadow:0 14px 30px rgba(60,40,20,.15)}
+.ph .top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-family:'East Sea Dokdo',cursive;font-size:34px;line-height:1}
+.logo i{font-style:normal;display:inline-block;border:1.5px solid #d1574a;color:#d1574a;font-size:9px;padding:0 3px;border-radius:3px;vertical-align:6px;font-family:serif}
+.wal{border:1.5px solid #efe4d6;background:#fff;border-radius:99px;padding:2px 10px;font-size:calc(14px*var(--z))}
+.hero{display:grid;grid-template-columns:1fr 96px;align-items:end;gap:6px;margin-top:8px}
+.hero img{width:96px;display:block;filter:drop-shadow(0 6px 8px rgba(80,50,20,.15))}
+.tt{font-size:calc(30px*var(--z));line-height:1.1;margin:0}
+.bd{font-size:calc(15px*var(--z));line-height:1.45;color:#6b5a50;margin:6px 0 0}
+.q{background:#fdf0e2;border:2px solid #f6d6b2;border-radius:18px;padding:10px 12px;font-size:calc(18px*var(--z));line-height:1.4;margin-top:10px;text-align:center}
+.pr{display:flex;justify-content:space-between;background:#fff;border-radius:12px;padding:8px 12px;margin-top:10px;font-size:calc(15px*var(--z))}
+.pr b{font-size:calc(19px*var(--z));color:#d1574a;font-weight:400}
+.btn{background:#e8893a;color:#fff;border-radius:14px;text-align:center;padding:9px;margin-top:10px;font-size:calc(18px*var(--z))}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}
+.row3 div{background:#fff;border-radius:12px;padding:6px 0;font-size:calc(13px*var(--z));color:#7a6a60}
+.row3 b{display:block;font-size:calc(22px*var(--z));color:#3b2b25;font-weight:400;line-height:1.1}
+.cur{outline:3px dashed #e8893a;outline-offset:6px;border-radius:30px}
+</style>
+</head>
+<body>
+<div class="board">
+  <h1>손글씨체 시안 2 · 하나로 통일했을 때</h1>
+  <p class="lead">로고는 고르신 동해독도 그대로. 나머지 글자(제목·말풍선·본문·버튼·숫자)를 전부 한 서체로 바꿨을 때 모습이에요. 모두 무료 Google Fonts, 상업적 사용 가능.</p>
+  <div class="grid" id="g"></div>
+</div>
+<script>
+{
+  const F = [
+    ['Gamja Flower', '0. 감자꽃 (지금)', '비교용. 지금 사이트 말풍선에 쓰는 서체', 1, 't1', true],
+    ['Jua', '1. 주아', '동글동글 굵은 손글씨. 본문까지 통일해도 가장 잘 읽혀요', 0.95, 't6'],
+    ['Cute Font', '2. 큐트폰트', '가늘고 길쭉한 귀여운 손글씨. 아기자기한 느낌', 1.35, 't2'],
+    ['Kirang Haerang', '3. 끼랑해랑', '삐뚤빼뚤 장난스러운 손글씨. 개성이 가장 강해요', 1.12, 't4'],
+    ['Dokdo', '4. 독도', '매직펜으로 쓴 듯한 굵은 손글씨. 로고(동해독도)와 결이 같아요', 1.12, 't5'],
+    ['Dongle', '5. 동글', '둥글고 납작한 손글씨. 부드럽고 순한 인상', 1.6, 't3'],
+    ['Black And White Picture', '6. 흑백사진', '연필로 꾹꾹 눌러쓴 손글씨. 사람 냄새가 많이 나요', 1.2, 't1']
+  ];
+  document.getElementById('g').innerHTML = F.map(([f, n, d, z, t, cur]) => `<div class="item">
+    <h2>${n}</h2><p class="d">${d}</p>
+    <div class="ph ${cur ? 'cur' : ''}" style="--z:${z};font-family:'${f}',cursive">
+      <div class="top"><span class="logo">사주한잔<i>虎</i></span><span class="wal">3닢 ☰</span></div>
+      <div class="hero"><div><p class="tt">소연 님<br>사주일세</p><p class="bd">성향, 연애, 일과 돈,<br>건강까지 8가지 주제</p></div><img src="../assets/tigers/cut/${t}.webp" alt=""></div>
+      <div class="q">천천히 입력하게~<br>나는 좀 쉬고 있을라네</div>
+      <div class="row3"><div><b>己</b>본인</div><div><b>79점</b>찰떡궁합</div><div><b>3닢</b>인기</div></div>
+      <div class="pr"><span>전체 풀이 1닢</span><b>4,900원</b></div>
+      <div class="btn">내 사주 보기</div>
+    </div></div>`).join('');
+}
+</script>
+</body>
+</html>
