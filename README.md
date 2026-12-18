@@ -24,7 +24,8 @@ GitHub Pages / Vercel / Netlify 등에 폴더째 올리면 바로 배포됩니�
 ## 파일
 
 - `index.html` – 진입점
-- `css/style.css` – 디자인 (로고 붓글씨: East Sea Dokdo 동해독도, 손글씨: Gamja Flower 감자꽃)
+- `css/style.css` – 디자인 (로고 붓글씨: East Sea Dokdo 동해독도 / 사이트 전체: Gowun Dodum 고운돋움 / 범선생이 하는 말만: Nanum Pen Script 나눔펜, 한지 말풍선 + 붓 밑줄)
+- `assets/coin/` – 엽전 사진(누끼)과 1·3·5·10닢 꾸러미 그림(10닢은 복주머니). **충전소에서만** 사용. 결제 완료 시 엽전 떨어지는 연출 + 브라우저 합성 '짤랑' 소리
 - `js/saju.js` – 사주 엔진: 십신·오행·신강/신약·용신/기신(조후 포함)·유형·8주제 풀이·궁합·일일 질문
 - `js/app.js` – 화면/라우터. 맨 위 `CONFIG`에서 브랜드명, 상품 가격, 사업자 정보 수정
 - `assets/tigers/cut/` – 아기호랑이 투명 이미지(WebP), 원본 투명 PNG는 `design/tigers_transparent/`

@@ -15,7 +15,8 @@
   --wood:#6f9b5a; --fire:#d06e60; --earth:#bf9d66; --metal:#a9a9a9; --water:#4f6f96;
   --radius:22px;
   --brush:'East Sea Dokdo', 'Nanum Brush Script', cursive;
-  --hand:'Gamja Flower', 'Gaegu', cursive;
+  --hand:var(--body);
+  --voice:'Nanum Pen Script', 'Gowun Dodum', cursive; /* 범선생이 하는 말 */
   --body:'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -259,5 +260,49 @@ img.tiger{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 10px rgb
 .mascot-wrap img.tiger{width:150px}
 .hero-card .mascot img.tiger{width:100%}
 /* 감자꽃은 굵기가 하나뿐이라 가짜 굵게 처리 방지 */
-.hand,.big-title,.section-title,.speech,.quote,.yk .v,.manual .v,.pack .ct,.pack .pr,.pack .dc,.rank .n,.rank .sc,.verdict,.cat b,.topic .body .hl,.check{font-weight:400!important}
+/* ===== 고운돋움 통일 + 크기 보정 ===== */
+.big-title{font-size:30px}
+.section-title{font-size:23px}
+.yk .v{font-size:18px}
+.manual .mi .v{font-size:15.5px}
+.topic .body .hl{font-size:18px}
+.verdict{font-size:18px}
+.cat b{font-size:19px;font-weight:700}
+.pack .ct{font-size:28px}.pack .pr{font-size:21px}.pack .dc{font-size:14px}
+.rank .n,.rank .sc{font-size:24px}
+.check{font-size:16px}
+
+/* ===== 범선생 말: 나눔펜 + 한지 말풍선(붓 밑줄) ===== */
+.speech,.quote,.big-title.voice{font-family:var(--voice);font-weight:400}
+.big-title.voice{font-size:42px}
+.speech{position:relative;display:inline-block;font-size:31px;line-height:1.25;padding:6px 0 20px}
+.speech::after{content:'';position:absolute;left:12%;right:12%;bottom:4px;height:10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20300%2014%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22r%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.08%22%20numOctaves%3D%222%22%20seed%3D%222%22%2F%3E%3CfeDisplacementMap%20in%3D%22SourceGraphic%22%20scale%3D%224%22%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%22url(%23r)%22%20d%3D%22M6%208%20Q150%202%20294%207%20L292%2010%20Q150%207%208%2012Z%22%20fill%3D%22%23c8963e%22%20opacity%3D%22.75%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat}
+.speech-wrap{text-align:center;margin-top:18px}
+.quote{position:relative;border:none;border-radius:6px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22240%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.9%22%20numOctaves%3D%223%22%20seed%3D%224%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.55%20%200%200%200%200%20.42%20%200%200%200%200%20.25%20%200%200%200%20.09%200%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22f%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.02%20.25%22%20numOctaves%3D%222%22%20seed%3D%229%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.6%20%200%200%200%200%20.48%20%200%200%200%200%20.3%20%200%200%200%20.07%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22240%22%20height%3D%22240%22%20fill%3D%22%23fbf3e4%22%2F%3E%3Crect%20width%3D%22240%22%20height%3D%22240%22%20filter%3D%22url(%23f)%22%2F%3E%3Crect%20width%3D%22240%22%20height%3D%22240%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E");padding:26px 22px 32px;font-size:25px;line-height:1.5;box-shadow:0 1px 0 #e6d3b3, 0 6px 16px #8a5a2014}
+.quote::after{content:'';position:absolute;left:18%;right:18%;bottom:13px;height:10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20300%2014%22%20preserveAspectRatio%3D%22none%22%3E%3Cfilter%20id%3D%22r%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.08%22%20numOctaves%3D%222%22%20seed%3D%222%22%2F%3E%3CfeDisplacementMap%20in%3D%22SourceGraphic%22%20scale%3D%224%22%2F%3E%3C%2Ffilter%3E%3Cpath%20filter%3D%22url(%23r)%22%20d%3D%22M6%208%20Q150%202%20294%207%20L292%2010%20Q150%207%208%2012Z%22%20fill%3D%22%23c8963e%22%20opacity%3D%22.75%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat}
+.quote .qh,.quote .who,.quote .verdict,.quote p{font-family:var(--body)}
+.quote .qh,.quote .who{font-size:15px}
+
+/* ===== 충전소: 엽전 사진은 여기서만 ===== */
+.bigcoin-wrap{position:relative;text-align:center}
+.bigcoin-wrap::before{content:'';position:absolute;left:50%;top:50%;width:220px;height:220px;transform:translate(-50%,-50%);background:radial-gradient(circle,#ffe3a6aa 0,#ffe3a600 65%)}
+.bigcoin{position:relative;display:block;width:150px;margin:6px auto 0;filter:drop-shadow(0 10px 14px #7a4d0d55);animation:coinFloat 3s ease-in-out infinite}
+@keyframes coinFloat{50%{transform:translateY(-6px) rotate(-4deg)}}
+.wallet{font-size:13px;color:var(--ink-3);text-align:center;margin:-2px 0 8px}
+.pack .cimg{display:block;height:58px;max-width:100%;margin:2px auto 4px;object-fit:contain;filter:drop-shadow(0 3px 3px #7a4d0d40)}
+.pack .cimg.pouch{height:72px}
+
+/* ===== 결제 완료: 엽전 떨어지는 연출 ===== */
+.payfx{position:fixed;inset:0;background:#2b1d1499;display:grid;place-items:center;z-index:200;animation:pfIn .2s}
+@keyframes pfIn{from{opacity:0}}
+.payfx .card{width:300px;height:360px;border-radius:24px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22240%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.9%22%20numOctaves%3D%223%22%20seed%3D%224%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.55%20%200%200%200%200%20.42%20%200%200%200%200%20.25%20%200%200%200%20.09%200%22%2F%3E%3C%2Ffilter%3E%3Cfilter%20id%3D%22f%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.02%20.25%22%20numOctaves%3D%222%22%20seed%3D%229%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.6%20%200%200%200%200%20.48%20%200%200%200%200%20.3%20%200%200%200%20.07%200%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22240%22%20height%3D%22240%22%20fill%3D%22%23fbf3e4%22%2F%3E%3Crect%20width%3D%22240%22%20height%3D%22240%22%20filter%3D%22url(%23f)%22%2F%3E%3Crect%20width%3D%22240%22%20height%3D%22240%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E");position:relative;overflow:hidden;box-shadow:0 20px 40px #0005;text-align:center}
+.payfx .c{position:absolute;width:64px;top:-80px;animation:pfDrop .9s cubic-bezier(.5,0,.6,1.4) forwards;filter:drop-shadow(0 4px 4px #7a4d0d55)}
+@keyframes pfDrop{0%{top:-80px;transform:rotate(-40deg)}75%{top:var(--y);transform:rotate(8deg)}100%{top:var(--y);transform:rotate(0)}}
+.payfx .msg{position:absolute;left:10px;right:10px;top:40px;font-family:var(--voice);font-size:34px;line-height:1.1;white-space:nowrap;color:var(--ink);opacity:0;animation:pfFade .4s forwards}
+.payfx .sub{position:absolute;left:0;right:0;top:92px;font-size:15px;color:var(--ink-3);opacity:0;animation:pfFade .4s forwards}
+.payfx .ok{position:absolute;left:30px;right:30px;bottom:24px;width:auto;opacity:0;animation:pfFade .4s forwards}
+.payfx .sp{position:absolute;width:10px;height:10px;background:#ffd56b;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:pfSpark .8s forwards}
+@keyframes pfFade{to{opacity:1}}
+@keyframes pfSpark{30%{opacity:1;transform:scale(1.6)}100%{opacity:0;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.bigcoin{animation:none}.payfx .c{animation-duration:.01s}}
 .relmap .mg-t,.relmap .mg-sc{font-weight:400}

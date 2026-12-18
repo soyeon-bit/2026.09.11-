@@ -248,7 +248,7 @@
     header('sub'); tabbar('saju');
     const s = store.get();
     view.innerHTML = `<div class="page">
-      <p class="speech">천천히 입력하게~\n나는 부채질이나 하고 있을라네</p>
+      <div class="speech-wrap"><p class="speech">천천히 입력하게~\n나는 부채질이나 하고 있을라네</p></div>
       <div class="mascot-wrap">${mascot('sleepy', 'fan')}</div>
       ${s.saved.length ? `<div class="row between"><span class="hand" style="font-size:19px">저장된 사주</span><a href="#/box" style="color:var(--accent);font-size:14px;text-decoration:none">편집</a></div>
       <div class="chips" style="margin:10px 0 4px">${s.saved.map(p => `<button class="chip" data-id="${p.id}">${profileLabel(p)}</button>`).join('')}</div>` : ''}
@@ -280,10 +280,10 @@
     const topics = Saju.topics(r);
 
     view.innerHTML = `<div class="page">
-      <h1 class="big-title">${esc(p.name)} 님 사주일세</h1>
+      <h1 class="big-title voice">${esc(p.name)} 님 사주일세</h1>
       <p class="big-sub">${CONFIG.mascot}이 풀어드려요 · 양력 ${r.solarStr} · 음력 ${r.lunarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ''}</p>
 
-      <div class="quote"><div class="qh">💬 ${CONFIG.mascot}이 딱 보니께</div>${hl.main}</div>
+      <div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${hl.main}</div>
       <p class="center" style="margin:14px 0 0;font-size:20px">${type.em} <b class="hand" style="font-size:28px">${type.name}</b></p>
       <p class="center hand" style="color:var(--accent);font-size:20px;margin:0">${type.line}</p>
 
@@ -427,7 +427,7 @@
     const s = store.get();
     if (!s.room) {
       view.innerHTML = `<div class="page">
-        <p class="speech">궁합이 좀 안 좋으면 어떤가~\n괜찮네~ (안 괜찮음)</p>
+        <div class="speech-wrap"><p class="speech">궁합이 좀 안 좋으면 어떤가~\n괜찮네~ (안 괜찮음)</p></div>
         <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
         ${birthForm({ nameLabel: '내 이름', submit: '내 인연지도 만들기' })}
         <p class="notice">지도는 이 기기에만 저장돼요. 친구에게 링크를 보내 함께 채울 수 있어요.</p>
@@ -457,7 +457,7 @@
         <button class="btn dark" id="invite">초대 링크 복사</button>
       </div>
 
-      ${ranked.length ? `<div class="quote left" style="margin-top:20px"><div class="who">🐯 ${CONFIG.mascot}의 지도 풀이</div>${
+      ${ranked.length ? `<div class="quote left" style="margin-top:20px"><div class="who">${CONFIG.mascot}의 지도 풀이</div>${
         emptyG.length ? `지금 자네 곁엔 <b>${emptyG.map(g => g.name).join(', ')}</b> 자리가 비어 있구먼. ${emptyG[0].sub} 사람을 한 명쯤 곁에 두면 균형이 잡힌다네.` : '다섯 자리가 다 찼구먼! 사람 복이 고루 갖춰진 사람일세.'
       } 궁합 1등은 <b>${esc(ranked[0].p.name)}</b>(${ranked[0].c.score}점, ${ranked[0].g.name} 자리)일세.</div>` : ''}
 
@@ -476,7 +476,7 @@
         <p class="center sub" style="margin:0">${esc(me.name)}의 사주는</p>
         <p class="center" style="margin:4px 0;font-size:30px">${type.em} <b class="hand" style="font-size:36px">${type.name}</b></p>
         <p class="center hand" style="color:var(--accent);font-size:20px;margin:0 0 16px">${type.line}</p>
-        <div class="quote left"><div class="who">🐯 ${CONFIG.mascot}이 한마디 하겠네</div>${Saju.headline(r).main}</div>
+        <div class="quote left"><div class="who">${CONFIG.mascot}이 한마디 하겠네</div>${Saju.headline(r).main}</div>
         <div class="manual"><h4>내 사주 사용설명서</h4>${Saju.manual(r).map(([i, k, v]) => `<div class="mi"><span>${i}</span><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('')}</div>
         <a class="btn" href="#/result/${me.id}" style="text-align:center;text-decoration:none;margin-top:16px">내 사주 제대로 풀어보기</a>
       </section>
@@ -513,7 +513,7 @@
     const host = decodeProfile(code);
     if (!host) { view.innerHTML = `<div class="page empty">초대 링크가 올바르지 않아요.</div>`; return; }
     view.innerHTML = `<div class="page">
-      <p class="speech">${esc(host.name)}님이\n자네와 궁합을 보고 싶다네</p>
+      <div class="speech-wrap"><p class="speech">${esc(host.name)}님이\n자네와 궁합을 보고 싶다네</p></div>
       <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
       ${birthForm({ submit: '내 궁합 점수 보기' })}
       <p class="notice">입력한 정보는 이 기기에서만 계산돼요.</p>
@@ -549,7 +549,7 @@
     const done = s.askDate === todayKey;
     const last = s.askLog[0];
     view.innerHTML = `<div class="page">
-      <p class="speech">뭐든 물어보게,\n결론부터 말해주지</p>
+      <div class="speech-wrap"><p class="speech">뭐든 물어보게,\n결론부터 말해주지</p></div>
       <div class="mascot-wrap">${mascot('wink', 'fan')}</div>
       ${s.saved.length ? `<label class="label">누구의 사주로 볼까요?</label>
         <select class="select" id="who">${s.saved.map(p => `<option value="${p.id}">${esc(p.name)} (${p.y}.${p.m}.${p.d})</option>`).join('')}</select>
@@ -572,7 +572,7 @@
     };
   }
   function answerHtml(a) {
-    return `<div class="quote left answer"><div class="who">🐯 ${CONFIG.mascot}의 답</div><p style="margin:0 0 6px;font-size:18px;color:var(--ink-2)">Q. ${esc(a.q)}</p><span class="verdict ${a.v}">${a.verdict}</span><div>${a.text}</div></div>`;
+    return `<div class="quote left answer"><div class="who">${CONFIG.mascot}의 답</div><p style="margin:0 0 6px;font-size:18px;color:var(--ink-2)">Q. ${esc(a.q)}</p><span class="verdict ${a.v}">${a.verdict}</span><div>${a.text}</div></div>`;
   }
 
   /* ===================== 보관함 ===================== */
@@ -600,21 +600,22 @@
     header('sub'); tabbar('coin');
     const base = CONFIG.packs[0].price;
     view.innerHTML = `<div class="page">
-      <div class="mascot-wrap" style="margin:0">${mascot('smile', 'coin')}</div>
+      <div class="bigcoin-wrap"><img class="bigcoin" src="assets/coin/coin.png" alt="${CONFIG.coin}"></div>
       <h1 class="big-title">${CONFIG.mascot}에게 ${CONFIG.coin} 주기</h1>
       <p class="big-sub">${CONFIG.unit} 하나로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
+      <p class="wallet">지금 지갑 ${store.get().coins}${CONFIG.unit}</p>
       <div class="grid2">${CONFIG.packs.map((p, i) => {
         const per = Math.round(p.price / p.n / 10) * 10;
         const dc = Math.round((1 - p.price / (base * p.n)) * 100);
         return `<div class="pack ${p.pop ? 'pop' : ''}">${p.pop ? '<span class="tag badge hand" style="font-size:16px">인기</span>' : ''}
-          <div class="nm">${p.name}</div><div class="ct">${p.n}${CONFIG.unit}</div><div class="pr">${won(p.price)}</div>
+          <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct">${p.n}${CONFIG.unit}</div><div class="pr">${won(p.price)}</div>
           <div class="dc">${dc > 0 ? dc + '% 할인' : ''}</div><div class="per">${CONFIG.unit}당 ${won(per)}</div>
           <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">구매하기</button></div>`;
       }).join('')}</div>
       <h3 class="section-title" style="font-size:26px">${CONFIG.coin}으로 풀어볼 수 있는 메뉴</h3>
       ${[['🔮', '내 사주 전체 풀이', '성향·연애·일과 돈·건강·관계·적성·신년운세·한마디'], ['🎊', '신년운세', '전체 풀이에 포함'], ['⭐', '인연지도', '무료'], ['🐯', `${CONFIG.mascot}에게 질문`, '하루 1회 무료']]
         .map(([e, t, d]) => `<div class="item" style="cursor:default"><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></div>`).join('')}
-      <p class="notice">현재 지갑: ${store.get().coins}${CONFIG.unit} · 충전한 ${CONFIG.coin}은 이 기기/계정에 보관돼요.</p>
+      <p class="notice">충전한 ${CONFIG.coin}은 이 기기/계정에 보관돼요.</p>
     </div>`;
     $$('.pack button', view).forEach(b => b.onclick = () => checkout(CONFIG.packs[+b.dataset.i]));
   }
@@ -637,9 +638,54 @@
       ags.forEach(a => a.onchange = sync);
       pay.onclick = () => {
         store.set(s => { s.coins += pack.n; s.orders.unshift({ name: pack.name, price: pack.price, n: pack.n, date: new Date().toLocaleDateString('ko-KR') }); });
-        closeModal(); toast(`${pack.n}${CONFIG.unit} 충전 완료! (데모)`); route();
+        closeModal(); route(); payFx(pack.n);
       };
     });
+  }
+
+
+  /* ===================== 결제 완료 연출 + 짤랑 소리 ===================== */
+  let audioCtx = null;
+  function jingle(when) { // 녹음 파일 없이 브라우저에서 합성하는 짧은 금속음
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime + when;
+      [[2637, .18], [3951, .12], [5274, .06]].forEach(([f, v], i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(f * (1 + Math.random() * .03), t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + .25 + i * .08);
+        o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + .5);
+      });
+    } catch (e) { /* 소리 못 내는 환경이면 조용히 넘어감 */ }
+  }
+  function payFx(n) {
+    const big = n >= 10, coins = store.get().coins;
+    let h = '', lands = [];
+    if (big) {
+      for (let i = 0; i < 16; i++) {
+        const d = i * 0.06; lands.push(d + .68);
+        h += `<img class="c" src="assets/coin/coin.png" alt="" style="width:${46 + (i % 3) * 8}px;left:${10 + (i * 53) % 230}px;--y:${150 + (i * 37) % 70}px;animation-delay:${d.toFixed(2)}s;rotate:${(i * 47) % 60 - 30}deg">`;
+      }
+      for (let i = 0; i < 10; i++) h += `<i class="sp" style="left:${20 + i * 27}px;top:${60 + (i % 4) * 30}px;animation-delay:${(.9 + i * .05).toFixed(2)}s"></i>`;
+    } else {
+      const pos = [[118, 196], [70, 200], [166, 200], [94, 160], [142, 160]];
+      pos.slice(0, Math.min(n, 5)).forEach(([x, y], i) => { const d = i * .18; lands.push(d + .68); h += `<img class="c" src="assets/coin/coin.png" alt="" style="left:${x}px;--y:${y}px;animation-delay:${d.toFixed(2)}s">`; });
+    }
+    const end = Math.max(...lands) + .3;
+    const msg = big ? `${n}${CONFIG.unit}이라니, 두둑하구먼!` : `${CONFIG.coin} ${n}${CONFIG.unit} 받았네!`;
+    const f = document.createElement('div');
+    f.className = 'payfx';
+    f.innerHTML = `<div class="card" role="dialog" aria-label="충전 완료">${h}
+      <div class="msg" style="animation-delay:${end.toFixed(2)}s">${msg}</div>
+      <div class="sub" style="animation-delay:${(end + .2).toFixed(2)}s">지갑 ${coins}${CONFIG.unit} · 고맙네, 잘 쓰겠네</div>
+      <button class="btn ok" style="animation-delay:${(end + .4).toFixed(2)}s">풀이 보러 가기</button></div>`;
+    document.body.appendChild(f);
+    lands.forEach(t => jingle(t));
+    const close = go => { f.remove(); if (go) { const s = store.get(); location.hash = s.saved[0] ? '#/result/' + s.saved[0].id : '#/saju'; } };
+    $('.ok', f).onclick = () => close(true);
+    f.onclick = e => { if (e.target === f) close(false); };
+    window.addEventListener('hashchange', () => f.remove(), { once: true });
   }
 
   /* ===================== 문의 ===================== */
@@ -653,7 +699,7 @@
     ];
     view.innerHTML = `<div class="page">
       <div class="mascot-wrap" style="margin:0">${mascot('smile', 'brush')}</div>
-      <h1 class="big-title">뭘 도와줄까?</h1>
+      <h1 class="big-title voice">뭘 도와줄까?</h1>
       <p class="big-sub hand" style="font-size:20px">문의 종류를 골라보게</p>
       ${cats.map(([e, t, s], i) => `<button class="cat" data-i="${i}"><span class="ce">${e}</span><span><b>${t}</b><small>${s}</small></span><span class="arr">→</span></button>`).join('')}
 
