@@ -87,7 +87,7 @@
     }
   }
   function tabbar(active) {
-    const tabs = [['', '홈', IC.home], ['rank', '인연지도', IC.star, true], ['saju', '사주풀이', IC.ball], ['box', '보관함', IC.box], ['coin', CONFIG.coin, IC.coin]];
+    const tabs = [['', '홈', IC.home], ['rank', '관계 지도', IC.star, true], ['saju', '사주풀이', IC.ball], ['box', '보관함', IC.box], ['coin', CONFIG.coin, IC.coin]];
     $('#tabbar').innerHTML = tabs.map(([r, l, ic, hot]) => `<a href="#/${r}" class="${active === r ? 'on' : ''}">${hot ? '<span class="hot">HOT</span>' : ''}${ic}<span>${l}</span></a>`).join('');
   }
 
@@ -96,7 +96,7 @@
     modal(`
       <h3>메뉴</h3>
       <div style="margin:14px 0">${s.user ? `<div class="item" style="cursor:default"><div class="ic">🙂</div><div class="t"><b>${esc(s.user.nick)}님</b><small>카카오 로그인(데모)</small></div><button class="btn ghost small" style="width:auto" id="logout">로그아웃</button></div>` : `<button class="kakao" id="kakaoLogin">💬 카카오로 시작하기</button>`}</div>
-      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '인연지도'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
+      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '관계 지도'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
         .map(([h, e, t]) => `<a class="item" href="${h}" style="text-decoration:none"><div class="ic">${e}</div><div class="t"><b>${t}</b></div>${IC.chev}</a>`).join('')}
     `, m => {
       $$('a', m).forEach(a => a.addEventListener('click', closeModal));
@@ -195,6 +195,14 @@
     });
   }
 
+  // 사람마다 그 사람 일간 오행에 맞는 호랑이 (목 아기범 · 화 복숭범 · 토 누렁범 · 금 흰범 · 수 잿빛범 / 범이는 '나')
+  const TIGER_EL = ['t6', 't4', 't3', 't2', 't5'];
+  function tigerOf(p) {
+    let el = 0;
+    try { el = Saju.STEM_EL[Saju.compute(p).dayStem]; } catch (e) {}
+    return `assets/tigers/face/${TIGER_EL[el]}.webp`;
+  }
+  function lines(t) { return String(t).replace(/([.!?,])\s+(?=\S)/g, '$1<br>'); } // 문장 끝과 쉼표 뒤마다 줄바꿈
   function profileLabel(p) { return `${p.gender === 'F' ? '👩' : '👨'} ${esc(p.name)} <span class="muted">${String(p.y).slice(2)}.${String(p.m).padStart(2, '0')}.${String(p.d).padStart(2, '0')}${p.calendar !== 'solar' ? '(음)' : ''}</span>`; }
   function findProfile(id) { const s = store.get(); return s.saved.find(p => p.id === id) || s.temp[id] || (s.room && s.room.me.id === id ? s.room.me : null); }
 
@@ -226,7 +234,7 @@
       <section class="card hero-card">
         <span class="tag red">HOT</span>
         <div class="mascot" style="top:40px">${mascot('smile', 'heart')}</div>
-        <div class="txt"><h2 style="margin-top:12px">인연지도</h2><p class="sub" style="font-size:17px;margin:0">내 사람들을 사주로 자리 매겨<br>그려보는 무료 관계 지도</p></div>
+        <div class="txt"><h2 style="margin-top:12px">관계 지도</h2><p class="sub" style="font-size:17px;margin:0">내 사람들을 사주로 자리 매겨<br>그려보는 무료 관계 지도</p></div>
         <a class="btn dark" href="#/rank" style="text-align:center;text-decoration:none;margin-top:20px">${s.room ? '내 지도 보러 가기' : '지도 그리기'}</a>
       </section>
     </div>${footer()}`;
@@ -283,7 +291,7 @@
       <h1 class="big-title voice">${esc(p.name)} 님 사주일세</h1>
       <p class="big-sub">${CONFIG.mascot}이 풀어드려요 · 양력 ${r.solarStr} · 음력 ${r.lunarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ''}</p>
 
-      <div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${hl.main}</div>
+      <div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${lines(hl.main)}</div>
       <p class="center" style="margin:14px 0 0;font-size:20px">${type.em} <b class="hand" style="font-size:28px">${type.name}</b></p>
       <p class="center hand" style="color:var(--accent);font-size:20px;margin:0">${type.line}</p>
 
@@ -379,7 +387,7 @@
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('링크를 복사했어요'), () => prompt('아래 링크를 복사하세요', url));
   }
 
-  /* ===================== 인연지도 (관계 지도) ===================== */
+  /* ===================== 관계 지도 (관계 지도) ===================== */
   const EL_COLOR = ['#5f8f4e', '#c8604f', '#b38a52', '#7d7f86', '#3f5f8a'];
   const SLOTS = 3;
 
@@ -407,7 +415,7 @@
         const [px, py] = pos((R1 + R2) / 2 + 2, sm);
         if (x) {
           const nm = x.p.name.length > 4 ? x.p.name.slice(0, 4) + '…' : x.p.name;
-          svg += `<g class="pin" data-pid="${x.p.id}"><circle cx="${px}" cy="${py - 9}" r="13" fill="#fffaf2"/><text x="${px}" y="${py - 4}" class="mg-e">${x.p.gender === 'F' ? '👩' : '👨'}</text><text x="${px}" y="${py + 15}" class="mg-n">${esc(nm)}</text><text x="${px}" y="${py + 28}" class="mg-sc">${x.c.score}점</text></g>`;
+          svg += `<g class="pin" data-pid="${x.p.id}"><circle cx="${px}" cy="${py - 9}" r="15" fill="#fffaf2"/><image href="${tigerOf(x.p)}" x="${px - 14}" y="${py - 23}" width="28" height="28" style="clip-path:circle(50%)"/><text x="${px}" y="${py + 15}" class="mg-n">${esc(nm)}</text><text x="${px}" y="${py + 28}" class="mg-sc">${x.c.score}점</text></g>`;
         } else {
           svg += `<text x="${px}" y="${py + 4}" class="mg-empty">비어 있음</text>`;
         }
@@ -429,7 +437,7 @@
       view.innerHTML = `<div class="page">
         <div class="speech-wrap"><p class="speech">궁합이 좀 안 좋으면 어떤가~\n괜찮네~ (안 괜찮음)</p></div>
         <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
-        ${birthForm({ nameLabel: '내 이름', submit: '내 인연지도 만들기' })}
+        ${birthForm({ nameLabel: '내 이름', submit: '내 관계 지도 만들기' })}
         <p class="notice">지도는 이 기기에만 저장돼요. 친구에게 링크를 보내 함께 채울 수 있어요.</p>
       </div>`;
       bindBirthForm(view, data => {
@@ -446,28 +454,32 @@
     const gEl = g => (r.me + g.rel) % 5;
 
     view.innerHTML = `<div class="page">
-      <h1 class="big-title">${esc(me.name)}의 인연지도</h1>
+      <h1 class="big-title">${esc(me.name)}의 관계 지도</h1>
       <p class="big-sub">사주로 그린 내 사람들 · ${ranked.length}명 · 다섯 자리 중 ${filled}곳 채움</p>
 
       <div class="mapwrap">${relMap(me, r, groups)}</div>
-      <p class="muted center" style="font-size:13px;margin:6px 0 0">칸 색은 그 자리 사람들의 오행 · 사람을 누르면 궁합, 빈칸을 누르면 추가</p>
+      <p class="muted center" style="font-size:13px;margin:6px 0 0">칸 색은 그 자리 사람들의 오행 · 호랑이를 누르면 궁합, 빈칸을 누르면 추가</p>
 
       <div class="grid2" style="margin-top:16px">
         <button class="btn" id="addP">+ 사람 추가</button>
         <button class="btn dark" id="invite">초대 링크 복사</button>
       </div>
+      ${ranked.length ? `<div class="grid2" style="margin-top:10px">
+        <button class="btn ghost" id="saveMap">🖼️ 이미지 저장</button>
+        <button class="btn kakao" id="shareMap">💬 카톡으로 공유</button>
+      </div>` : ''}
 
       ${ranked.length ? `<div class="quote left" style="margin-top:20px"><div class="who">${CONFIG.mascot}의 지도 풀이</div>${
-        emptyG.length ? `지금 자네 곁엔 <b>${emptyG.map(g => g.name).join(', ')}</b> 자리가 비어 있구먼. ${emptyG[0].sub} 사람을 한 명쯤 곁에 두면 균형이 잡힌다네.` : '다섯 자리가 다 찼구먼! 사람 복이 고루 갖춰진 사람일세.'
-      } 궁합 1등은 <b>${esc(ranked[0].p.name)}</b>(${ranked[0].c.score}점, ${ranked[0].g.name} 자리)일세.</div>` : ''}
+        lines(emptyG.length ? `지금 자네 곁엔 ${emptyG.map(g => `<b>${g.name}</b>`).join(', ')} 자리가 비어 있구먼. ${emptyG[0].sub} 사람을 한 명쯤 곁에 두면 균형이 잡힌다네.` : '다섯 자리가 다 찼구먼! 사람 복이 고루 갖춰진 사람일세.')
+      }<br><br>${lines(`궁합 1등은 <b>${esc(ranked[0].p.name)}</b>, ${ranked[0].c.score}점으로 ${ranked[0].g.name} 자리에 있구먼.`)}</div>` : ''}
 
       <h3 class="section-title"><span class="em">🧭</span>다섯 자리 뜻</h3>
-      ${groups.map(g => `<div class="item" style="cursor:default;align-items:flex-start"><div class="ic" style="background:${EL_COLOR[gEl(g)]};color:#fff;font-size:15px;font-weight:700">${g.tg}</div><div class="t"><b>${g.name} · ${g.sub} 사람 <span class="muted" style="font-weight:400">(${Saju.EL_NAME[gEl(g)]} 기운)</span></b><small style="display:block;margin-top:2px;color:var(--ink-2)">${g.desc}</small>${g.people.length ? `<small style="display:block;margin-top:4px;color:var(--accent-ink)">${g.people.map(x => esc(x.p.name)).join(', ')}</small>` : ''}</div></div>`).join('')}
+      ${groups.map(g => `<div class="item" style="cursor:default;align-items:flex-start"><div class="ic gt" style="border-color:${EL_COLOR[gEl(g)]}"><img src="assets/tigers/face/${TIGER_EL[gEl(g)]}.webp" alt=""><span style="background:${EL_COLOR[gEl(g)]}">${g.tg}</span></div><div class="t"><b>${g.name} · ${g.sub} 사람 <span class="muted" style="font-weight:400">(${Saju.EL_NAME[gEl(g)]} 기운)</span></b><small style="display:block;margin-top:2px;color:var(--ink-2)">${g.desc}</small>${g.people.length ? `<small style="display:block;margin-top:4px;color:var(--accent-ink)">${g.people.map(x => esc(x.p.name)).join(', ')}</small>` : ''}</div></div>`).join('')}
 
       <h3 class="section-title"><span class="em">🏆</span>궁합 랭킹</h3>
       ${ranked.length ? ranked.map((x, i) => `<div class="rank ${i === 0 ? 'top1' : ''}" data-pid="${x.p.id}">
           <span class="n">${i + 1}</span>
-          <div class="who"><b>${esc(x.p.name)}</b> <span class="muted" style="font-size:13px">${x.g.name} 자리 · ${x.p.y}</span><small>${x.c.label}${x.c.notes[0] ? ' · ' + x.c.notes[0] : ''}</small></div>
+          <img class="av" src="${tigerOf(x.p)}" alt=""><div class="who"><b>${esc(x.p.name)}</b> <span class="muted" style="font-size:13px">${x.g.name} 자리 · ${x.p.y}</span><small>${x.c.label}${x.c.notes[0] ? ' · ' + x.c.notes[0] : ''}</small></div>
           <span class="sc">${x.c.score}</span>
           <button class="del" data-id="${x.p.id}" aria-label="삭제">✕</button>
         </div>`).join('') : `<div class="empty">아직 지도에 아무도 없어요.<br>사람을 추가하거나 친구에게 링크를 보내보세요.</div>`}
@@ -476,7 +488,7 @@
         <p class="center sub" style="margin:0">${esc(me.name)}의 사주는</p>
         <p class="center" style="margin:4px 0;font-size:30px">${type.em} <b class="hand" style="font-size:36px">${type.name}</b></p>
         <p class="center hand" style="color:var(--accent);font-size:20px;margin:0 0 16px">${type.line}</p>
-        <div class="quote left"><div class="who">${CONFIG.mascot}이 한마디 하겠네</div>${Saju.headline(r).main}</div>
+        <div class="quote left"><div class="who">${CONFIG.mascot}이 한마디 하겠네</div>${lines(Saju.headline(r).main)}</div>
         <div class="manual"><h4>내 사주 사용설명서</h4>${Saju.manual(r).map(([i, k, v]) => `<div class="mi"><span>${i}</span><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('')}</div>
         <a class="btn" href="#/result/${me.id}" style="text-align:center;text-decoration:none;margin-top:16px">내 사주 제대로 풀어보기</a>
       </section>
@@ -488,6 +500,8 @@
       const g = Saju.relGroup(r, Saju.compute(data));
       store.set(s => s.room.people.push({ id: uid(), ...data })); closeModal(); toast(`${data.name}님은 「${g.name}」 자리예요`); route();
     }));
+    const mapBtn = (id, share) => { const b = $(id, view); if (b) b.onclick = () => saveMapImage(me, share); };
+    mapBtn('#saveMap', false); mapBtn('#shareMap', true);
     $$('.relmap [data-pid]', view).forEach(el => el.addEventListener('click', () => showCompat(me, byId(el.dataset.pid))));
     $$('.relmap .slot:not([data-pid]), .relmap .mg-empty', view).forEach(el => el.addEventListener('click', addPerson));
     $$('.rank .del', view).forEach(b => b.onclick = () => { store.set(s => s.room.people = s.room.people.filter(p => p.id !== b.dataset.id)); route(); });
@@ -495,6 +509,47 @@
     $('#addP').onclick = addPerson;
     $('#invite').onclick = () => copyLink(`${location.origin}${location.pathname}#/join/${encodeProfile(me)}`);
     $('#resetRoom').onclick = () => ask('지금 지도를 지우고 새로 만들까요?', () => { store.set(s => s.room = null); route(); });
+  }
+
+
+  /* 관계 지도 → 이미지 (저장 / 카톡 등 공유) */
+  async function toDataURL(url) {
+    const b = await (await fetch(url)).blob();
+    return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
+  }
+  async function saveMapImage(me, share) {
+    const src = $('.relmap', view); if (!src) return;
+    try {
+      const svg = src.cloneNode(true), live = src.querySelectorAll('*'), copy = svg.querySelectorAll('*');
+      copy.forEach((el, i) => { // 화면에 적용된 글자 크기·색을 그대로 옮겨 담기
+        if (el.tagName !== 'text') return;
+        const cs = getComputedStyle(live[i]);
+        el.setAttribute('style', `font-size:${cs.fontSize};font-weight:${cs.fontWeight};fill:${cs.fill};text-anchor:middle;font-family:sans-serif`);
+      });
+      for (const im of svg.querySelectorAll('image')) im.setAttribute('href', await toDataURL(im.getAttribute('href')));
+      const vb = src.viewBox.baseVal, W = 1080, H = 1350;
+      svg.setAttribute('width', vb.width); svg.setAttribute('height', vb.height);
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      await img.decode();
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#f7f1e7'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#3b2b25'; g.textAlign = 'center';
+      g.font = '700 64px "Gowun Dodum", sans-serif'; g.fillText(`${me.name}의 관계 지도`, W / 2, 140);
+      g.font = '32px "Gowun Dodum", sans-serif'; g.fillStyle = '#8a7a6c'; g.fillText('사주로 그린 내 사람들', W / 2, 200);
+      g.drawImage(img, 90, 250, 900, 900);
+      g.font = '56px "East Sea Dokdo", cursive'; g.fillStyle = '#3b2b25'; g.fillText(CONFIG.brand, W / 2, 1270);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      const file = new File([blob], `${me.name}_관계지도.png`, { type: 'image/png' });
+      if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${me.name}의 관계 지도`, text: `${CONFIG.brand}에서 그린 내 관계 지도` });
+        return;
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast(share ? '이미지를 저장했어요. 카톡에 올려 공유해보세요!' : '관계 지도 이미지를 저장했어요');
+    } catch (e) { if (!e || e.name !== 'AbortError') toast('이미지를 만들지 못했어요'); }
   }
 
   function showCompat(me, x) {
@@ -528,7 +583,7 @@
         <p class="hand" style="font-size:28px;margin-top:0">${c.label}</p>
         <div class="manual" style="text-align:left">${c.notes.map(n => `<p class="hand" style="font-size:20px;margin:4px 0">· ${n}</p>`).join('') || '<p>무난하게 잘 지낼 사이예요.</p>'}</div>
         <p style="margin-top:18px">${esc(data.name)}님은 ${t.em} <b>${t.name}</b></p>
-        <a class="btn" href="#/rank" style="text-decoration:none;margin-top:10px">나도 인연지도 만들기</a>
+        <a class="btn" href="#/rank" style="text-decoration:none;margin-top:10px">나도 관계 지도 만들기</a>
       </div>`;
     });
   }
@@ -572,7 +627,7 @@
     };
   }
   function answerHtml(a) {
-    return `<div class="quote left answer"><div class="who">${CONFIG.mascot}의 답</div><p style="margin:0 0 6px;font-size:18px;color:var(--ink-2)">Q. ${esc(a.q)}</p><span class="verdict ${a.v}">${a.verdict}</span><div>${a.text}</div></div>`;
+    return `<div class="quote left answer"><div class="who">${CONFIG.mascot}의 답</div><p style="margin:0 0 6px;font-size:18px;color:var(--ink-2)">Q. ${esc(a.q)}</p><span class="verdict ${a.v}">${a.verdict}</span><div>${lines(a.text)}</div></div>`;
   }
 
   /* ===================== 보관함 ===================== */
@@ -613,7 +668,7 @@
           <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">구매하기</button></div>`;
       }).join('')}</div>
       <h3 class="section-title" style="font-size:26px">${CONFIG.coin}으로 풀어볼 수 있는 메뉴</h3>
-      ${[['🔮', '내 사주 전체 풀이', '성향·연애·일과 돈·건강·관계·적성·신년운세·한마디'], ['🎊', '신년운세', '전체 풀이에 포함'], ['⭐', '인연지도', '무료'], ['🐯', `${CONFIG.mascot}에게 질문`, '하루 1회 무료']]
+      ${[['🔮', '내 사주 전체 풀이', '성향·연애·일과 돈·건강·관계·적성·신년운세·한마디'], ['🎊', '신년운세', '전체 풀이에 포함'], ['⭐', '관계 지도', '무료'], ['🐯', `${CONFIG.mascot}에게 질문`, '하루 1회 무료']]
         .map(([e, t, d]) => `<div class="item" style="cursor:default"><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></div>`).join('')}
       <p class="notice">충전한 ${CONFIG.coin}은 이 기기/계정에 보관돼요.</p>
     </div>`;
@@ -731,9 +786,9 @@
     const docs = {
       terms: ['이용약관', `
         <h3>제1조 (목적)</h3><p>본 약관은 ${b.company}(이하 "회사")가 운영하는 사주 풀이 서비스 ${B}(이하 "서비스")의 이용과 관련하여 회사와 이용자의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.</p>
-        <h3>제2조 (정의)</h3><ol><li>"서비스"란 회사가 제공하는 사주 풀이 콘텐츠와 인연지도(궁합) 등 관련 기능을 말합니다.</li><li>"이용자"란 본 약관에 따라 서비스를 이용하는 자를 말합니다.</li><li>"${CONFIG.coin}"이란 유료 콘텐츠 이용을 위해 구매하는 서비스 내 이용권을 말합니다.</li><li>"콘텐츠"란 서비스가 생성하는 사주 풀이 결과물을 말합니다.</li></ol>
+        <h3>제2조 (정의)</h3><ol><li>"서비스"란 회사가 제공하는 사주 풀이 콘텐츠와 관계 지도(궁합) 등 관련 기능을 말합니다.</li><li>"이용자"란 본 약관에 따라 서비스를 이용하는 자를 말합니다.</li><li>"${CONFIG.coin}"이란 유료 콘텐츠 이용을 위해 구매하는 서비스 내 이용권을 말합니다.</li><li>"콘텐츠"란 서비스가 생성하는 사주 풀이 결과물을 말합니다.</li></ol>
         <h3>제3조 (약관의 효력 및 변경)</h3><p>본 약관은 서비스 화면에 게시함으로써 효력이 발생합니다. 회사는 관련 법령을 위배하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 시행일 7일 전부터 서비스 내 공지합니다.</p>
-        <h3>제4조 (서비스의 제공)</h3><p>회사는 사주 풀이, 신년운세, 인연지도(궁합 점수), 일일 질문 등의 서비스를 제공합니다. 서비스는 연중무휴 24시간 제공을 원칙으로 하되 점검·장애·천재지변 등으로 일시 중단될 수 있습니다.</p>
+        <h3>제4조 (서비스의 제공)</h3><p>회사는 사주 풀이, 신년운세, 관계 지도(궁합 점수), 일일 질문 등의 서비스를 제공합니다. 서비스는 연중무휴 24시간 제공을 원칙으로 하되 점검·장애·천재지변 등으로 일시 중단될 수 있습니다.</p>
         <h3>제5조 (이용자의 의무)</h3><p>이용자는 타인의 개인정보를 도용하거나 동의 없이 입력해서는 안 되며, 콘텐츠를 영리 목적으로 무단 복제·배포하거나 서비스 운영을 방해해서는 안 됩니다.</p>
         <h3>제6조 (결제 및 환불)</h3><p>유료 서비스의 결제 방법과 환불 조건·절차는 별도의 환불 정책에 따릅니다.</p>
         <h3>제7조 (콘텐츠의 성격 및 면책)</h3><p>서비스가 제공하는 사주 풀이는 전통 명리학 기반의 참고·오락 목적 콘텐츠이며, 의학·법률·재무·진로 등 전문 분야의 조언을 대체하지 않습니다. 회사의 귀책사유로 인한 손해에 대해서는 관계 법령에 따른 책임을 부담합니다.</p>
@@ -744,7 +799,7 @@
       privacy: ['개인정보처리방침', `
         <p>${b.company}(이하 "회사")는 「개인정보 보호법」을 준수하며 이용자의 개인정보를 안전하게 처리하기 위해 다음과 같이 개인정보처리방침을 수립·공개합니다.</p>
         <h3>1. 수집 항목 및 방법</h3><ul><li>필수: 이름(또는 별명), 성별, 생년월일, 양력/음력 구분</li><li>선택: 출생 시각</li><li>카카오 로그인 시: 카카오 회원번호, 프로필 닉네임</li><li>결제 시: 결제 금액, 결제 일시, 주문번호 (결제 수단 정보는 결제대행사가 직접 처리)</li><li>자동 수집: 접속 로그, 쿠키, 서비스 이용 기록</li></ul>
-        <p>인연지도에 다른 사람의 정보를 입력하는 경우 그 사람의 동의를 받은 뒤 입력해주세요.</p>
+        <p>관계 지도에 다른 사람의 정보를 입력하는 경우 그 사람의 동의를 받은 뒤 입력해주세요.</p>
         <h3>2. 이용 목적</h3><ul><li>사주 풀이 및 궁합 콘텐츠 생성·제공</li><li>유료 서비스 결제 처리 및 환불</li><li>고객 문의 응대, 서비스 개선 및 통계</li></ul>
         <h3>3. 보유 및 이용 기간</h3><ul><li>계약·청약철회 기록, 대금 결제 기록: 5년 (전자상거래법)</li><li>소비자 불만·분쟁 처리 기록: 3년 (전자상거래법)</li><li>접속 로그: 3개월 (통신비밀보호법)</li><li>사주 입력 정보: 이용자가 삭제하거나 탈퇴하면 지체 없이 파기</li></ul>
         <h3>4. 제3자 제공</h3><p>회사는 이용자의 동의, 법령상 요구, 결제 처리에 필요한 최소 정보 제공 외에는 개인정보를 외부에 제공하지 않습니다.</p>
