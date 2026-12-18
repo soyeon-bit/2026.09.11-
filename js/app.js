@@ -153,6 +153,11 @@
     document.body.appendChild(bg);
     bind && bind(bg);
   }
+  function ask(msg, onYes) {
+    modal(`<h3>${esc(msg)}</h3><div class="grid2" style="margin-top:18px"><button class="btn ghost" id="no">취소</button><button class="btn" id="yes">확인</button></div>`, m => {
+      $('#no', m).onclick = closeModal; $('#yes', m).onclick = () => { closeModal(); onYes(); };
+    });
+  }
   function closeModal() { const m = $('#modal'); if (m) m.remove(); }
 
   /* ===================== 공용 폼 ===================== */
@@ -453,7 +458,7 @@
       store.set(s => s.room.people.push({ id: uid(), ...data })); closeModal(); toast(`${data.name}님이 줄을 섰어요`); route();
     }));
     $('#invite').onclick = () => copyLink(`${location.origin}${location.pathname}#/join/${encodeProfile(me)}`);
-    $('#resetRoom').onclick = () => { if (confirm('지금 랭킹을 지우고 새로 만들까요?')) { store.set(s => s.room = null); route(); } };
+    $('#resetRoom').onclick = () => { ask('지금 랭킹을 지우고 새로 만들까요?', () => { store.set(s => s.room = null); route(); }); };
   }
 
   function showCompat(rMe, me, x) {
@@ -545,7 +550,7 @@
     </div>`;
     $$('.item', view).forEach(el => el.addEventListener('click', e => {
       if (e.target.dataset.del) {
-        if (confirm('이 사주를 삭제할까요?')) { const id = e.target.dataset.del; store.set(s => { s.saved = s.saved.filter(x => x.id !== id); }); route(); }
+        const id = e.target.dataset.del; ask('이 사주를 삭제할까요?', () => { store.set(s => { s.saved = s.saved.filter(x => x.id !== id); }); route(); });
         return;
       }
       location.hash = '#/result/' + el.dataset.id;
