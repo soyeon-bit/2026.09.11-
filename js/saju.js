@@ -365,6 +365,21 @@
     return { score, label, notes };
   }
 
+  /* ---------- 관계 지도: 상대 일간이 나에게 어떤 십신 자리인지 ---------- */
+  // 순서는 지도에서 12시 방향부터 시계방향
+  const REL_GROUPS = [
+    { key: 'res', rel: 4, name: '귀인', sub: '나를 키워주는', short: '키워주는', tg: '인성', desc: '나를 낳고 키우는 기운. 조언해주고 기댈 수 있는 사람이에요. 힘들 때 먼저 찾아가 보세요.' },
+    { key: 'peer', rel: 0, name: '나침반', sub: '같은 편이 되는', short: '같은 편', tg: '비겁', desc: '나와 같은 기운. 말 안 해도 통하는 친구·동료예요. 함께 걷되 경쟁은 조심.' },
+    { key: 'out', rel: 1, name: '에너지', sub: '함께면 신나는', short: '함께 신나는', tg: '식상', desc: '내가 기운을 쏟는 상대. 같이 있으면 아이디어와 웃음이 터져요. 대신 내 체력도 써요.' },
+    { key: 'wealth', rel: 2, name: '실속', sub: '현실을 같이 꾸리는', short: '같이 꾸리는', tg: '재성', desc: '내가 이끌고 챙기는 상대. 일·돈·생활을 함께 꾸리기 좋아요. 연애운과도 이어져요.' },
+    { key: 'officer', rel: 3, name: '스승', sub: '나를 다잡아주는', short: '다잡아주는', tg: '관성', desc: '나를 다스리는 기운. 쓴소리로 나를 성장시키는 사람이에요. 가끔 버겁지만 남는 게 많아요.' }
+  ];
+  function relGroup(a, b) {
+    const rel = (STEM_EL[b.dayStem] - STEM_EL[a.dayStem] + 5) % 5;
+    const g = REL_GROUPS.find(x => x.rel === rel);
+    return { ...g, el: STEM_EL[b.dayStem] };
+  }
+
   /* ---------- 오늘의 질문 ---------- */
   function dayPillarOf(date) {
     const s = global.Solar.fromYmd(date.getFullYear(), date.getMonth() + 1, date.getDate());
@@ -407,7 +422,7 @@
   }
 
   global.Saju = {
-    compute, typeOf, manual, headline, topics, compat, askAnswer,
+    compute, typeOf, manual, headline, topics, compat, askAnswer, relGroup, REL_GROUPS, STEM_EL,
     STEMS, STEMS_KO, BRANCHES, BRANCHES_KO, EL, EL_HANJA, EL_NAME, EL_KEY, TG_DESC, PILLAR_DESC, EL_DESC, ANIMALS
   };
 })(typeof window !== 'undefined' ? window : globalThis);

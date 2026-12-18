@@ -229,3 +229,28 @@ textarea.input{min-height:140px;resize:vertical}
 .notice{font-size:13px;color:var(--ink-3);text-align:center;margin-top:10px}
 .hidden{display:none!important}
 @media (max-width:380px){.cell .hz{font-size:30px}.big-title{font-size:34px}.card h2{font-size:24px}}
+
+/* 인연지도 */
+.mapwrap{background:#fff;border:1.5px solid var(--line);border-radius:28px;padding:12px;margin-top:6px}
+.relmap{width:100%;height:auto;display:block}
+.relmap text{text-anchor:middle;font-family:var(--body);pointer-events:none}
+.relmap .mg-t{font-family:var(--hand);font-size:19px;font-weight:700;fill:#fff}
+.relmap .mg-s{font-size:9.5px;fill:rgba(255,255,255,.88)}
+.relmap .mg-c{font-size:10px;fill:#fff;font-weight:700}
+.relmap .mg-e{font-size:15px}
+.relmap .mg-n{font-size:12px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.25);stroke-width:2px}
+.relmap .mg-sc{font-family:var(--hand);font-size:13px;fill:#fff;font-weight:700}
+.relmap .mg-empty{font-size:10px;fill:rgba(255,255,255,.95);pointer-events:auto;cursor:pointer}
+.relmap .mg-more{font-size:12px;font-weight:700;fill:#fff}
+.relmap .mg-me{font-size:13px;font-weight:700;fill:#fff}
+.relmap .mg-me-e{font-size:20px}
+.relmap .slot,.relmap .pin{cursor:pointer;transition:filter .15s}
+.relmap .slot:hover,.relmap .pin:hover{filter:brightness(1.08)}
+
+/* 문의 */
+.cat{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:22px;padding:20px;margin:12px 0}
+.cat .ce{font-size:30px;width:40px;text-align:center}
+.cat b{display:block;font-family:var(--hand);font-size:24px;line-height:1.1}
+.cat small{color:var(--ink-2);font-size:15px}
+.cat .arr{margin-left:auto;color:var(--accent);font-size:22px}
+.openchat{display:flex;align-items:center;justify-content:center;gap:8px;background:#fee500;color:#191600;border-radius:18px;padding:16px;font-weight:700;font-size:17px;text-decoration:none}

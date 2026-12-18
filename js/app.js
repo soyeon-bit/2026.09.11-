@@ -5,15 +5,17 @@
   const CONFIG = {
     brand: '사주한잔',
     mascot: '범선생',
-    coin: '엽전',
-    unit: '닢',
+    coin: '콩',
+    unit: '콩',
     welcomeCoins: 1, // 첫 방문 선물(데모)
     packs: [
-      { name: '한 닢', n: 1, price: 3900 },
-      { name: '세 닢', n: 3, price: 9900, pop: true },
-      { name: '다섯 닢', n: 5, price: 14900 },
-      { name: '열 닢', n: 10, price: 26900 }
+      // 1콩 4,900원 확정 / 3·5·10콩 가격은 임시값
+      { name: '맛보기', n: 1, price: 4900 },
+      { name: '실속 꾸러미', n: 3, price: 12900, pop: true },
+      { name: '넉넉 꾸러미', n: 5, price: 19900 },
+      { name: '듬뿍 꾸러미', n: 10, price: 34900 }
     ],
+    openChat: 'https://open.kakao.com/o/XXXXXXX', // 카카오 오픈채팅 문의방 링크로 교체
     biz: {
       company: '[상호명]', ceo: '[대표자명]', regNo: '[사업자등록번호]', mailOrder: '[통신판매업 신고번호]',
       address: '[사업장 주소(시·구까지만)]', email: 'contact@example.com', since: '2027년 1월 1일'
@@ -58,7 +60,7 @@
       fan: '<g transform="translate(150 140) rotate(20)"><path d="M0 0 L-30 -40 A50 50 0 0 1 30 -40 Z" fill="#f3e1c2" stroke="#2f2722" stroke-width="3"/><path d="M0 0 L-15 -45 M0 0 L0 -48 M0 0 L15 -45" stroke="#c98a3e" stroke-width="2"/><rect x="-3" y="0" width="6" height="22" rx="3" fill="#8a5a2b"/></g>',
       brush: '<g transform="translate(152 150) rotate(-25)"><rect x="-4" y="-50" width="8" height="46" rx="3" fill="#8a5a2b" stroke="#2f2722" stroke-width="2.5"/><path d="M-6 -4 Q0 22 6 -4 Z" fill="#2f2722"/></g>',
       heart: '<path d="M160 60 c-8 -14 -28 -6 -18 10 l18 18 l18 -18 c10 -16 -10 -24 -18 -10z" fill="#e57d74" stroke="#2f2722" stroke-width="2.5"/>',
-      coin: '<g transform="translate(160 150)"><circle r="20" fill="#e8b85c" stroke="#2f2722" stroke-width="3"/><rect x="-6" y="-6" width="12" height="12" fill="#fff8ea" stroke="#2f2722" stroke-width="2.5"/></g>',
+      coin: '<g transform="translate(160 148) rotate(-20)"><ellipse rx="17" ry="22" fill="#b5764a" stroke="#2f2722" stroke-width="3"/><path d="M-2 -14 q-7 14 0 28" stroke="#f3d9b8" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="16" rx="10" ry="13" fill="#c98a58" stroke="#2f2722" stroke-width="2.5"/></g>',
       zzz: '<text x="150" y="60" font-family="Gaegu" font-size="26" fill="#9a8f85">z z</text>'
     };
     return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="${CONFIG.mascot}" role="img">
@@ -90,7 +92,7 @@
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.8 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/></svg>',
     ball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="10" r="6.5"/><path d="M9 8a3 3 0 0 1 3-2"/><path d="M6 20h12M8 16.5l-1 3.5M16 16.5l1 3.5"/></svg>',
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>',
-    coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/></svg>',
+    coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3.5c4 0 7 3.3 7 8.5s-3 8.5-7 8.5-7-3.3-7-8.5 3-8.5 7-8.5z"/><path d="M11 7.5c-1.6 2.6-1.6 6.4 0 9" stroke-linecap="round"/></svg>',
     back: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
     menu: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
     chev: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>',
@@ -112,7 +114,7 @@
     }
   }
   function tabbar(active) {
-    const tabs = [['', '홈', IC.home], ['rank', '인연랭킹', IC.star, true], ['saju', '사주풀이', IC.ball], ['box', '보관함', IC.box], ['coin', CONFIG.coin, IC.coin]];
+    const tabs = [['', '홈', IC.home], ['rank', '인연지도', IC.star, true], ['saju', '사주풀이', IC.ball], ['box', '보관함', IC.box], ['coin', CONFIG.coin, IC.coin]];
     $('#tabbar').innerHTML = tabs.map(([r, l, ic, hot]) => `<a href="#/${r}" class="${active === r ? 'on' : ''}">${hot ? '<span class="hot">HOT</span>' : ''}${ic}<span>${l}</span></a>`).join('');
   }
 
@@ -121,7 +123,7 @@
     modal(`
       <h3>메뉴</h3>
       <div style="margin:14px 0">${s.user ? `<div class="item" style="cursor:default"><div class="ic">🙂</div><div class="t"><b>${esc(s.user.nick)}님</b><small>카카오 로그인(데모)</small></div><button class="btn ghost small" style="width:auto" id="logout">로그아웃</button></div>` : `<button class="kakao" id="kakaoLogin">💬 카카오로 시작하기</button>`}</div>
-      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '인연랭킹'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
+      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '인연지도'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🫘', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
         .map(([h, e, t]) => `<a class="item" href="${h}" style="text-decoration:none"><div class="ic">${e}</div><div class="t"><b>${t}</b></div>${IC.chev}</a>`).join('')}
     `, m => {
       $$('a', m).forEach(a => a.addEventListener('click', closeModal));
@@ -251,8 +253,8 @@
       <section class="card hero-card">
         <span class="tag red">HOT</span>
         <div class="mascot" style="top:40px">${mascot('smile', 'heart')}</div>
-        <div class="txt"><h2 style="margin-top:12px">인연랭킹</h2><p class="sub" style="font-size:17px;margin:0">친구·가족·썸 상대와 궁합 점수로<br>줄 세워보는 무료 랭킹</p></div>
-        <a class="btn dark" href="#/rank" style="text-align:center;text-decoration:none;margin-top:20px">${s.room ? '내 랭킹 보러 가기' : '랭킹 만들기'}</a>
+        <div class="txt"><h2 style="margin-top:12px">인연지도</h2><p class="sub" style="font-size:17px;margin:0">내 사람들을 사주로 자리 매겨<br>그려보는 무료 관계 지도</p></div>
+        <a class="btn dark" href="#/rank" style="text-align:center;text-decoration:none;margin-top:20px">${s.room ? '내 지도 보러 가기' : '지도 그리기'}</a>
       </section>
     </div>${footer()}`;
   }
@@ -337,7 +339,7 @@
       <p class="muted" style="font-size:13px">${r.forward ? '순행' : '역행'} · 실제 절기 시각 기준 · 나이는 한국식 세는나이</p>
 
       <h3 class="section-title"><span class="em">📜</span>8가지 주제 풀이</h3>
-      ${unlocked ? '' : `<div class="card line center"><p class="hand" style="font-size:22px;margin:0 0 6px">전체 풀이는 ${CONFIG.coin} 1${CONFIG.unit}이면 열려요</p><p class="muted" style="margin:0 0 14px">지금 ${s.coins}${CONFIG.unit} 있어요 · 한 번 열면 계속 다시 볼 수 있어요</p><button class="btn" id="unlock">${s.coins > 0 ? `1${CONFIG.unit} 내고 전체 풀이 보기` : `${CONFIG.coin} 충전하러 가기`}</button></div>`}
+      ${unlocked ? '' : `<div class="card line center"><p class="hand" style="font-size:22px;margin:0 0 6px">전체 풀이는 1${CONFIG.unit}이면 열려요</p><p class="muted" style="margin:0 0 14px">지금 ${s.coins}${CONFIG.unit} 있어요 · 한 번 열면 계속 다시 볼 수 있어요</p><button class="btn" id="unlock">${s.coins > 0 ? `1${CONFIG.unit} 내고 전체 풀이 보기` : `${CONFIG.coin} 충전하러 가기`}</button></div>`}
       ${topics.map((t, i) => `<details class="topic" ${unlocked && i === 0 ? 'open' : ''} ${unlocked ? '' : 'data-lock="1"'}>
         <summary><span style="font-size:24px">${t.em}</span>${t.title}<span class="chev">${IC.down}</span></summary>
         <div class="body ${unlocked ? '' : 'locked'}"><div class="hl">${t.hl}</div>${t.ps.map(x => `<p>${x}</p>`).join('')}</div>
@@ -368,7 +370,7 @@
   function unlockFlow(id) {
     const s = store.get();
     if (s.coins <= 0) { toast(`${CONFIG.coin}이 부족해요`); location.hash = '#/coin'; return; }
-    modal(`<h3>전체 풀이 열기</h3><p class="sub">${CONFIG.coin} 1${CONFIG.unit}을 쓰고 8가지 주제 풀이를 모두 열어요.<br>남은 ${CONFIG.coin}: ${s.coins}${CONFIG.unit} → ${s.coins - 1}${CONFIG.unit}</p>
+    modal(`<h3>전체 풀이 열기</h3><p class="sub">1${CONFIG.unit}을 쓰고 8가지 주제 풀이를 모두 열어요.<br>남은 ${CONFIG.coin}: ${s.coins}${CONFIG.unit} → ${s.coins - 1}${CONFIG.unit}</p>
       <button class="btn" id="ok" style="margin-top:14px">1${CONFIG.unit} 쓰고 열기</button><button class="btn ghost" id="no" style="margin-top:10px">다음에 할게요</button>`, m => {
       $('#no', m).onclick = closeModal;
       $('#ok', m).onclick = () => { store.set(s => { s.coins--; s.unlocked.push(id); }); closeModal(); toast('전체 풀이가 열렸어요!'); route(); };
@@ -404,7 +406,49 @@
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('링크를 복사했어요'), () => prompt('아래 링크를 복사하세요', url));
   }
 
-  /* ===================== 인연랭킹 ===================== */
+  /* ===================== 인연지도 (관계 지도) ===================== */
+  const EL_COLOR = ['#5f8f4e', '#c8604f', '#b38a52', '#7d7f86', '#3f5f8a'];
+  const SLOTS = 3;
+
+  function arcPath(cx, cy, r1, r2, a1, a2) {
+    const P = (r, a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)].map(n => n.toFixed(2)).join(' ');
+    const big = a2 - a1 > 180 ? 1 : 0;
+    return `M${P(r2, a1)} A${r2} ${r2} 0 ${big} 1 ${P(r2, a2)} L${P(r1, a2)} A${r1} ${r1} 0 ${big} 0 ${P(r1, a1)} Z`;
+  }
+
+  // 오행 원판: 5칸(십신 그룹) × 3자리
+  function relMap(me, rMe, groups) {
+    const C = 200, R0 = 44, R1 = 112, R2 = 196, step = 360 / groups.length;
+    const pos = (r, a) => [C + r * Math.cos(a * Math.PI / 180), C + r * Math.sin(a * Math.PI / 180)];
+    let svg = '';
+    groups.forEach((g, k) => {
+      const a1 = -90 - step / 2 + k * step, a2 = a1 + step, mid = (a1 + a2) / 2;
+      const col = EL_COLOR[(rMe.me + g.rel) % 5];
+      svg += `<path d="${arcPath(C, C, R0, R1, a1, a2)}" fill="${col}" stroke="#fffaf2" stroke-width="3"/>`;
+      const [tx, ty] = pos((R0 + R1) / 2 + 4, mid);
+      svg += `<text x="${tx}" y="${ty - 8}" class="mg-t">${g.name}</text><text x="${tx}" y="${ty + 7}" class="mg-s">${g.short}</text><text x="${tx}" y="${ty + 21}" class="mg-c">${Math.min(g.people.length, SLOTS)} / ${SLOTS}</text>`;
+      for (let i = 0; i < SLOTS; i++) {
+        const s1 = a1 + i * step / SLOTS, s2 = s1 + step / SLOTS, sm = (s1 + s2) / 2;
+        const x = g.people[i];
+        svg += `<path d="${arcPath(C, C, R1 + 3, R2, s1, s2)}" fill="${col}" fill-opacity="${x ? .9 : .32}" stroke="#fffaf2" stroke-width="2" class="slot" ${x ? `data-pid="${x.p.id}"` : ''}/>`;
+        const [px, py] = pos((R1 + R2) / 2 + 2, sm);
+        if (x) {
+          const nm = x.p.name.length > 4 ? x.p.name.slice(0, 4) + '…' : x.p.name;
+          svg += `<g class="pin" data-pid="${x.p.id}"><circle cx="${px}" cy="${py - 9}" r="13" fill="#fffaf2"/><text x="${px}" y="${py - 4}" class="mg-e">${x.p.gender === 'F' ? '👩' : '👨'}</text><text x="${px}" y="${py + 15}" class="mg-n">${esc(nm)}</text><text x="${px}" y="${py + 28}" class="mg-sc">${x.c.score}점</text></g>`;
+        } else {
+          svg += `<text x="${px}" y="${py + 4}" class="mg-empty">비어 있음</text>`;
+        }
+      }
+      if (g.people.length > SLOTS) {
+        const [ox, oy] = pos(R2 - 10, a2 - 5);
+        svg += `<text x="${ox}" y="${oy}" class="mg-more">+${g.people.length - SLOTS}</text>`;
+      }
+    });
+    const type = Saju.typeOf(rMe);
+    svg += `<circle cx="${C}" cy="${C}" r="${R0 - 3}" fill="#2f2722"/><text x="${C}" y="${C - 4}" class="mg-me-e">${type.em}</text><text x="${C}" y="${C + 17}" class="mg-me">${esc(me.name.slice(0, 4))}</text>`;
+    return `<svg class="relmap" viewBox="0 0 400 400" role="img" aria-label="${esc(me.name)}의 관계 지도">${svg}</svg>`;
+  }
+
   function pageRank() {
     header('sub'); tabbar('rank');
     const s = store.get();
@@ -412,8 +456,8 @@
       view.innerHTML = `<div class="page">
         <p class="speech">궁합이 좀 안 좋으면 어떤가~\n괜찮네~ (안 괜찮음)</p>
         <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
-        ${birthForm({ nameLabel: '방장 이름', submit: '인연랭킹 만들기' })}
-        <p class="notice">랭킹은 이 기기에만 저장돼요. 친구에게 링크를 보내 함께 채울 수 있어요.</p>
+        ${birthForm({ nameLabel: '내 이름', submit: '내 인연지도 만들기' })}
+        <p class="notice">지도는 이 기기에만 저장돼요. 친구에게 링크를 보내 함께 채울 수 있어요.</p>
       </div>`;
       bindBirthForm(view, data => {
         store.set(s => s.room = { me: { id: uid(), ...data }, people: [], at: Date.now() });
@@ -422,13 +466,40 @@
       return;
     }
     const me = s.room.me, r = Saju.compute(me), type = Saju.typeOf(r);
-    const ranked = s.room.people.map(p => ({ p, c: Saju.compat(r, Saju.compute(p)) })).sort((a, b) => b.c.score - a.c.score);
-    view.innerHTML = `<div class="page">
-      <div class="mascot-wrap" style="margin-bottom:0">${mascot('smile', 'heart')}</div>
-      <h1 class="big-title">${esc(me.name)}의 인연랭킹</h1>
-      <p class="big-sub">줄 선 사람 ${ranked.length}명</p>
+    const ranked = s.room.people.map(p => { const rp = Saju.compute(p); return { p, c: Saju.compat(r, rp), g: Saju.relGroup(r, rp) }; }).sort((a, b) => b.c.score - a.c.score);
+    const groups = Saju.REL_GROUPS.map(g => ({ ...g, people: ranked.filter(x => x.g.key === g.key) }));
+    const filled = groups.filter(g => g.people.length).length;
+    const emptyG = groups.filter(g => !g.people.length);
+    const gEl = g => (r.me + g.rel) % 5;
 
-      <section class="card line">
+    view.innerHTML = `<div class="page">
+      <h1 class="big-title">${esc(me.name)}의 인연지도</h1>
+      <p class="big-sub">사주로 그린 내 사람들 · ${ranked.length}명 · 다섯 자리 중 ${filled}곳 채움</p>
+
+      <div class="mapwrap">${relMap(me, r, groups)}</div>
+      <p class="muted center" style="font-size:13px;margin:6px 0 0">칸 색은 그 자리 사람들의 오행 · 사람을 누르면 궁합, 빈칸을 누르면 추가</p>
+
+      <div class="grid2" style="margin-top:16px">
+        <button class="btn" id="addP">+ 사람 추가</button>
+        <button class="btn dark" id="invite">초대 링크 복사</button>
+      </div>
+
+      ${ranked.length ? `<div class="quote left" style="margin-top:20px"><div class="who">🐯 ${CONFIG.mascot}의 지도 풀이</div>${
+        emptyG.length ? `지금 자네 곁엔 <b>${emptyG.map(g => g.name).join(', ')}</b> 자리가 비어 있구먼. ${emptyG[0].sub} 사람을 한 명쯤 곁에 두면 균형이 잡힌다네.` : '다섯 자리가 다 찼구먼! 사람 복이 고루 갖춰진 사람일세.'
+      } 궁합 1등은 <b>${esc(ranked[0].p.name)}</b>(${ranked[0].c.score}점, ${ranked[0].g.name} 자리)일세.</div>` : ''}
+
+      <h3 class="section-title"><span class="em">🧭</span>다섯 자리 뜻</h3>
+      ${groups.map(g => `<div class="item" style="cursor:default;align-items:flex-start"><div class="ic" style="background:${EL_COLOR[gEl(g)]};color:#fff;font-size:15px;font-weight:700">${g.tg}</div><div class="t"><b>${g.name} · ${g.sub} 사람 <span class="muted" style="font-weight:400">(${Saju.EL_NAME[gEl(g)]} 기운)</span></b><small style="display:block;margin-top:2px;color:var(--ink-2)">${g.desc}</small>${g.people.length ? `<small style="display:block;margin-top:4px;color:var(--accent-ink)">${g.people.map(x => esc(x.p.name)).join(', ')}</small>` : ''}</div></div>`).join('')}
+
+      <h3 class="section-title"><span class="em">🏆</span>궁합 랭킹</h3>
+      ${ranked.length ? ranked.map((x, i) => `<div class="rank ${i === 0 ? 'top1' : ''}" data-pid="${x.p.id}">
+          <span class="n">${i + 1}</span>
+          <div class="who"><b>${esc(x.p.name)}</b> <span class="muted" style="font-size:13px">${x.g.name} 자리 · ${x.p.y}</span><small>${x.c.label}${x.c.notes[0] ? ' · ' + x.c.notes[0] : ''}</small></div>
+          <span class="sc">${x.c.score}</span>
+          <button class="del" data-id="${x.p.id}" aria-label="삭제">✕</button>
+        </div>`).join('') : `<div class="empty">아직 지도에 아무도 없어요.<br>사람을 추가하거나 친구에게 링크를 보내보세요.</div>`}
+
+      <section class="card line" style="margin-top:28px">
         <p class="center sub" style="margin:0">${esc(me.name)}의 사주는</p>
         <p class="center" style="margin:4px 0;font-size:30px">${type.em} <b class="hand" style="font-size:36px">${type.name}</b></p>
         <p class="center hand" style="color:var(--accent);font-size:20px;margin:0 0 16px">${type.line}</p>
@@ -436,36 +507,30 @@
         <div class="manual"><h4>내 사주 사용설명서</h4>${Saju.manual(r).map(([i, k, v]) => `<div class="mi"><span>${i}</span><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('')}</div>
         <a class="btn" href="#/result/${me.id}" style="text-align:center;text-decoration:none;margin-top:16px">내 사주 제대로 풀어보기</a>
       </section>
-
-      <h3 class="section-title"><span class="em">🏆</span>궁합 랭킹</h3>
-      ${ranked.length ? ranked.map((x, i) => `<div class="rank ${i === 0 ? 'top1' : ''}">
-          <span class="n">${i + 1}</span>
-          <div class="who"><b>${esc(x.p.name)}</b> <span class="muted" style="font-size:13px">${x.p.gender === 'F' ? '여' : '남'} · ${x.p.y}</span><small>${x.c.label}${x.c.notes[0] ? ' · ' + x.c.notes[0] : ''}</small></div>
-          <span class="sc">${x.c.score}</span>
-          <button class="del" data-id="${x.p.id}" aria-label="삭제">✕</button>
-        </div>`).join('') : `<div class="empty">아직 줄 선 사람이 없어요.<br>아래에서 친구를 추가하거나 링크를 보내보세요.</div>`}
-
-      <div class="grid2" style="margin-top:14px">
-        <button class="btn" id="addP">+ 사람 추가</button>
-        <button class="btn dark" id="invite">초대 링크 복사</button>
-      </div>
-      <button class="btn ghost small" id="resetRoom" style="margin-top:22px">랭킹 새로 만들기</button>
+      <button class="btn ghost small" id="resetRoom" style="margin-top:10px">지도 새로 만들기</button>
     </div>`;
-    bindTips(view);
-    $$('.rank .del', view).forEach(b => b.onclick = () => { store.set(s => s.room.people = s.room.people.filter(p => p.id !== b.dataset.id)); route(); });
-    $$('.rank', view).forEach((el, i) => el.addEventListener('click', e => { if (!e.target.closest('.del')) showCompat(r, me, ranked[i]); }));
-    $('#addP').onclick = () => modal(`<h3>랭킹에 사람 추가</h3>${birthForm({ submit: '궁합 보고 줄 세우기' })}`, m => bindBirthForm(m, data => {
-      store.set(s => s.room.people.push({ id: uid(), ...data })); closeModal(); toast(`${data.name}님이 줄을 섰어요`); route();
+
+    const byId = id => ranked.find(x => x.p.id === id);
+    const addPerson = () => modal(`<h3>지도에 사람 추가</h3><p class="sub" style="margin:0">사주를 보고 알맞은 자리에 앉혀드려요.</p>${birthForm({ submit: '궁합 보고 자리 정하기' })}`, m => bindBirthForm(m, data => {
+      const g = Saju.relGroup(r, Saju.compute(data));
+      store.set(s => s.room.people.push({ id: uid(), ...data })); closeModal(); toast(`${data.name}님은 「${g.name}」 자리예요`); route();
     }));
+    $$('.relmap [data-pid]', view).forEach(el => el.addEventListener('click', () => showCompat(me, byId(el.dataset.pid))));
+    $$('.relmap .slot:not([data-pid]), .relmap .mg-empty', view).forEach(el => el.addEventListener('click', addPerson));
+    $$('.rank .del', view).forEach(b => b.onclick = () => { store.set(s => s.room.people = s.room.people.filter(p => p.id !== b.dataset.id)); route(); });
+    $$('.rank', view).forEach(el => el.addEventListener('click', e => { if (!e.target.closest('.del')) showCompat(me, byId(el.dataset.pid)); }));
+    $('#addP').onclick = addPerson;
     $('#invite').onclick = () => copyLink(`${location.origin}${location.pathname}#/join/${encodeProfile(me)}`);
-    $('#resetRoom').onclick = () => { ask('지금 랭킹을 지우고 새로 만들까요?', () => { store.set(s => s.room = null); route(); }); };
+    $('#resetRoom').onclick = () => ask('지금 지도를 지우고 새로 만들까요?', () => { store.set(s => s.room = null); route(); });
   }
 
-  function showCompat(rMe, me, x) {
+  function showCompat(me, x) {
     modal(`<h3>${esc(me.name)} ♥ ${esc(x.p.name)}</h3>
+      <p class="sub" style="margin:2px 0 0">${esc(x.p.name)}님은 내 지도의 <b>「${x.g.name}」</b> 자리 · ${x.g.sub} 사람</p>
       <p class="center" style="margin:8px 0 0"><span class="hand" style="font-size:56px;font-weight:700;color:var(--accent)">${x.c.score}</span><span class="hand" style="font-size:24px">점</span></p>
       <p class="center hand" style="font-size:24px;margin:0 0 12px">${x.c.label}</p>
       <div class="manual">${x.c.notes.length ? x.c.notes.map(n => `<div class="mi" style="grid-template-columns:24px 1fr"><span>·</span><span class="v">${n}</span></div>`).join('') : '<p class="sub">특별히 부딪히거나 끌리는 요소 없이 무난한 사이예요.</p>'}</div>
+      <p class="sub" style="font-size:14px;margin-top:12px">${x.g.desc}</p>
       <p class="notice">궁합 점수는 명리학 기반 참고용 재미 콘텐츠예요.</p>
       <button class="btn" id="cl" style="margin-top:14px">닫기</button>`, m => $('#cl', m).onclick = closeModal);
   }
@@ -490,7 +555,7 @@
         <p class="hand" style="font-size:28px;margin-top:0">${c.label}</p>
         <div class="manual" style="text-align:left">${c.notes.map(n => `<p class="hand" style="font-size:20px;margin:4px 0">· ${n}</p>`).join('') || '<p>무난하게 잘 지낼 사이예요.</p>'}</div>
         <p style="margin-top:18px">${esc(data.name)}님은 ${t.em} <b>${t.name}</b></p>
-        <a class="btn" href="#/rank" style="text-decoration:none;margin-top:10px">나도 인연랭킹 만들기</a>
+        <a class="btn" href="#/rank" style="text-decoration:none;margin-top:10px">나도 인연지도 만들기</a>
       </div>`;
     });
   }
@@ -564,7 +629,7 @@
     view.innerHTML = `<div class="page">
       <div class="mascot-wrap" style="margin:0">${mascot('smile', 'coin')}</div>
       <h1 class="big-title">${CONFIG.mascot}에게 ${CONFIG.coin} 주기</h1>
-      <p class="big-sub">${CONFIG.coin} 한 ${CONFIG.unit}으로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
+      <p class="big-sub">${CONFIG.unit} 하나로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
       <div class="grid2">${CONFIG.packs.map((p, i) => {
         const per = Math.round(p.price / p.n / 10) * 10;
         const dc = Math.round((1 - p.price / (base * p.n)) * 100);
@@ -574,7 +639,7 @@
           <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">구매하기</button></div>`;
       }).join('')}</div>
       <h3 class="section-title" style="font-size:26px">${CONFIG.coin}으로 풀어볼 수 있는 메뉴</h3>
-      ${[['🔮', '내 사주 전체 풀이', '성향·연애·일과 돈·건강·관계·적성·신년운세·한마디'], ['🎊', '신년운세', '전체 풀이에 포함'], ['⭐', '인연랭킹', '무료'], ['🐯', `${CONFIG.mascot}에게 질문`, '하루 1회 무료']]
+      ${[['🔮', '내 사주 전체 풀이', '성향·연애·일과 돈·건강·관계·적성·신년운세·한마디'], ['🎊', '신년운세', '전체 풀이에 포함'], ['⭐', '인연지도', '무료'], ['🐯', `${CONFIG.mascot}에게 질문`, '하루 1회 무료']]
         .map(([e, t, d]) => `<div class="item" style="cursor:default"><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></div>`).join('')}
       <p class="notice">현재 지갑: ${store.get().coins}${CONFIG.unit} · 충전한 ${CONFIG.coin}은 이 기기/계정에 보관돼요.</p>
     </div>`;
@@ -611,30 +676,47 @@
       ['풀이 결과가 매번 달라지나요?', '아니요. 같은 생년월일·시간이면 사주표와 풀이는 항상 같아요. 매일 질문만 그날의 일진에 따라 답이 달라져요.'],
       ['음력 생일인데 어떻게 입력하나요?', '생년월일 입력에서 「음력」을 고르세요. 윤달에 태어났다면 「음력(윤달)」을 골라주세요.'],
       ['태어난 시간을 몰라요.', '「모름」에 체크하면 시주를 빼고 풀어드려요. 성향·연애 등 대부분의 풀이는 그대로 볼 수 있어요.'],
-      [`${CONFIG.coin}은 환불되나요?`, '사용하지 않은 엽전은 환불 정책에 따라 환불받을 수 있어요. 이미 연 풀이는 디지털 콘텐츠 특성상 환불이 제한돼요.'],
+      [`${CONFIG.coin}은 환불되나요?`, `사용하지 않은 ${CONFIG.coin}은 환불 정책에 따라 환불받을 수 있어요. 이미 연 풀이는 디지털 콘텐츠 특성상 환불이 제한돼요.`],
       ['다른 기기에서도 볼 수 있나요?', '카카오 로그인을 하면 계정에 저장돼 다른 기기에서도 볼 수 있어요. (로그인하지 않으면 이 기기에만 저장돼요)'],
       ['입력한 정보는 어디에 쓰이나요?', '사주 계산과 풀이에만 써요. 자세한 내용은 개인정보처리방침을 확인해주세요.']
     ];
+    const cats = [
+      ['⚠️', '오류 문의', '풀이가 안 떴나요?', '결제는 됐는데 풀이가 안 보이면 결제일시·금액과 함께 알려주세요.'],
+      ['💬', '피드백', '이렇게 바뀌면 좋겠어요', '불편했던 점, 있었으면 하는 기능을 편하게 적어주세요.'],
+      ['⭐', '리뷰 남기기', `${CONFIG.mascot} 어땠나요?`, '풀이가 얼마나 맞았는지, 좋았던 점을 들려주세요.'],
+      ['🔄', '환불 요청', `${CONFIG.coin} 환불하고 싶어요`, '결제 계정, 결제일시·금액, 결제 수단, 환불 사유를 적어주세요.']
+    ];
     view.innerHTML = `<div class="page">
-      <h1 class="big-title">문의하기</h1>
-      <p class="big-sub">자주 묻는 질문을 먼저 확인해보세요</p>
+      <div class="mascot-wrap" style="margin:0">${mascot('smile', 'brush')}</div>
+      <h1 class="big-title">뭘 도와줄까?</h1>
+      <p class="big-sub hand" style="font-size:20px">문의 종류를 골라보게</p>
+      ${cats.map(([e, t, s], i) => `<button class="cat" data-i="${i}"><span class="ce">${e}</span><span><b>${t}</b><small>${s}</small></span><span class="arr">→</span></button>`).join('')}
+
+      <a class="openchat" href="${CONFIG.openChat}" target="_blank" rel="noopener" style="margin-top:20px">💬 카카오 오픈채팅으로 바로 묻기</a>
+      <p class="notice">오픈채팅은 운영시간에 순서대로 답해드려요 · 이메일 ${CONFIG.biz.email}</p>
+
+      <h3 class="section-title" style="font-size:26px">자주 묻는 질문</h3>
       ${faqs.map(([q, a]) => `<details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join('')}
-      <h3 class="section-title" style="font-size:26px">1:1 문의</h3>
-      <form id="cf">
-        <select class="select" name="type"><option>결제·환불</option><option>풀이 내용</option><option>오류 신고</option><option>제휴·기타</option></select>
-        <input class="input" name="email" type="email" placeholder="답변 받을 이메일" required style="margin:10px 0">
-        <textarea class="input" name="msg" placeholder="문의 내용을 적어주세요. 결제 문의는 결제일시·금액을 함께 적어주시면 빨라요." required></textarea>
-        <button class="btn" style="margin-top:12px">문의 보내기</button>
-      </form>
-      <p class="notice">운영시간 평일 10:00 ~ 18:00 (주말·공휴일 제외) · ${CONFIG.biz.email}</p>
+      <p class="notice">운영시간 평일 10:00 ~ 18:00 (주말·공휴일 제외)</p>
     </div>`;
-    $('#cf').onsubmit = e => {
-      e.preventDefault();
-      const f = e.target;
-      const body = `문의 유형: ${f.type.value}\n회신 이메일: ${f.email.value}\n\n${f.msg.value}`;
-      location.href = `mailto:${CONFIG.biz.email}?subject=${encodeURIComponent(`[${CONFIG.brand} 문의] ${f.type.value}`)}&body=${encodeURIComponent(body)}`;
-      toast('메일 앱으로 연결할게요');
-    };
+    $$('.cat', view).forEach(b => b.onclick = () => {
+      const [e, t, , hint] = cats[+b.dataset.i];
+      modal(`<h3>${e} ${t}</h3><p class="sub" style="margin:4px 0 12px">${hint}</p>
+        <form id="cf">
+          <input class="input" name="email" type="email" placeholder="답변 받을 이메일" required>
+          <textarea class="input" name="msg" placeholder="내용을 적어주세요" required style="margin-top:10px"></textarea>
+          <button class="btn" style="margin-top:12px">보내기</button>
+        </form>
+        <p class="notice">메일 앱이 열리지 않으면 ${CONFIG.biz.email} 로 보내주세요.</p>`, m => {
+        $('#cf', m).onsubmit = ev => {
+          ev.preventDefault();
+          const f = ev.target;
+          const body = `문의 유형: ${t}\n회신 이메일: ${f.email.value}\n\n${f.msg.value}`;
+          location.href = `mailto:${CONFIG.biz.email}?subject=${encodeURIComponent(`[${CONFIG.brand}] ${t}`)}&body=${encodeURIComponent(body)}`;
+          closeModal(); toast('메일 앱으로 연결할게요');
+        };
+      });
+    });
   }
 
   /* ===================== 약관류 ===================== */
@@ -644,9 +726,9 @@
     const docs = {
       terms: ['이용약관', `
         <h3>제1조 (목적)</h3><p>본 약관은 ${b.company}(이하 "회사")가 운영하는 사주 풀이 서비스 ${B}(이하 "서비스")의 이용과 관련하여 회사와 이용자의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.</p>
-        <h3>제2조 (정의)</h3><ol><li>"서비스"란 회사가 제공하는 사주 풀이 콘텐츠와 인연랭킹(궁합) 등 관련 기능을 말합니다.</li><li>"이용자"란 본 약관에 따라 서비스를 이용하는 자를 말합니다.</li><li>"${CONFIG.coin}"이란 유료 콘텐츠 이용을 위해 구매하는 서비스 내 이용권을 말합니다.</li><li>"콘텐츠"란 서비스가 생성하는 사주 풀이 결과물을 말합니다.</li></ol>
+        <h3>제2조 (정의)</h3><ol><li>"서비스"란 회사가 제공하는 사주 풀이 콘텐츠와 인연지도(궁합) 등 관련 기능을 말합니다.</li><li>"이용자"란 본 약관에 따라 서비스를 이용하는 자를 말합니다.</li><li>"${CONFIG.coin}"이란 유료 콘텐츠 이용을 위해 구매하는 서비스 내 이용권을 말합니다.</li><li>"콘텐츠"란 서비스가 생성하는 사주 풀이 결과물을 말합니다.</li></ol>
         <h3>제3조 (약관의 효력 및 변경)</h3><p>본 약관은 서비스 화면에 게시함으로써 효력이 발생합니다. 회사는 관련 법령을 위배하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 시행일 7일 전부터 서비스 내 공지합니다.</p>
-        <h3>제4조 (서비스의 제공)</h3><p>회사는 사주 풀이, 신년운세, 인연랭킹(궁합 점수), 일일 질문 등의 서비스를 제공합니다. 서비스는 연중무휴 24시간 제공을 원칙으로 하되 점검·장애·천재지변 등으로 일시 중단될 수 있습니다.</p>
+        <h3>제4조 (서비스의 제공)</h3><p>회사는 사주 풀이, 신년운세, 인연지도(궁합 점수), 일일 질문 등의 서비스를 제공합니다. 서비스는 연중무휴 24시간 제공을 원칙으로 하되 점검·장애·천재지변 등으로 일시 중단될 수 있습니다.</p>
         <h3>제5조 (이용자의 의무)</h3><p>이용자는 타인의 개인정보를 도용하거나 동의 없이 입력해서는 안 되며, 콘텐츠를 영리 목적으로 무단 복제·배포하거나 서비스 운영을 방해해서는 안 됩니다.</p>
         <h3>제6조 (결제 및 환불)</h3><p>유료 서비스의 결제 방법과 환불 조건·절차는 별도의 환불 정책에 따릅니다.</p>
         <h3>제7조 (콘텐츠의 성격 및 면책)</h3><p>서비스가 제공하는 사주 풀이는 전통 명리학 기반의 참고·오락 목적 콘텐츠이며, 의학·법률·재무·진로 등 전문 분야의 조언을 대체하지 않습니다. 회사의 귀책사유로 인한 손해에 대해서는 관계 법령에 따른 책임을 부담합니다.</p>
@@ -657,7 +739,7 @@
       privacy: ['개인정보처리방침', `
         <p>${b.company}(이하 "회사")는 「개인정보 보호법」을 준수하며 이용자의 개인정보를 안전하게 처리하기 위해 다음과 같이 개인정보처리방침을 수립·공개합니다.</p>
         <h3>1. 수집 항목 및 방법</h3><ul><li>필수: 이름(또는 별명), 성별, 생년월일, 양력/음력 구분</li><li>선택: 출생 시각</li><li>카카오 로그인 시: 카카오 회원번호, 프로필 닉네임</li><li>결제 시: 결제 금액, 결제 일시, 주문번호 (결제 수단 정보는 결제대행사가 직접 처리)</li><li>자동 수집: 접속 로그, 쿠키, 서비스 이용 기록</li></ul>
-        <p>인연랭킹에 다른 사람의 정보를 입력하는 경우 그 사람의 동의를 받은 뒤 입력해주세요.</p>
+        <p>인연지도에 다른 사람의 정보를 입력하는 경우 그 사람의 동의를 받은 뒤 입력해주세요.</p>
         <h3>2. 이용 목적</h3><ul><li>사주 풀이 및 궁합 콘텐츠 생성·제공</li><li>유료 서비스 결제 처리 및 환불</li><li>고객 문의 응대, 서비스 개선 및 통계</li></ul>
         <h3>3. 보유 및 이용 기간</h3><ul><li>계약·청약철회 기록, 대금 결제 기록: 5년 (전자상거래법)</li><li>소비자 불만·분쟁 처리 기록: 3년 (전자상거래법)</li><li>접속 로그: 3개월 (통신비밀보호법)</li><li>사주 입력 정보: 이용자가 삭제하거나 탈퇴하면 지체 없이 파기</li></ul>
         <h3>4. 제3자 제공</h3><p>회사는 이용자의 동의, 법령상 요구, 결제 처리에 필요한 최소 정보 제공 외에는 개인정보를 외부에 제공하지 않습니다.</p>
