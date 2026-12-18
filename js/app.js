@@ -5,11 +5,11 @@
   const CONFIG = {
     brand: '사주한잔',
     mascot: '범선생',
-    coin: '콩',
-    unit: '콩',
+    coin: '엽전',
+    unit: '닢',
     welcomeCoins: 1, // 첫 방문 선물(데모)
     packs: [
-      // 1콩 4,900원 확정 / 3·5·10콩 가격은 임시값
+      // 1닢 4,900원 확정 / 3·5·10닢 가격은 임시값
       { name: '맛보기', n: 1, price: 4900 },
       { name: '실속 꾸러미', n: 3, price: 12900, pop: true },
       { name: '넉넉 꾸러미', n: 5, price: 19900 },
@@ -60,7 +60,7 @@
       fan: '<g transform="translate(150 140) rotate(20)"><path d="M0 0 L-30 -40 A50 50 0 0 1 30 -40 Z" fill="#f3e1c2" stroke="#2f2722" stroke-width="3"/><path d="M0 0 L-15 -45 M0 0 L0 -48 M0 0 L15 -45" stroke="#c98a3e" stroke-width="2"/><rect x="-3" y="0" width="6" height="22" rx="3" fill="#8a5a2b"/></g>',
       brush: '<g transform="translate(152 150) rotate(-25)"><rect x="-4" y="-50" width="8" height="46" rx="3" fill="#8a5a2b" stroke="#2f2722" stroke-width="2.5"/><path d="M-6 -4 Q0 22 6 -4 Z" fill="#2f2722"/></g>',
       heart: '<path d="M160 60 c-8 -14 -28 -6 -18 10 l18 18 l18 -18 c10 -16 -10 -24 -18 -10z" fill="#e57d74" stroke="#2f2722" stroke-width="2.5"/>',
-      coin: '<g transform="translate(160 148) rotate(-20)"><ellipse rx="17" ry="22" fill="#b5764a" stroke="#2f2722" stroke-width="3"/><path d="M-2 -14 q-7 14 0 28" stroke="#f3d9b8" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="26" cy="16" rx="10" ry="13" fill="#c98a58" stroke="#2f2722" stroke-width="2.5"/></g>',
+      coin: '<g transform="translate(160 150)"><circle r="20" fill="#e8b85c" stroke="#2f2722" stroke-width="3"/><rect x="-6" y="-6" width="12" height="12" fill="#fff8ea" stroke="#2f2722" stroke-width="2.5"/></g>',
       zzz: '<text x="150" y="60" font-family="Gaegu" font-size="26" fill="#9a8f85">z z</text>'
     };
     return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="${CONFIG.mascot}" role="img">
@@ -92,7 +92,7 @@
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.8 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/></svg>',
     ball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="10" r="6.5"/><path d="M9 8a3 3 0 0 1 3-2"/><path d="M6 20h12M8 16.5l-1 3.5M16 16.5l1 3.5"/></svg>',
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>',
-    coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3.5c4 0 7 3.3 7 8.5s-3 8.5-7 8.5-7-3.3-7-8.5 3-8.5 7-8.5z"/><path d="M11 7.5c-1.6 2.6-1.6 6.4 0 9" stroke-linecap="round"/></svg>',
+    coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/></svg>',
     back: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg>',
     menu: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
     chev: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>',
@@ -123,7 +123,7 @@
     modal(`
       <h3>메뉴</h3>
       <div style="margin:14px 0">${s.user ? `<div class="item" style="cursor:default"><div class="ic">🙂</div><div class="t"><b>${esc(s.user.nick)}님</b><small>카카오 로그인(데모)</small></div><button class="btn ghost small" style="width:auto" id="logout">로그아웃</button></div>` : `<button class="kakao" id="kakaoLogin">💬 카카오로 시작하기</button>`}</div>
-      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '인연지도'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🫘', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
+      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '인연지도'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
         .map(([h, e, t]) => `<a class="item" href="${h}" style="text-decoration:none"><div class="ic">${e}</div><div class="t"><b>${t}</b></div>${IC.chev}</a>`).join('')}
     `, m => {
       $$('a', m).forEach(a => a.addEventListener('click', closeModal));

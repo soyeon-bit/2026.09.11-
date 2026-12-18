@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사주한잔 아기호랑이 시안</title>
+<meta name="claude:search" content="사주 사이트의 디자인 시안 보드. 파스텔 하늘색·분홍 배경의 털복숭이 아기호랑이 캐릭터들이 홈, 사주 결과, 인연지도, 닢 충전 화면에 들어간 모바일 화면 4장과, 한글 손글씨체 후보 6종과 로고 붓글씨 후보 3종을 나란히 비교하는 서체 시안이에요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=East+Sea+Dokdo&family=Yeon+Sung&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&family=Hi+Melody&family=Gamja+Flower&family=Poor+Story&family=Single+Day&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ef; --card:#fff; --ink:#3b2b25; --ink2:#7a6a60; --ink3:#a89a90;
+  --sky:#bcd3ee; --sky2:#e6eff9; --pink:#f2d2d6; --pink2:#fbecee;
+  --tiger:#e8893a; --tiger2:#fdf0e2; --line:#efe4d6;
+  --hand:'Gaegu',cursive; --brush:'Nanum Brush Script',cursive; --body:'Gowun Dodum',sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#efe7dc;color:var(--ink);font:16px/1.5 var(--body)}
+.board{padding:48px 40px 60px;max-width:1640px;margin:0 auto}
+.board>h1{font-family:var(--brush);font-size:64px;line-height:1;margin:0}
+.board>p{color:var(--ink2);margin:8px 0 30px;font-size:18px}
+.screens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.cap{font-family:var(--hand);font-size:24px;font-weight:700;text-align:center;margin:0 0 10px}
+.phone{background:var(--bg);border-radius:40px;border:10px solid #2d2320;overflow:hidden;height:780px;position:relative;box-shadow:0 20px 40px rgba(60,40,20,.18)}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 8px}
+.logo{font-family:var(--brush);font-size:34px;line-height:1}
+.logo i{font-style:normal;display:inline-block;border:1.5px solid #d1574a;color:#d1574a;font-size:10px;padding:0 3px;border-radius:3px;vertical-align:6px;font-family:serif}
+.wallet{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px;font-size:14px;display:flex;gap:6px;align-items:center}
+.coin{width:16px;height:16px;border-radius:50%;background:#e8b85c;border:2px solid #3b2b25;position:relative}
+.coin:after{content:'';position:absolute;inset:3px;background:#fff8ea;border:1.5px solid #3b2b25}
+.scr{padding:4px 16px 90px;height:100%;overflow:hidden}
+.tab{position:absolute;bottom:0;left:0;right:0;background:rgba(251,246,239,.97);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:9px 0 14px;font-size:11px;color:var(--ink2);text-align:center}
+.tab b{display:block;font-size:18px;line-height:1.2;font-weight:400}
+.tab .on{color:var(--tiger)}
+.card{background:#fff;border-radius:24px;padding:16px;margin:10px 0}
+.tile{border-radius:22px;overflow:hidden;display:block}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.hero{display:grid;grid-template-columns:1fr 112px;gap:12px;align-items:center}
+.hero .tile{height:132px}
+.h2{font-size:24px;font-weight:700;margin:0;line-height:1.2}
+.sub{color:var(--ink2);font-size:14px;margin:4px 0 0}
+.btn{display:block;text-align:center;background:var(--tiger);color:#fff;border-radius:16px;padding:13px;font-weight:700;font-size:16px;margin-top:12px}
+.btn.dk{background:var(--ink)}
+.chip{display:inline-block;background:var(--tiger);color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.chip.p{background:#e38e9a}.chip.s{background:#7ea3d2}
+.price{display:flex;justify-content:space-between;background:var(--bg);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px}
+.saved{border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:14px}
+.saved .tile{width:40px;height:40px;border-radius:12px}
+.hand{font-family:var(--hand)}
+.speech{font-family:var(--hand);font-size:22px;text-align:center;line-height:1.25;margin:8px 0}
+.quote{background:var(--tiger2);border:2px solid #f6d6b2;border-radius:20px;padding:14px;font-family:var(--hand);font-size:19px;line-height:1.45;text-align:center}
+.pill4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.cell{border-radius:12px;text-align:center;padding:8px 0 6px;font-size:11px;color:var(--ink2)}
+.cell b{display:block;font-size:26px;color:var(--ink);font-family:serif;line-height:1.1}
+.w{background:#eef4e8}.f{background:#fbefed}.e{background:#f3ead9}.m{background:#f1f1ef}.wa{background:#eaf0f6}
+.bars div{display:grid;grid-template-columns:20px 1fr 14px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bars span{height:10px;border-radius:9px;background:#ede5da;overflow:hidden;display:block}
+.bars i{display:block;height:100%;border-radius:9px}
+.sec{font-family:var(--hand);font-size:22px;font-weight:700;margin:14px 0 4px}
+.lock{border:1.5px dashed #e7c9a5;border-radius:16px;padding:10px;text-align:center;font-size:13px;color:var(--ink2);background:#fffaf3}
+.map{width:100%;display:block}
+.map text{text-anchor:middle;font-family:var(--body)}
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pack{background:#fff;border:1.5px solid var(--line);border-radius:18px;text-align:center;padding:12px 6px 10px}
+.pack.pop{border:2px solid var(--tiger);background:var(--tiger2)}
+.pack .n{font-family:var(--hand);font-size:30px;font-weight:700;line-height:1}
+.pack .pr{font-family:var(--hand);font-size:21px;color:#d1574a}
+.pack small{display:block;color:var(--ink3);font-size:11px}
+.pack .bb{background:var(--ink);color:#fff;border-radius:10px;padding:7px;font-size:13px;margin-top:6px}
+.pack.pop .bb{background:var(--tiger)}
+.cast{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin:46px 0 0}
+.cast figure{margin:0;text-align:center}
+.cast .tile{height:200px;border-radius:24px}
+.cast figcaption{font-family:var(--hand);font-size:22px;font-weight:700;margin-top:6px;line-height:1.15}
+.cast figcaption small{display:block;font-family:var(--body);font-weight:400;font-size:13px;color:var(--ink2);margin-top:2px}
+/* 서체 시안 */
+.fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.fc{background:var(--bg);border-radius:28px;padding:22px 24px;border:1.5px solid var(--line)}
+.fc .nm{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--body);font-size:14px;color:var(--ink2);margin-bottom:6px}
+.fc .nm b{font-size:18px;color:var(--ink)}
+.fc .t{font-size:calc(42px * var(--z,1));line-height:1.1;margin:4px 0}
+.fc .row{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;margin-top:10px}
+.fc .row .tile{height:120px;border-radius:18px}
+.fc .q{background:#fff;border-radius:16px;padding:12px 14px;font-size:calc(24px * var(--z,1));line-height:1.35}
+.fc .num{display:flex;gap:18px;margin-top:12px;font-size:calc(28px * var(--z,1))}
+.fc .num span:last-child{color:#d1574a}
+.fc .note{font-family:var(--body);font-size:13px;color:var(--ink2);margin-top:10px}
+.logos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:24px}
+.lg{background:#fff;border-radius:28px;padding:22px 24px;display:flex;align-items:center;gap:18px;border:1.5px solid var(--line)}
+.lg .tile{width:84px;height:100px;border-radius:18px;flex:none}
+.lg .t{font-size:64px;line-height:1}
+.lg small{display:block;font-family:var(--body);font-size:13px;color:var(--ink2);margin-top:6px}
+.sheet{margin-top:70px}
+.sheet h2{font-family:var(--brush);font-size:52px;margin:0}
+.sheet>p{color:var(--ink2);margin:4px 0 24px;font-size:17px}
+</style>
+</head>
+<body>
+<div class="board" id="screens">
+  <h1>사주한잔 · 아기호랑이 시안</h1>
+  <p>털복숭이 아기호랑이 6마리를 마스코트로. 파스텔 하늘·분홍 카드 배경을 그대로 살려 '사진 카드' 느낌으로 배치했어요.</p>
+
+  <div class="screens">
+    <!-- 1 홈 -->
+    <div><p class="cap">① 홈</p><div class="phone">
+      <div class="bar"><span class="logo">사주한잔<i>虎</i></span><span class="wallet"><span class="coin"></span>3닢 ☰</span></div>
+      <div class="scr">
+        <div class="saved"><span class="tile"><img src="../assets/tigers/t3.jpg" alt=""></span><span><b>소연</b> <span style="color:var(--ink3)">00.12.12(음)</span><br><span style="color:var(--ink2);font-size:12px">저장된 사주 바로 꺼내보기</span></span><span style="margin-left:auto">›</span></div>
+        <div class="card"><div class="hero"><div><p class="h2">내 사주 보기</p><p class="sub">성향, 연애, 일과 돈,<br>건강까지 8가지 주제</p></div><span class="tile"><img src="../assets/tigers/t1.jpg" alt=""></span></div>
+          <div class="price"><span>전체 풀이 1닢</span><b>4,900원</b></div><span class="btn">내 사주 보기</span></div>
+        <div class="card" style="background:var(--sky2)"><div class="hero"><div><span class="chip s">매일 무료</span><p class="h2" style="margin-top:6px;font-size:21px">범이에게<br>물어보게</p><p class="sub">결론부터 답해줄게</p></div><span class="tile"><img src="../assets/tigers/t5.jpg" alt=""></span></div><span class="btn" style="background:#7ea3d2">무료 질문 1회</span></div>
+        <div class="card" style="background:var(--pink2)"><div class="hero"><div><span class="chip p">HOT</span><p class="h2" style="margin-top:6px;font-size:21px">인연지도</p><p class="sub">내 사람들을 사주로<br>자리 매겨보기</p></div><span class="tile"><img src="../assets/tigers/t2.jpg" alt=""></span></div></div>
+      </div>
+      <div class="tab"><span class="on"><b>⌂</b>홈</span><span><b>☆</b>인연지도</span><span><b>◎</b>사주풀이</span><span><b>▭</b>보관함</span><span><b>◉</b>닢</span></div>
+    </div></div>
+
+    <!-- 2 결과 -->
+    <div><p class="cap">② 사주 결과</p><div class="phone">
+      <div class="bar"><span>‹</span><span class="logo">사주한잔<i>虎</i></span><span>⌂</span></div>
+      <div class="scr">
+        <div style="display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;margin-top:6px">
+          <span class="tile" style="height:112px"><img src="../assets/tigers/t1.jpg" alt=""></span>
+          <div><p class="hand" style="font-size:30px;font-weight:700;margin:0;line-height:1.1">소연 님<br>사주일세</p><p class="sub">양력 2001.01.06</p></div>
+        </div>
+        <div class="quote" style="margin-top:12px">💬 범이가 딱 보니께<br>남 챙기느라 정작 자기는<br>뒷전인 사람이구먼.</div>
+        <p class="sec">🪷 사주표</p>
+        <div class="pill4"><span class="cell" style="background:#f3eee6"><b>?</b>시주</span><span class="cell e"><b>己</b>본인</span><span class="cell e"><b>己</b>비견</span><span class="cell m"><b>庚</b>상관</span>
+          <span class="cell" style="background:#f3eee6"><b style="font-size:13px;padding:8px 0">미상</b></span><span class="cell f"><b>巳</b>정인</span><span class="cell e"><b>丑</b>비견</span><span class="cell e"><b>辰</b>겁재</span></div>
+        <p class="sec">🌿 오행 균형</p>
+        <div class="bars"><div>목<span></span>0</div><div>화<span><i style="width:25%;background:#d06e60"></i></span>1</div><div>토<span><i style="width:100%;background:#c59d63"></i></span>4</div><div>금<span><i style="width:25%;background:#aaa"></i></span>1</div><div>수<span></span>0</div></div>
+        <div class="lock" style="margin-top:12px">📜 8가지 주제 풀이<br><b style="color:var(--tiger)">1닢으로 전체 열기</b></div>
+      </div>
+      <div class="tab"><span><b>⌂</b>홈</span><span><b>☆</b>인연지도</span><span class="on"><b>◎</b>사주풀이</span><span><b>▭</b>보관함</span><span><b>◉</b>닢</span></div>
+    </div></div>
+
+    <!-- 3 인연지도 -->
+    <div><p class="cap">③ 인연지도</p><div class="phone">
+      <div class="bar"><span>‹</span><span class="logo">사주한잔<i>虎</i></span><span>⌂</span></div>
+      <div class="scr">
+        <p class="hand" style="font-size:28px;font-weight:700;text-align:center;margin:0">소연의 인연지도</p>
+        <p class="sub" style="text-align:center;margin:0 0 6px">9명 · 다섯 자리 중 5곳 채움</p>
+        <div class="card" style="padding:8px"><svg class="map" viewBox="0 0 400 400" id="map"></svg></div>
+        <div style="display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center" class="card">
+          <span class="tile" style="height:80px"><img src="../assets/tigers/t2.jpg" alt=""></span>
+          <div class="hand" style="font-size:17px;line-height:1.35">궁합 1등은 <b>지은</b>(79점, 귀인 자리)일세. 스승 자리가 아직 비었구먼!</div>
+        </div>
+      </div>
+      <div class="tab"><span><b>⌂</b>홈</span><span class="on"><b>☆</b>인연지도</span><span><b>◎</b>사주풀이</span><span><b>▭</b>보관함</span><span><b>◉</b>닢</span></div>
+    </div></div>
+
+    <!-- 4 닢 충전 -->
+    <div><p class="cap">④ 닢 충전</p><div class="phone">
+      <div class="bar"><span>‹</span><span class="logo">사주한잔<i>虎</i></span><span>⌂</span></div>
+      <div class="scr">
+        <span class="tile" style="height:190px;margin-top:4px"><img src="../assets/tigers/t6.jpg" alt="" style="object-position:50% 28%"></span>
+        <p class="hand" style="font-size:28px;font-weight:700;text-align:center;margin:10px 0 0">범이에게 엽전 주기</p>
+        <p class="sub" style="text-align:center;margin:0 0 10px">한 닢으로 풀이 한 번</p>
+        <div class="packs">
+          <div class="pack"><small>맛보기</small><div class="n">1닢</div><div class="pr">4,900원</div><div class="bb">구매하기</div></div>
+          <div class="pack pop"><small>인기</small><div class="n">3닢</div><div class="pr">12,900원</div><div class="bb">구매하기</div></div>
+          <div class="pack"><small>넉넉</small><div class="n">5닢</div><div class="pr">19,900원</div><div class="bb">구매하기</div></div>
+          <div class="pack"><small>듬뿍</small><div class="n">10닢</div><div class="pr">34,900원</div><div class="bb">구매하기</div></div>
+        </div>
+      </div>
+      <div class="tab"><span><b>⌂</b>홈</span><span><b>☆</b>인연지도</span><span><b>◎</b>사주풀이</span><span><b>▭</b>보관함</span><span class="on"><b>◉</b>닢</span></div>
+    </div></div>
+  </div>
+
+  <div class="cast" id="cast"></div>
+</div>
+
+<div class="board sheet" id="fonts">
+  <h2>손글씨체 시안</h2>
+  <p>말풍선·제목·숫자에 쓰일 손글씨 후보 6종. 본문은 읽기 쉬운 고운돋움으로 고정이에요. (모두 무료 Google Fonts, 상업적 사용 가능)</p>
+  <div class="fonts" id="fontgrid"></div>
+  <h2 style="font-size:40px;margin-top:40px">로고 붓글씨 후보</h2>
+  <div class="logos" id="logogrid"></div>
+</div>
+
+<script>
+{
+  const cast = [
+    ['t1', '범이', '메인 · 사주 풀이 담당'],
+    ['t2', '흰범', '연애·궁합 · 인연지도'],
+    ['t3', '누렁범', '입력 화면 · "천천히 하게"'],
+    ['t4', '복숭범', '인사 · 로그인 · 문의'],
+    ['t5', '잿빛범', '매일 무료 질문'],
+    ['t6', '아기범', '닢 충전 · 결제 완료']
+  ];
+  document.getElementById('cast').innerHTML = cast.map(([f, n, d]) => `<figure><span class="tile"><img src="../assets/tigers/${f}.jpg" alt="${n}"></span><figcaption>${n}<small>${d}</small></figcaption></figure>`).join('');
+
+  const fonts = [
+    ['Gaegu', '개구', 700, '둥글고 귀여운 일기장 글씨. 지금 사이트에 쓰는 서체, 아기호랑이와 가장 잘 어울려요.', 't1'],
+    ['Nanum Pen Script', '나눔손글씨 펜', 400, '펜으로 슥슥 쓴 메모 느낌. 사람 냄새가 가장 많이 나요. 작은 크기에선 조금 흐려요.', 't3'],
+    ['Hi Melody', '하이멜로디', 400, '또박또박 다이어리 손글씨. 읽기 편하고 숫자도 깔끔해요.', 't4'],
+    ['Gamja Flower', '감자꽃', 400, '동글동글 아이 같은 글씨. 가장 말랑하고 귀여운 인상이에요.', 't2'],
+    ['Poor Story', '푸어스토리', 400, '삐뚤빼뚤 낙서 느낌. 장난스러운 톤에 잘 맞아요.', 't5'],
+    ['Single Day', '싱글데이', 400, '굵고 통통한 손글씨. 제목용으로 힘이 있어요.', 't6']
+  ];
+  const scale = { 'Nanum Pen Script': 1.3 };
+  document.getElementById('fontgrid').innerHTML = fonts.map(([f, ko, w, note, t], i) => `<div class="fc" style="--z:${scale[f] || 1}">
+    <div class="nm"><b>${String.fromCharCode(65 + i)}. ${ko}</b><span>${f}</span></div>
+    <div class="t" style="font-family:'${f}';font-weight:${w}">소연 님 사주일세</div>
+    <div class="row"><span class="tile"><img src="../assets/tigers/${t}.jpg" alt=""></span><div class="q" style="font-family:'${f}';font-weight:${w}">천천히 입력하게~<br>나는 좀 쉬고 있을라네</div></div>
+    <div class="num" style="font-family:'${f}';font-weight:${w}"><span>3닢</span><span>12,900원</span><span>79점</span></div>
+    <div class="note">${note}</div></div>`).join('');
+
+  const logos = [
+    ['Nanum Brush Script', '나눔손글씨 붓', '지금 로고. 부드러운 붓 터치', 't1'],
+    ['East Sea Dokdo', '동해독도', '거칠고 힘 있는 동양화 붓글씨', 't6'],
+    ['Yeon Sung', '연성', '단정한 붓펜 서예체', 't3']
+  ];
+  document.getElementById('logogrid').innerHTML = logos.map(([f, ko, note, t]) => `<div class="lg"><span class="tile"><img src="../assets/tigers/${t}.jpg" alt=""></span><div><div class="t" style="font-family:'${f}'">사주한잔</div><small><b>${ko}</b> · ${note}</small></div></div>`).join('');
+
+  // 인연지도 원판 (시안용 샘플)
+  const C = 200, R0 = 44, R1 = 112, R2 = 196;
+  const groups = [['귀인', '키워주는', '#b38a52', ['지은', '엄마', '아빠']], ['나침반', '같은 편', '#7d7f86', ['태오']], ['에너지', '함께 신나는', '#3f5f8a', ['민수', '서진', '도윤']], ['실속', '같이 꾸리는', '#5f8f4e', ['현우', '하린']], ['스승', '다잡아주는', '#c8604f', ['수빈']]];
+  const imgs = ['t2', 't4', 't1', 't5', 't3', 't6'];
+  const P = (r, a) => [C + r * Math.cos(a * Math.PI / 180), C + r * Math.sin(a * Math.PI / 180)];
+  const arc = (r1, r2, a1, a2) => { const f = p => p.map(n => n.toFixed(1)).join(' '); return `M${f(P(r2, a1))} A${r2} ${r2} 0 0 1 ${f(P(r2, a2))} L${f(P(r1, a2))} A${r1} ${r1} 0 0 0 ${f(P(r1, a1))}Z`; };
+  let s = '<defs>' + imgs.map(t => `<clipPath id="c${t}"><circle r="17"/></clipPath>`).join('') + '</defs>';
+  let k = 0;
+  groups.forEach(([n, sub, col, ppl], g) => {
+    const a1 = -126 + g * 72, a2 = a1 + 72, m = a1 + 36;
+    s += `<path d="${arc(R0, R1, a1, a2)}" fill="${col}" stroke="#fff" stroke-width="3"/>`;
+    const [x, y] = P(80, m);
+    s += `<text x="${x}" y="${y - 5}" fill="#fff" font-size="19" font-weight="700" style="font-family:Gaegu">${n}</text><text x="${x}" y="${y + 10}" fill="#fff" font-size="9.5" opacity=".9">${sub}</text><text x="${x}" y="${y + 23}" fill="#fff" font-size="10" font-weight="700">${ppl.length} / 3</text>`;
+    for (let i = 0; i < 3; i++) {
+      const s1 = a1 + i * 24, sm = s1 + 12, nm = ppl[i];
+      s += `<path d="${arc(R1 + 3, R2, s1, s1 + 24)}" fill="${col}" fill-opacity="${nm ? .9 : .3}" stroke="#fff" stroke-width="2"/>`;
+      const [px, py] = P(156, sm);
+      if (nm) { const t = imgs[k++ % imgs.length]; s += `<circle cx="${px}" cy="${py - 9}" r="19" fill="#fff"/><g transform="translate(${px} ${py - 9})"><image href="../assets/tigers/${t}.jpg" x="-17" y="-22" width="34" height="49" clip-path="url(#c${t})" preserveAspectRatio="xMidYMin slice"/></g><text x="${px}" y="${py + 23}" fill="#fff" font-size="12" font-weight="700">${nm}</text>`; }
+      else s += `<text x="${px}" y="${py + 4}" fill="#fff" font-size="10">비어 있음</text>`;
+    }
+  });
+  s += `<circle cx="200" cy="200" r="41" fill="#3b2b25"/><clipPath id="cme"><circle cx="200" cy="200" r="37"/></clipPath><image href="../assets/tigers/t1.jpg" x="163" y="158" width="74" height="107" clip-path="url(#cme)" preserveAspectRatio="xMidYMin slice"/>`;
+  document.getElementById('map').innerHTML = s;
+}
+</script>
+</body>
+</html>
