@@ -6,12 +6,21 @@
     brand: '사주한잔',
     mascot: '범선생',
     reunion: true, // 재회운 메뉴 켜기/끄기 (false면 커플 궁합만)
-    welcomeTickets: 1, // 데모 모드 첫 방문 무료 이용권 (서버 모드는 가입 후 공유 선물)
+    coin: '엽전',
+    unit: '닢',
+    welcomeCoins: 1, // 데모 모드 첫 방문 선물 (서버 모드는 가입 후 공유 선물)
     kakao: { jsKey: '', redirectUri: '' }, // 카카오 로그인·공유: JS 키를 넣으면 켜지네
     sync: { endpoint: '' }, // 로그인 후 서버 자동 저장 주소 (예: Cloudflare Worker / Supabase 함수)
-    // 풀이마다 바로 결제 (서버 모드에서는 서버 가격표가 기준 — /api/config로 받아와 덮어씀)
-    prices: { report: 4900, couple: 9800, reunion: 9800 },
+    // 엽전 묶음 — 서버 모드에서는 서버 가격표가 기준 (/api/config로 받아와 덮어씀)
+    packs: [
+      { name: '맛보기', n: 1, price: 4900 },
+      { name: '실속 꾸러미', n: 3, price: 12900, pop: true },
+      { name: '넉넉 꾸러미', n: 5, price: 19900 },
+      { name: '듬뿍 꾸러미', n: 10, price: 34900 }
+    ],
+    cost: { report: 1, couple: 1, reunion: 1 }, // 메뉴마다 1닢
     items: { report: '내 사주 전체 풀이', couple: '커플 궁합', reunion: '재회운' },
+    coinDays: 365, // 산 엽전 유효기간 (1년)
     biz: {
       company: '쏘내추럴', ceo: '허소연', regNo: '467-76-00421', mailOrder: '제 2023-광주동구-0271호',
       address: '전남광주특별시 동구 경양로 234 (그랜드센트럴)', email: 'sajuhanjan.help@gmail.com', phone: '', since: '2027년 1월 1일'
@@ -26,7 +35,7 @@
     if (!s.user || !CONFIG.sync.endpoint) return;
     clearTimeout(saveT);
     saveT = setTimeout(() => {
-      const body = { saved: s.saved, tickets: s.tickets, unlocked: s.unlocked, room: s.room, couples: s.couples, orders: s.orders };
+      const body = { saved: s.saved, coins: s.coins, unlocked: s.unlocked, room: s.room, couples: s.couples, orders: s.orders };
       fetch(CONFIG.sync.endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (s.user.token || '') }, body: JSON.stringify(body) })
         .then(r => { if (r.ok) { s.user.syncedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} } }).catch(() => {});
     }, 1500);
@@ -38,9 +47,9 @@
   const store = (() => {
     let s;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
-    if (!s) s = { tickets: CONFIG.welcomeTickets, saved: [], temp: {}, unlocked: [], room: null, askDate: null, askLog: [], orders: [], user: null };
-    if (s.tickets == null) s.tickets = 0; // 예전 데이터(coins)는 쓰지 않음
-    delete s.coins;
+    if (!s) s = { coins: CONFIG.welcomeCoins, saved: [], temp: {}, unlocked: [], room: null, askDate: null, askLog: [], orders: [], user: null };
+    if (s.coins == null) s.coins = 0;
+    delete s.tickets;
     return {
       get: () => s,
       set(fn) { fn(s); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} cloudSave(s); }
@@ -55,8 +64,8 @@
   const view = $('#view');
 
   /* ===================== 서버 모드 (Vercel 배포) =====================
-     /api/config가 응답하면 서버 모드: 로그인은 카카오, 결제는 카카오페이 단건결제(풀이마다 바로 결제),
-     무료 이용권·열람 기록·리포트 원고는 모두 서버가 가지고 있네. 응답이 없으면 지금처럼 데모 모드. */
+     /api/config가 응답하면 서버 모드: 로그인은 카카오, 엽전 묶음 결제는 카카오페이 단건결제,
+     엽전·열람 기록·리포트 원고는 모두 서버가 가지고 있네. 메뉴마다 1닢. 응답이 없으면 지금처럼 데모 모드. */
   let SRV = null;
   const repCache = {};
   const pKey = p => { const cal = ['solar', 'lunar', 'leap'].includes(p.calendar) ? p.calendar : 'solar', noH = p.hour === '' || p.hour == null;
@@ -74,25 +83,25 @@
     SRV.me = user || null;
     store.set(s => {
       s.user = user ? { nick: user.nick, server: true } : null;
-      s.tickets = user ? user.tickets : 0;
-      s.orders = user ? user.orders.map(o => ({ name: o.name, price: o.price, orderId: o.orderId || '', date: new Date(o.at).toLocaleDateString('ko-KR') })) : [];
+      s.coins = user ? user.coins : 0;
+      s.orders = user ? user.orders.map(o => ({ kind: o.kind, name: o.name, n: o.n, price: o.price, orderId: o.orderId || '', date: new Date(o.at).toLocaleDateString('ko-KR') })) : [];
     });
   }
   const cpCache = {};
   function needLogin(why) {
-    modal(`<h3>🐯 잠깐, 자네 누군가?</h3><p class="sub">${why}<br>결제 내역과 열어본 풀이가 계정에 안전하게 남는다네.</p>
+    modal(`<h3>🐯 잠깐, 자네 누군가?</h3><p class="sub">${why}<br>${CONFIG.coin}과 열어본 풀이가 계정에 안전하게 남는다네.</p>
       <button class="kakao" id="kgo" style="margin-top:14px">💬 카카오로 3초 만에 시작하기</button>
       <p class="muted center" style="font-size:12.5px;margin:10px 0 0">닉네임만 받네. 전화번호·친구 목록은 받지 않네.</p>
       <button class="btn ghost" id="no" style="margin-top:10px">다음에 하겠네</button>`, m => {
       $('#no', m).onclick = closeModal; $('#kgo', m).onclick = () => { closeModal(); kakaoLogin(); };
     });
   }
-  /* 회원가입 선물: 2027년 1월까지, 가입 후 친구에게 공유하면 무료 이용권 1장 (내 사주 전체 풀이 1회 · 계정당 한 번, 서버가 확인) */
+  /* 회원가입 선물: 2027년 1월까지, 가입 후 친구에게 공유하면 1닢 (계정당 한 번, 서버가 확인) */
   const giftOpen = () => !!(SRV && SRV.cfg.gift.open && SRV.cfg.gift.share > 0);
   async function claimShareGift() {
     if (!giftOpen() || !SRV.me || SRV.me.gift.shared) return;
     const r = await api('gift/share', {});
-    if (r.ok && r.n) { await srvRefresh(); toast(`공유 선물 · 무료 이용권 ${r.n}장을 넣어줬네!`); header('main'); }
+    if (r.ok && r.n) { await srvRefresh(); toast(`공유 선물 ${r.n}${CONFIG.unit}을 넣어줬네!`); payFx(r.n); }
   }
 
   function toast(msg) {
@@ -135,7 +144,7 @@
     const s = store.get();
     if (kind === 'main') {
       top.className = 'top';
-      top.innerHTML = `${logo()}<div class="pill">${s.tickets > 0 ? `<a href="#/orders" class="tk-pill" aria-label="무료 이용권">🎟️ <span>이용권 ${s.tickets}</span></a>` : ''}<button id="menuBtn" aria-label="메뉴">${IC.menu}</button></div>`;
+      top.innerHTML = `${logo()}<div class="pill"><a href="#/coin" style="display:flex;gap:6px;align-items:center;text-decoration:none" aria-label="내 ${CONFIG.coin}">${IC.coin.replace('<svg', '<svg width="24" height="24"')}<span class="coin">${s.coins}${CONFIG.unit}</span></a><button id="menuBtn" aria-label="메뉴">${IC.menu}</button></div>`;
       $('#menuBtn').onclick = openMenu;
     } else {
       top.className = 'top center';
@@ -143,7 +152,7 @@
     }
   }
   function tabbar(active) {
-    const tabs = [['', '홈', IC.home], ['rank', '관계 지도', IC.star, true], ['saju', '사주풀이', IC.ball], ['box', '보관함', IC.box], ['orders', '구매 내역', IC.receipt]];
+    const tabs = [['', '홈', IC.home], ['rank', '관계 지도', IC.star, true], ['saju', '사주풀이', IC.ball], ['box', '보관함', IC.box], ['coin', CONFIG.coin, IC.coin]];
     $('#tabbar').innerHTML = tabs.map(([r, l, ic, hot]) => `<a href="#/${r}" class="${active === r ? 'on' : ''}">${hot ? '<span class="hot">HOT</span>' : ''}${ic}<span>${l}</span></a>`).join('');
   }
 
@@ -152,7 +161,7 @@
     modal(`
       <h3>메뉴</h3>
       <div style="margin:14px 0">${s.user ? `<div class="item" style="cursor:default"><div class="ic">🙂</div><div class="t"><b>${esc(s.user.nick)}님</b><small>카카오 연결됨 · ☁️ 자동 저장 중</small></div><button class="btn ghost small" style="width:auto" id="logout">로그아웃</button></div>` : `<button class="kakao" id="kakaoLogin">💬 카카오로 시작하기</button>`}</div>
-      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '관계 지도'], ['#/couple', '💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합'], ['#/login', '💛', '카카오 로그인'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/orders', '🧾', '가격 · 구매 내역'], ['#/contact', '✉️', '문의하기'], ...(SRV && SRV.me && SRV.me.admin ? [['#/admin', '🛠️', '관리자']] : []), ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
+      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '관계 지도'], ['#/couple', '💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합'], ['#/login', '💛', '카카오 로그인'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/today', '☀️', '오늘의 운세'], ['#/lotto', '🎱', '행운 번호 뽑기'], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} · 구매 내역`], ['#/contact', '✉️', '문의하기'], ...(SRV && SRV.me && SRV.me.admin ? [['#/admin', '🛠️', '관리자']] : []), ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
         .map(([h, e, t]) => `<a class="item" href="${h}" style="text-decoration:none"><div class="ic">${e}</div><div class="t"><b>${t}</b></div>${IC.chev}</a>`).join('')}
     `, m => {
       $$('a', m).forEach(a => a.addEventListener('click', closeModal));
@@ -260,10 +269,17 @@
         <span>${first ? `<b>${profileLabel(first)}</b><span class="muted">저장된 사주 바로 꺼내보기</span>` : `<b>저장된 사주가 없네</b><span class="muted">하나 넣어두면 여기서 바로 꺼내 볼 수 있네</span>`}</span>${IC.chev}
       </button>
 
+      ${(() => { const t = first ? Saju.todayLuck(Saju.compute(first), new Date()) : null; return `<section class="card hero-card today-hero">
+        <span class="tag">매일 무료</span>
+        <div class="mascot" style="top:40px">${mascot('smile', 'fan')}</div>
+        <div class="txt"><h2 style="margin-top:12px">오늘의 운세</h2>${t ? `<p class="today-mini"><b>${t.score}</b>점 <span>${esc(first.name)} · ${new Date().getMonth() + 1}월 ${new Date().getDate()}일</span></p><p class="sub" style="font-size:16px;margin:0">${esc(t.line.split('. ')[0])}.</p>` : `<p class="sub" style="font-size:17px;margin:0">오늘 일진으로 보는 하루 흐름,<br>자정마다 바뀌네</p>`}</div>
+        <div class="grid2" style="margin-top:18px"><a class="btn" href="#/today" style="text-align:center;text-decoration:none">☀️ 오늘 운세 보기</a><a class="btn dark" href="#/lotto" style="text-align:center;text-decoration:none">🎱 행운 번호</a></div>
+      </section>`; })()}
+
       <section class="card hero-card">
         <div class="mascot">${mascot('smile', 'brush')}</div>
         <div class="txt"><h2>내 사주 보기</h2><p class="sub" style="font-size:18px;margin:0">성향, 연애, 궁합, 재물, 대운까지<br>약 2만 자로 풀어주지</p></div>
-        <div class="price-row"><span class="sub">전체 풀이 1회 결제</span><b>${won(CONFIG.prices.report)}</b></div>
+        <div class="price-row"><span class="sub">전체 풀이 1${CONFIG.unit}</span><b>${won(CONFIG.packs[0].price)}</b></div>
         <a class="btn" href="#/saju" style="text-align:center;text-decoration:none">내 사주 보기</a>
       </section>
 
@@ -394,10 +410,10 @@
         <p>${report.length}장 · 약 ${Math.round(repLen / 1000).toLocaleString()}천 자 · 상담 리포트 구성</p>
       </div>
       <div class="toc">${report.map(c => `<a href="#" data-ch="${c.no}" class="${unlocked || c.no === 1 ? '' : 'lk'}"><span class="no">${c.no}</span>${c.em} ${c.title}${unlocked || c.no === 1 ? '' : ' <i>🔒</i>'}</a>`).join('')}</div>
-      ${unlocked ? '' : `<div class="card line center"><p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 ${won(CONFIG.prices.report)}이면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 결제하면 바로 전체가 열리네</p><button class="btn" id="unlock">${s.tickets > 0 ? '🎟️ 무료 이용권으로 전체 보기' : `${won(CONFIG.prices.report)} 결제하고 전체 보기`}</button></div>`}
+      ${unlocked ? '' : `<div class="card line center"><p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 1${CONFIG.unit}이면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `1${CONFIG.unit} 내고 리포트 전체 보기` : `${CONFIG.coin} 사러 가기`}</button></div>`}
       ${report.map(c => { const open = unlocked || c.no === 1; return `<details class="topic chap" id="ch${c.no}" ${c.no === 1 ? 'open' : ''} ${open ? '' : 'data-lock="1"'}>
         <summary><span class="chno">${c.no}장</span><span style="font-size:22px">${c.em}</span>${c.title}<span class="chev">${IC.down}</span></summary>
-        <div class="body ${open ? '' : 'locked'}"><div class="hl">${c.hl}</div>${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${h}</h4>${ps.map(x => `<p>${esc(bum(x))}</p>`).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>${won(CONFIG.prices.couple)}</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
+        <div class="body ${open ? '' : 'locked'}"><div class="hl">${c.hl}</div>${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${h}</h4>${ps.map(x => `<p>${esc(bum(x))}</p>`).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>1${CONFIG.unit}</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
       </details>`; }).join('')}
       ${unlocked ? bumLetter(r, p, nowDy) : ''}
       ${unlocked ? `<details class="topic chap"><summary><span class="chno">부록</span><span style="font-size:22px">🍀</span>나만의 개운법<span class="chev">${IC.down}</span></summary><div class="body"><div class="luck">${Saju.luckGuide(r).map(([em, k, v]) => `<div><span>${em} ${k}</span><b>${v}</b></div>`).join('')}</div></div></details>
@@ -427,7 +443,7 @@
   }
 
   /* 심화 주제 렌더: 월별 운세 · 대운 · 개운법 */
-  /* 일주별 심층 원고(미리 써둔 글) — 결제(또는 무료 이용권)로 연 사람만 자기 일주 파일 하나를 받네
+  /* 일주별 심층 원고(미리 써둔 글) — 1닢 내고 연 사람만 자기 일주 파일 하나를 받네
      같은 일주라도 ① 그 사람의 계절·신강신약·지금 대운 문장을 사이사이에 넣고
      ② 생일로 정해지는 표현 바꾸기를 적용해서, 문단이 사람마다 달라지네 (같은 사람은 항상 같은 결과) */
   const VARY = [['그래서 ', '그렇다 보니 '], [' 또 ', ' 게다가 '], ['다만 ', '하지만 '], ['특히 ', '무엇보다 '], ['덕분에', '덕택에'], ['반대로 ', '반면 '], ['편이에요', '쪽이에요'], ['쉬워요', '쉬운 편이에요'], ['한마디로 ', '한 줄로 말하면 '], ['정리하면 ', '요약하면 ']];
@@ -498,7 +514,7 @@
       const box = $('#iljuCard', view); if (!box) return;
       const gz = r.pillars[1].stem.ko + r.pillars[1].branch.ko, hz = r.pillars[1].stem.hz + r.pillars[1].branch.hz;
       box.innerHTML = `<div class="ilju-card"><div class="ic-tag">${esc(p.name)}님의 일주</div><div class="ic-gz">${gz}<small>(${hz})</small></div><div class="ic-title">“${esc(it.t)}”</div><p class="ic-teaser">${esc(bum(it.s))}</p>
-        ${unlocked ? `<a href="#" class="ic-go">일주 원고 전체 보기 →</a>` : `<p class="ic-lock">🔒 성격·장단점·인간관계·일 스타일까지<br>${gz} 일주 원고 전체는 <b>내 사주 전체 풀이(${won(CONFIG.prices.report)})</b>에 들어 있네</p>`}</div>`;
+        ${unlocked ? `<a href="#" class="ic-go">일주 원고 전체 보기 →</a>` : `<p class="ic-lock">🔒 성격·장단점·인간관계·일 스타일까지<br>${gz} 일주 원고 전체는 <b>1${CONFIG.unit}</b>을 내면 볼 수 있네</p>`}</div>`;
       const go = $('.ic-go', box); if (go) go.onclick = e => { e.preventDefault(); const d = $('#ch3', view); d.open = true; d.scrollIntoView({ behavior: 'smooth' }); };
     } catch (e) { }
   }
@@ -544,62 +560,36 @@
     return `<div class="cell ${elClass(x.el)}"><span class="el">${Saju.EL[x.el]}</span><div class="hz">${x.hz}</div><div class="ko"><span class="dot" data-tip="${esc(Saju.EL_DESC[x.el])}">${x.ko}</span></div><div class="tg"><span class="dot" data-tip="${esc(Saju.TG_DESC[x.tg] || '')}">${x.tg}</span></div></div>`;
   }
 
-  /* 풀이 열기: 풀이마다 바로 결제 (카카오페이 단건결제) · 내 사주 전체 풀이는 무료 이용권으로도 열 수 있음 */
+  /* 풀이 열기: 엽전 1닢 쓰고 열기 (엽전은 「엽전」 화면에서 카카오페이로 묶음 결제) */
   const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   function unlockFlow(id, item, payload) {
-    const s = store.get(), price = CONFIG.prices[item], name = CONFIG.items[item];
-    if (SRV && !SRV.me) return needLogin('결제하고 풀이를 열려면 카카오로 로그인해주게.');
-    const useTicket = item === 'report' && s.tickets > 0;
+    const s = store.get(), cost = CONFIG.cost[item] || 1, name = CONFIG.items[item];
+    if (SRV && !SRV.me) return needLogin('풀이를 열려면 카카오로 로그인해주게.');
+    if (s.coins < cost) { toast(`${CONFIG.coin}이 모자라네. 먼저 ${CONFIG.coin}을 사오게`); location.hash = '#/coin'; return; }
     const what = item === 'report' ? '12장 심층 리포트 전체와 요약' : `${name} 풀이 전체와 요약`;
     const days = SRV && SRV.me ? SRV.me.viewDays : 365;
-    modal(`<h3>${name}</h3>
-      <p class="row between" style="margin:6px 0"><span class="sub">결제 금액</span><b style="font-size:24px">${won(price)}</b></p>
-      <p class="sub" style="margin:0">${what}이 결제 즉시 열리네. 연 날부터 ${days}일 동안 다시 볼 수 있네.</p>
-      ${useTicket ? `<button class="btn tk" id="tk" style="margin-top:12px">🎟️ 무료 이용권으로 열기 (${s.tickets}장 있음)</button><p class="or">또는 결제하기</p>` : ''}
-      <div class="agree">
-        <label><input type="checkbox" id="all"> 전체 동의</label>
-        <label><input type="checkbox" class="ag"> [필수] 이용약관 동의 <a href="#/terms" target="_blank">보기</a></label>
-        <label><input type="checkbox" class="ag"> [필수] 개인정보 수집·이용 동의 <a href="#/privacy" target="_blank">보기</a></label>
-        <label><input type="checkbox" class="ag"> [필수] 결제 후 풀이가 바로 열려 청약철회가 제한되는 점 확인 <a href="#/refund" target="_blank">환불 정책</a></label>
-      </div>
-      <p class="muted" style="font-size:12.5px;margin:6px 0 10px">만 19세 미만은 법정대리인의 동의를 받은 뒤 결제해주게.</p>
-      <button class="btn kpay" id="pay" disabled>카카오페이로 ${won(price)} 결제</button>
-      ${SRV ? (SRV.cfg.pay.test ? '<p class="notice">🧪 테스트 결제(TC0ONETIME) 중일세. 실제로 돈이 나가지 않네.</p>' : '') : '<p class="notice">⚠️ 데모 모드: 실제 결제 없이 결제 흐름만 보여주네.</p>'}
-      <button class="btn ghost" id="no" style="margin-top:8px">다음에 하겠네</button>`, m => {
-      const all = $('#all', m), ags = $$('.ag', m), pay = $('#pay', m);
-      const sync = () => { pay.disabled = !ags.every(a => a.checked); all.checked = ags.every(a => a.checked); };
-      all.onchange = () => { ags.forEach(a => a.checked = all.checked); sync(); };
-      ags.forEach(a => a.onchange = sync);
+    modal(`<h3>${name} 열기</h3><p class="sub">${cost}${CONFIG.unit}을 쓰고 ${what}을 여네.<br>남은 ${CONFIG.coin}: ${s.coins}${CONFIG.unit} → ${s.coins - cost}${CONFIG.unit}</p>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">📅 연 날부터 <b>${days}일 동안</b> 다시 볼 수 있네. 연 뒤에는 쓴 ${CONFIG.coin}을 돌려받을 수 없네. (1장은 지금 무료로 먼저 볼 수 있네)</p>
+      <button class="btn" id="ok" style="margin-top:14px">${cost}${CONFIG.unit} 쓰고 열기</button><button class="btn ghost" id="no" style="margin-top:10px">다음에 하겠네</button>`, m => {
       $('#no', m).onclick = closeModal;
-      const tk = $('#tk', m);
-      if (tk) tk.onclick = async () => {
-        tk.disabled = true;
+      $('#ok', m).onclick = async () => {
+        $('#ok', m).disabled = true;
         if (SRV) {
           const r = await api('unlock', payload);
-          if (!r.ok) { closeModal(); toast(r.error === 'ticket' ? '남은 무료 이용권이 없네' : r.error === 'login' ? '다시 로그인해주게' : '잠시 뒤 다시 시도해주게'); if (r.error === 'login') needLogin('다시 로그인해주게.'); return; }
-          Object.keys(repCache).forEach(k => delete repCache[k]); await srvRefresh();
-        } else store.set(s => { s.tickets -= 1; s.unlocked.push(id); s.orders.unshift({ name: name + ' (무료 이용권)', price: 0, date: new Date().toLocaleDateString('ko-KR') }); });
-        closeModal(); paidFx(name, true); route();
-      };
-      pay.onclick = async () => {
-        pay.disabled = true; pay.textContent = '카카오페이로 가는 중…';
-        if (!SRV) { // 데모: 실제 결제 없이 결제 완료로 처리
-          store.set(s => { s.unlocked.push(id); s.orders.unshift({ name, price, date: new Date().toLocaleDateString('ko-KR') }); });
-          closeModal(); paidFx(name); route(); return;
-        }
-        const o = await api('pay/order', { ...payload, back: location.hash.split('?')[0] });
-        if (o.ok && o.already) { closeModal(); Object.keys(repCache).forEach(k => delete repCache[k]); Object.keys(cpCache).forEach(k => delete cpCache[k]); toast('이미 열린 풀이일세'); route(); return; }
-        if (!o.ok) { pay.disabled = false; pay.textContent = `카카오페이로 ${won(price)} 결제`; if (o.error === 'login') { closeModal(); needLogin('다시 로그인해주게.'); } else toast(o.message || '결제를 시작하지 못했네'); return; }
-        location.href = isMobile() ? o.mobile : o.pc;
+          if (!r.ok) { closeModal(); if (r.error === 'coins') { toast(`${CONFIG.coin}이 모자라네`); location.hash = '#/coin'; } else if (r.error === 'login') needLogin('다시 로그인해주게.'); else toast('잠시 뒤 다시 시도해주게'); return; }
+          Object.keys(repCache).forEach(k => delete repCache[k]); Object.keys(cpCache).forEach(k => delete cpCache[k]);
+          await srvRefresh();
+        } else store.set(s => { s.coins -= cost; s.unlocked.push(id); });
+        closeModal(); toast('전체 풀이가 열렸네!'); route();
       };
     });
   }
-  /* 카카오페이에서 돌아왔을 때: ?paid=report|couple|reunion 또는 ?fail=… / 로그인 안내 */
+  /* 카카오페이에서 돌아왔을 때: ?paid=닢 수 또는 ?fail=… / 로그인 안내 */
   function afterReturn() {
     const [h, qs] = location.hash.split('?'); if (!qs) return;
     const q = new URLSearchParams(qs);
     const clean = () => history.replaceState(null, '', location.pathname + h);
-    if (q.get('paid')) { clean(); paidFx(CONFIG.items[q.get('paid')] || '풀이'); }
+    if (q.get('paid')) { clean(); payFx(+q.get('paid') || 1); }
     else if (q.get('fail')) { clean(); toast(q.get('fail')); }
     else if (q.get('login') === 'unavailable') { clean(); loginSoon(); }
     else if (q.get('loginfail')) { clean(); toast('카카오 로그인이 되지 않았네. 다시 해보게'); }
@@ -930,13 +920,13 @@
       if (!(ck in cpCache)) { const want = location.hash; api('check', { kind: 'couple', mode: c.mode || 'dating', a: pBody(c.a), b: pBody(c.b) }).then(r => { cpCache[ck] = r.open ? r.until : 0; if (location.hash === want) coupleResult(id); }); view.innerHTML = `<div class="page empty">${CONFIG.mascot}이 두 사람 사주를 펼치는 중일세…</div>`; return; }
       srvUntil = cpCache[ck] || null;
     }
-    const broke = c.mode === 'broke', open = SRV ? !!srvUntil : s.unlocked.includes(id), item = broke ? 'reunion' : 'couple', cost = CONFIG.prices[item];
+    const broke = c.mode === 'broke', open = SRV ? !!srvUntil : s.unlocked.includes(id), item = broke ? 'reunion' : 'couple', cost = CONFIG.cost[item];
     const pair = `<div class="pair"><div><img src="${tigerOf(c.a)}" alt=""><b>${esc(c.a.name)}</b></div><span class="ht">♥</span><div><img src="${tigerOf(c.b)}" alt=""><b>${esc(c.b.name)}</b></div></div>`;
     const sec = (em, t, body, cls = '') => `<div class="csec ${cls}"><h4>${em} ${t}</h4><p>${bum(body)}</p></div>`;
     const locked = (em, t) => `<div class="csec lockd"><h4>${em} ${t} <span class="lk">🔒</span></h4><p>둘 사이 흐름이 여기에 자세히 나오네, 사주로 본 이유까지 알려주네</p></div>`;
     const quote = txt => `<div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${lines(bum(txt))}</div>`;
     const untilLine = srvUntil ? `<p class="view-until">📅 ${new Date(srvUntil).toLocaleDateString('ko-KR')}까지 다시 볼 수 있네</p>` : '';
-    const lock = list => `<div class="card line center"><p style="font-size:18px;margin:0 0 6px"><b>🔒 잠긴 풀이 ${list.length}가지, 마저 볼 텐가?</b></p><p class="muted" style="margin:0 0 6px;font-size:15px">${list.join(' · ')} · 한눈에 요약</p><p class="muted" style="margin:0 0 14px">${CONFIG.items[item]} ${won(cost)} · 결제하면 바로 전부 열리네</p><button class="btn" id="unlock">${won(cost)} 결제하고 전부 보기</button></div>`;
+    const lock = list => `<div class="card line center"><p style="font-size:18px;margin:0 0 6px"><b>🔒 잠긴 풀이 ${list.length}가지, 마저 볼 텐가?</b></p><p class="muted" style="margin:0 0 6px;font-size:15px">${list.join(' · ')} · 한눈에 요약</p><p class="muted" style="margin:0 0 14px">${cost}${CONFIG.unit}이면 전부 열리네 · 지금 ${s.coins}${CONFIG.unit}</p><button class="btn" id="unlock">${s.coins >= cost ? `${cost}${CONFIG.unit} 내고 전부 보기` : `${CONFIG.coin} 사러 가기`}</button></div>`;
     let body, sum;
     if (broke) {
       const R = Saju.reunion(ra, rb);
@@ -1045,7 +1035,7 @@
     copyText(full, '복사했네. 카톡에 붙여넣어 보내주게!');
   }
   function loginSoon() {
-    modal(`<h3>카카오 로그인 준비 중일세</h3><p class="sub">곧 카카오로 3초 만에 로그인할 수 있네.<br>로그인하면 결제한 풀이를 ${SRV && SRV.me ? SRV.me.viewDays : 365}일 동안<br>다른 폰에서도 다시 볼 수 있네.</p><button class="btn" id="no" style="margin-top:14px">알겠네</button>`, m => { $('#no', m).onclick = closeModal; });
+    modal(`<h3>카카오 로그인 준비 중일세</h3><p class="sub">곧 카카오로 3초 만에 로그인할 수 있네.<br>로그인하면 ${CONFIG.coin}과 열어본 풀이가<br>폰을 바꿔도 계정에 남네.</p><button class="btn" id="no" style="margin-top:14px">알겠네</button>`, m => { $('#no', m).onclick = closeModal; });
   }
   function kakaoLogin() {
     if (SRV) { if (SRV.cfg.kakaoLogin) location.href = '/api/auth/kakao?back=' + encodeURIComponent(location.hash.split('?')[0] || '#/'); else loginSoon(); return; }
@@ -1070,6 +1060,63 @@
   }
 
   /* ===================== 무료 질문 ===================== */
+  /* ===================== 오늘의 운세 (무료) ===================== */
+  function whoPicker(s, sel) {
+    return `<label class="label">누구의 사주로 볼까?</label><select class="select" id="who">${s.saved.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)} (${p.y}.${p.m}.${p.d})</option>`).join('')}</select>`;
+  }
+  const noSaju = msg => `<div class="card line center"><p>${msg}</p><a class="btn" href="#/saju" style="text-decoration:none">사주 입력하러 가기</a></div>`;
+  function pageToday() {
+    header('sub'); tabbar('');
+    const s = store.get(), sel = localStorage.getItem('todayWho') || (s.saved[0] && s.saved[0].id);
+    const p = s.saved.find(x => x.id === sel) || s.saved[0];
+    const d = new Date(), ds = `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
+    let body = noSaju('먼저 사주를 하나 저장해주게.<br>그 사주로 오늘 흐름을 봐주지.');
+    if (p) {
+      const t = Saju.todayLuck(Saju.compute(p), d), st = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+      body = `${s.saved.length > 1 ? whoPicker(s, p.id) : ''}
+      <div class="card today-card">
+        <p class="muted" style="margin:0">${ds} · ${t.gz}일</p>
+        <div class="today-score"><b>${t.score}</b><span>점</span></div>
+        <p class="speech-in">${esc(p.name)}, ${t.line}</p>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">오늘은 자네에게 「${t.tg}」의 기운이 들어오는 날이라네.</p>
+      </div>
+      <div class="card"><h3 style="margin:0 0 8px">분야별 흐름</h3>${t.parts.map(x => `<div class="row between today-part"><span><b>${x.k}</b> · ${x.text}</span><span class="stars">${st(x.star)}</span></div>`).join('')}</div>
+      <div class="today-lucky"><div><small>행운 색</small><b>${t.color}</b></div><div><small>행운 숫자</small><b>${t.num}</b></div><div><small>좋은 방향</small><b>${t.dir}</b></div></div>
+      <p class="muted" style="font-size:12.5px;margin-top:12px">오늘의 운세는 매일 자정에 바뀌네. 재미로 보고, 중요한 결정은 자네가 직접 하게.</p>
+      <button class="btn kshare" id="kshare" style="margin-top:12px">💬 카카오톡으로 오늘 운세 보내기</button>${giftOpen() && !(SRV && SRV.me && SRV.me.gift.shared) ? `<p class="muted center" style="font-size:12.5px;margin:6px 0 0">🎁 1월 한정 · 가입 후 처음 공유하면 1${CONFIG.unit}을 넣어주지</p>` : ''}
+      <div class="grid2" style="margin-top:12px"><a class="btn dark" href="#/lotto" style="text-align:center;text-decoration:none">🎱 행운 번호 뽑기</a><a class="btn ghost" href="#/result/${p.id}" style="text-align:center;text-decoration:none">내 사주 자세히</a></div>`;
+    }
+    view.innerHTML = `<div class="page"><div class="speech-wrap"><p class="speech">오늘 하루는\n어떨지 봐주지</p></div><div class="mascot-wrap">${mascot('smile', 'fan')}</div>${body}</div>${footer()}`;
+    const w = $('#who', view); if (w) w.onchange = () => { localStorage.setItem('todayWho', w.value); pageToday(); };
+    const ks = $('#kshare', view); if (ks && p) ks.onclick = () => { const t = Saju.todayLuck(Saju.compute(p), d); shareOut({ title: `오늘 운세 ${t.score}점 · 사주한잔`, desc: `${CONFIG.mascot}: ${t.line.split('. ')[0]}.`, image: 'assets/tigers/cut/t3.webp', text: `☀️ ${ds} 오늘의 운세 ${t.score}점\n${CONFIG.mascot}: ${t.line}\n\n자네 운세도 무료로 봐주지 👇`, url: `${location.origin}${location.pathname}#/today` }); };
+  }
+
+  /* ===================== 행운 번호 뽑기 (무료 · 재미용) ===================== */
+  const ballCls = n => n <= 10 ? 'y' : n <= 20 ? 'b' : n <= 30 ? 'r' : n <= 40 ? 'g' : 'gr';
+  function pageLotto(fresh) {
+    header('sub'); tabbar('');
+    const s = store.get(), sel = localStorage.getItem('todayWho') || (s.saved[0] && s.saved[0].id);
+    const p = s.saved.find(x => x.id === sel) || s.saved[0];
+    const today = new Date().toDateString();
+    let lt = {}; try { lt = JSON.parse(localStorage.getItem('lotto') || '{}'); } catch (e) {}
+    if (lt.day !== today || lt.who !== (p && p.id)) lt = { day: today, who: p && p.id, n: 0 };
+    const MAX = 5;
+    let body = noSaju('먼저 사주를 하나 저장해주게.<br>자네 기운으로 번호를 골라주지.');
+    if (p) {
+      const r = Saju.compute(p), rows = Array.from({ length: lt.n }, (_, i) => Saju.luckyNumbers(r, new Date(), i));
+      body = `${s.saved.length > 1 ? whoPicker(s, p.id) : ''}
+      <div class="card lotto-card">${rows.length ? rows.map((row, i) => `<div class="lotto-row${fresh && i === rows.length - 1 ? ' pop' : ''}"><span class="lotto-i">${'ABCDE'[i]}</span>${row.map(n => `<span class="ball ${ballCls(n)}">${n}</span>`).join('')}</div>`).join('') : `<p class="center muted" style="margin:18px 0">아래 버튼을 누르면 ${esc(p.name)}의 기운으로 번호 6개를 뽑아주지.</p>`}</div>
+      <button class="btn" id="draw" ${lt.n >= MAX ? 'disabled' : ''}>${lt.n >= MAX ? '오늘은 다 뽑았네 · 내일 또 오게' : lt.n ? `한 줄 더 뽑기 (${lt.n}/${MAX})` : '🎱 번호 뽑기'}</button>
+      ${rows.length ? `<div class="grid2" style="margin-top:10px"><button class="btn kshare" id="kshare">💬 카카오톡 공유</button><button class="btn ghost" id="copy">번호 복사하기</button></div>${giftOpen() && !(SRV && SRV.me && SRV.me.gift.shared) ? `<p class="muted center" style="font-size:12.5px;margin:6px 0 0">🎁 1월 한정 · 가입 후 처음 공유하면 1${CONFIG.unit}을 넣어주지</p>` : ''}` : ''}
+      <p class="muted" style="font-size:12.5px;margin-top:12px">자네 사주에 힘이 되는 오행의 숫자를 조금 더 자주 고를 뿐, <b>당첨과는 아무 상관이 없네.</b> 재미로만 보게. 복권은 만 19세 이상만 살 수 있고, 무리한 구매는 삼가게.</p>`;
+    }
+    view.innerHTML = `<div class="page"><div class="speech-wrap"><p class="speech">재미로 번호\n한번 뽑아보세</p></div><div class="mascot-wrap">${mascot('wink', 'fan')}</div>${body}</div>${footer()}`;
+    const w = $('#who', view); if (w) w.onchange = () => { localStorage.setItem('todayWho', w.value); pageLotto(); };
+    const dr = $('#draw', view); if (dr) dr.onclick = () => { lt.n = Math.min(MAX, lt.n + 1); localStorage.setItem('lotto', JSON.stringify(lt)); pageLotto(true); };
+    const ks = $('#kshare', view); if (ks) ks.onclick = () => { const t = $$('.lotto-row', view).map(r => $$('.ball', r).map(b => b.textContent).join(' ')).join('\n'); shareOut({ title: '범선생이 뽑아준 행운 번호 · 사주한잔', desc: '재미로 뽑는 번호 6개 · 자네 것도 뽑아보게', image: 'assets/tigers/cut/t5.webp', text: `🎱 ${CONFIG.mascot}이 뽑아준 오늘의 행운 번호 (재미로만!)\n${t}\n\n자네 사주로도 뽑아보게 👇`, url: `${location.origin}${location.pathname}#/lotto` }); };
+    const cp = $('#copy', view); if (cp) cp.onclick = () => { const t = $$('.lotto-row', view).map(r => $$('.ball', r).map(b => b.textContent).join(' ')).join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('번호를 복사했네'), () => toast(t)); };
+  }
+
   function pageAsk() {
     header('sub'); tabbar('');
     const s = store.get();
@@ -1111,20 +1158,20 @@
     view.innerHTML = `<div class="page">
       <h1 class="big-title">보관함</h1>
       <p class="big-sub">저장한 사주가 이름별로 모여 있네</p>
-      ${s.user ? `<div class="login-card on"><div><b>💛 ${esc(s.user.nick)}님 · 카카오 연결됨</b><span>${SRV ? `☁️ 결제 내역 · 무료 이용권은 계정에 저장<br>🔒 사주 정보(이름·생년월일)는 이 기기에만 있네` : `☁️ 보관함 · 관계 지도 · 궁합 자동 저장 중`}<br>${s.user.syncedAt ? '마지막 저장 ' + agoText(s.user.syncedAt) : '저장 준비 완료'}</span></div><button class="btn ghost small" id="kLogout" style="width:auto;padding:8px 12px">로그아웃</button></div>` : `<div class="login-card"><div><b>카카오로 로그인하면</b><span>${SRV ? `결제한 풀이를 ${SRV.me ? SRV.me.viewDays : 365}일 동안 다른 폰에서도 다시 볼 수 있네<br>(같은 생년월일을 넣으면 열려 있네 · 사주 정보는 이 기기에만 저장)` : '폰을 바꿔도 보관함 · 관계 지도가 그대로'}</span></div><button class="btn kakao-login" id="kLogin">💛 카카오 로그인</button></div>`}
+      ${s.user ? `<div class="login-card on"><div><b>💛 ${esc(s.user.nick)}님 · 카카오 연결됨</b><span>${SRV ? `☁️ ${CONFIG.coin} · 결제 내역은 계정에 저장<br>🔒 사주 정보(이름·생년월일)는 이 기기에만 있네` : `☁️ 보관함 · 관계 지도 · 궁합 자동 저장 중`}<br>${s.user.syncedAt ? '마지막 저장 ' + agoText(s.user.syncedAt) : '저장 준비 완료'}</span></div><button class="btn ghost small" id="kLogout" style="width:auto;padding:8px 12px">로그아웃</button></div>` : `<div class="login-card"><div><b>카카오로 로그인하면</b><span>${SRV ? `${CONFIG.coin}과 열어본 풀이가 계정에 남네. 폰을 바꿔도 같은 생년월일을 넣으면 열려 있네<br>(사주 정보는 이 기기에만 저장)` : `폰을 바꿔도 보관함 · ${CONFIG.coin} · 관계 지도가 그대로`}</span></div><button class="btn kakao-login" id="kLogin">💛 카카오 로그인</button></div>`}
       ${s.saved.length ? s.saved.map(p => `<div class="item" data-id="${p.id}"><div class="ic">${p.gender === 'F' ? '👩' : '👨'}</div><div class="t"><b>${esc(p.name)}</b><small>${p.calendar === 'solar' ? '양력' : '음력'} ${p.y}.${p.m}.${p.d}${p.hour !== null ? ` ${p.hour}시` : ''} · ${s.unlocked.includes(p.id) ? '전체 풀이 열림' : '기본 풀이'}</small></div><button class="del btn ghost small" style="width:auto;padding:8px 12px" data-del="${p.id}">삭제</button></div>`).join('')
       : `<div class="empty"><div class="mascot-wrap">${mascot('sleepy', 'zzz')}</div>아직 저장된 사주가 없네.<br><br><a class="btn" href="#/saju" style="text-decoration:none">사주 입력하러 가기</a></div>`}
       ${SRV && SRV.me ? `<button class="withdraw" id="wd">회원 탈퇴</button>` : ''}
-      ${s.orders.length ? `<p class="muted center" style="font-size:14px;margin-top:14px">결제 내역은 <a href="#/orders">구매 내역</a>에서 볼 수 있네</p>` : ''}
+      ${s.orders.length ? `<p class="muted center" style="font-size:14px;margin-top:14px">구매·사용 내역은 <a href="#/coin">${CONFIG.coin}</a> 화면에서 볼 수 있네</p>` : ''}
     </div>`;
     const kl = $('#kLogin', view); if (kl) kl.onclick = kakaoLogin;
-    const wd = $('#wd', view); if (wd) wd.onclick = () => modal(`<h3>정말 탈퇴할 텐가?</h3><p class="sub">카카오 계정 연결, 남은 무료 이용권 <b>${store.get().tickets}장</b>, 결제한 풀이의 다시 보기 기록이 <b>바로 지워지고 되돌릴 수 없네.</b></p>
-      <p class="muted" style="font-size:13px">· 환불 문의가 있으면 탈퇴 전에 ${esc(CONFIG.biz.email)}로 보내주게<br>· 결제 기록은 전자상거래법에 따라 5년 보관 후 파기되네 (닉네임 없이)<br>· 이 기기 보관함의 사주는 보관함에서 직접 지울 수 있네</p>
+    const wd = $('#wd', view); if (wd) wd.onclick = () => modal(`<h3>정말 탈퇴할 텐가?</h3><p class="sub">카카오 계정 연결, 남은 ${CONFIG.coin} <b>${store.get().coins}${CONFIG.unit}</b>, 열어본 풀이의 다시 보기 기록이 <b>바로 지워지고 되돌릴 수 없네.</b></p>
+      <p class="muted" style="font-size:13px">· 안 쓴 ${CONFIG.coin} 환불은 탈퇴 전에 ${esc(CONFIG.biz.email)}로 요청해주게<br>· 결제 기록은 전자상거래법에 따라 5년 보관 후 파기되네 (닉네임 없이)<br>· 이 기기 보관함의 사주는 보관함에서 직접 지울 수 있네</p>
       <button class="btn" id="ok" style="margin-top:12px;background:#b2452f">탈퇴하기</button><button class="btn ghost" id="no" style="margin-top:8px">그만두겠네</button>`, m => {
       $('#no', m).onclick = closeModal;
       $('#ok', m).onclick = async () => { const r = await api('auth/withdraw', {}); closeModal(); if (r.ok) { await srvRefresh(); toast('탈퇴했네. 그동안 고마웠네'); location.hash = '#/'; } else toast('잠시 뒤 다시 해주게'); };
     });
-    const ko = $('#kLogout', view); if (ko) ko.onclick = () => ask(SRV ? '로그아웃할까? 결제 내역과 무료 이용권은 계정에 남아 있네.' : '로그아웃할까? 저장된 내용은 서버에 남아 있네.', async () => { if (SRV) { await api('auth/logout', {}); await srvRefresh(); } else store.set(s => s.user = null); toast('로그아웃했네'); route(); });
+    const ko = $('#kLogout', view); if (ko) ko.onclick = () => ask(SRV ? `로그아웃할까? ${CONFIG.coin}과 결제 내역은 계정에 남아 있네.` : '로그아웃할까? 저장된 내용은 서버에 남아 있네.', async () => { if (SRV) { await api('auth/logout', {}); await srvRefresh(); } else store.set(s => s.user = null); toast('로그아웃했네'); route(); });
     $$('.item', view).forEach(el => el.addEventListener('click', e => {
       if (e.target.dataset.del) {
         const id = e.target.dataset.del; ask('이 사주를 삭제할까?', () => { store.set(s => { s.saved = s.saved.filter(x => x.id !== id); }); route(); });
@@ -1134,28 +1181,75 @@
     }));
   }
 
-  /* ===================== 가격 · 구매 내역 (풀이마다 바로 결제) ===================== */
-  function pageOrders() {
-    header('sub'); tabbar('orders');
-    const s = store.get(), P = CONFIG.prices;
+  /* ===================== 엽전 (묶음 구매 · 메뉴마다 1닢) ===================== */
+  function pageCoin() {
+    header('sub'); tabbar('coin');
+    const s = store.get(), base = CONFIG.packs[0].price, U = CONFIG.unit;
     const gift = giftOpen() && !(SRV.me && SRV.me.gift.shared);
+    const yrs = Math.round(CONFIG.coinDays / 365);
+    const paid = [['🔮', CONFIG.items.report, '12장 · 약 2만 자로 자세히 풀어주지 (신년운세 포함)', '#/saju'], ['💑', CONFIG.items.couple, '연인이든 썸이든 두 사람 사주를 나란히', '#/couple'], ...(CONFIG.reunion ? [['💞', CONFIG.items.reunion, '다시 이어질 흐름을 점수로 · 위로 편지', '#/couple']] : [])];
+    const free = [['☀️', '오늘의 운세', '오늘 일진으로 보는 하루 흐름 · 매일 바뀌네', '#/today'], ['🎱', '행운 번호 뽑기', '재미로 뽑는 번호 6개 · 하루 5줄', '#/lotto'], ['⭐', '관계 지도', '내 사람들을 사주로 자리 매겨 보는 지도', '#/rank'], ['🐯', `${CONFIG.mascot}에게 물어보기`, '궁금한 거 하나, 하루 1번', '#/ask'], ['📊', '궁합 점수 · 사주표', '점수와 차트는 누구나 무료', '#/saju']];
     view.innerHTML = `<div class="page">
-      <h1 class="big-title">가격 · 구매 내역</h1>
-      <p class="big-sub">미리 사두는 것 없이, 보고 싶은 풀이만 그때그때 결제하네</p>
-      ${s.tickets > 0 ? `<div class="tk-card"><b>🎟️ 무료 이용권 ${s.tickets}장</b><span>내 사주 전체 풀이를 한 번 무료로 열 수 있네. 결과 화면의 「무료 이용권으로 전체 보기」를 누르게.</span></div>` : ''}
-      ${gift ? `<div class="gift-ban"><b>🎁 1월 한정 · 가입 선물 무료 이용권 ${SRV.cfg.gift.share}장</b><span>카카오로 가입하고 친구에게 사주한잔을 공유하면 내 사주 전체 풀이 무료 이용권을 주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : ''}
-      <h3 class="section-title" style="font-size:24px">메뉴별 가격</h3>
-      ${[['🔮', CONFIG.items.report, '12장 · 약 2만 자 · 대운 · 궁합 · 재물 · 개운법 · 신년운세', won(P.report), '#/saju'], ['💑', CONFIG.items.couple, '두 사람 궁합 전체 풀이와 요약', won(P.couple), '#/couple'], ...(CONFIG.reunion ? [['💞', CONFIG.items.reunion, '다시 이어질 흐름을 점수로 · 위로 편지', won(P.reunion), '#/couple']] : []), ['⭐', '관계 지도', '내 사람들 궁합 점수', '무료', '#/rank'], ['🐯', `${CONFIG.mascot}에게 질문`, '하루 1회', '무료', '#/ask']]
-        .map(([e, t, d, pr, h]) => `<a class="item price-item" href="${h}" style="text-decoration:none"><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div><b class="pr">${pr}</b></a>`).join('')}
-      <p class="notice">결제는 카카오페이로 하네. 결제가 끝나면 그 풀이가 바로 열리고, 연 날부터 ${SRV && SRV.me ? SRV.me.viewDays : 365}일 동안 다시 볼 수 있네.</p>
-      <h3 class="section-title" style="font-size:24px">구매 내역</h3>
-      ${SRV && !SRV.me ? `<p class="muted">카카오로 로그인하면 구매 내역이 보이네.</p><button class="kakao" id="kgo">💬 카카오로 시작하기</button>`
-        : s.orders.length ? s.orders.map(o => `<div class="row between" style="padding:8px 4px;border-bottom:1px solid var(--line)"><span>${o.date} · ${esc(o.name)}${o.orderId ? ` <a class="ord-ask" href="${orderMail(o)}">문의</a>` : ''}</span><b>${o.price ? won(o.price) : '무료'}</b></div>`).join('') + (SRV ? `<p class="muted" style="font-size:13px;margin-top:8px">결제·환불 문의는 이메일(${esc(CONFIG.biz.email)})로 받네. 「문의」를 누르면 주문번호가 적힌 메일이 열리네.</p>` : '')
-        : '<p class="muted">아직 구매한 풀이가 없네.</p>'}
-      <p class="notice">↩️ 결제 후 풀이를 열기 전이거나, 오류로 풀이를 받지 못했다면 전액 환불하네. 자세한 기준은 <a href="#/refund">환불 정책</a>을 보게.</p>
+      <div class="bigcoin-wrap"><img class="bigcoin" src="assets/coin/coin.webp" alt="${CONFIG.coin}"></div>
+      <h1 class="big-title">${CONFIG.mascot}에게 ${CONFIG.coin} 주기</h1>
+      <p class="big-sub">1${U}으로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
+      <p class="wallet">지금 지갑 ${s.coins}${U}</p>
+      ${gift ? `<div class="gift-ban"><b>🎁 1월 한정 · 가입 선물 ${SRV.cfg.gift.share}${U}</b><span>카카오로 가입하고 친구에게 사주한잔을 공유하면 ${SRV.cfg.gift.share}${U}을 넣어주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : ''}
+      <div class="grid2">${CONFIG.packs.map((p, i) => {
+        const per = Math.round(p.price / p.n / 10) * 10, dc = Math.round((1 - p.price / (base * p.n)) * 100);
+        return `<div class="pack ${p.pop ? 'pop' : ''}">${p.pop ? '<span class="tag badge hand" style="font-size:16px">인기</span>' : ''}
+          <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct">${p.n}${U}</div><div class="pr">${won(p.price)}</div>
+          <div class="dc">${dc > 0 ? dc + '% 할인' : ''}</div><div class="per">${U}당 ${won(per)}</div>
+          <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">구매하기</button></div>`;
+      }).join('')}</div>
+      <h3 class="section-title" style="font-size:26px">${CONFIG.coin}으로 풀어볼 수 있는 메뉴</h3>
+      ${paid.map(([e, t, d, h]) => `<a class="item menu-item" href="${h}" style="text-decoration:none"><span class="mt">${CONFIG.cost.report}${U}</span><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></a>`).join('')}
+      <h3 class="section-title" style="font-size:26px">무료 메뉴</h3>
+      ${free.map(([e, t, d, h]) => `<a class="item menu-item" href="${h}" style="text-decoration:none"><span class="mt free">무료</span><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></a>`).join('')}
+      <details class="fold"><summary>결제 · 이용 안내</summary>
+      <ul class="pay-guide">
+        <li>${CONFIG.coin}은 카카오페이로 사네. 카카오로 로그인하면 산 ${CONFIG.coin}이 계정에 쌓이네.</li>
+        <li>풀이 1건을 열 때마다 1${U}이 빠지네. 점수·사주표는 무료, 자세한 풀이는 ${CONFIG.coin}을 내면 보여주지.</li>
+        <li>연 풀이는 연 날부터 ${SRV && SRV.me ? SRV.me.viewDays : 365}일 동안 다시 볼 수 있네. 남은 ${CONFIG.coin}과 내역은 이 화면과 보관함에서 보게.</li>
+        <li>산 ${CONFIG.coin}은 구매일로부터 ${yrs}년 동안 쓸 수 있네. 현금으로 바꾸거나 남에게 줄 수는 없네.</li>
+        <li>구매 후 7일 안에 하나도 안 쓴 묶음은 전액, 일부 쓴 묶음은 쓴 ${CONFIG.coin}을 1${U} ${won(base)}으로 빼고 돌려주네. 풀이를 연 뒤에는 그 ${U}을 돌려받을 수 없네.</li>
+        <li>만 19세 미만은 법정대리인(부모님 등)의 동의를 받은 뒤 결제해주게.</li>
+      </ul>
+      <p class="muted" style="font-size:12px;margin:0">자세한 기준은 <a href="#/refund">환불 정책</a>에서 보게.</p></details>
+      ${SRV && SRV.me && s.orders.length ? `<details class="fold"><summary>구매 · 사용 내역 (${s.orders.length}건)</summary>${s.orders.map(o => `<div class="row between" style="padding:8px 4px;border-bottom:1px solid var(--line)"><span>${o.date} · ${esc(o.name)}${o.orderId && o.kind === 'pay' ? ` <a class="ord-ask" href="${orderMail(o)}">문의</a>` : ''}</span><b>${o.price ? won(o.price) : (o.n > 0 ? '+' : '') + (o.n || 0) + U}</b></div>`).join('')}<p class="muted" style="font-size:13px;margin-top:8px">결제·환불 문의는 이메일(${esc(CONFIG.biz.email)})로 받네. 「문의」를 누르면 주문번호가 적힌 메일이 열리네.</p></details>` : ''}
     </div>${footer()}`;
-    const kg = $('#kgo', view); if (kg) kg.onclick = kakaoLogin;
+    $$('.pack button', view).forEach(b => b.onclick = () => checkout(CONFIG.packs[+b.dataset.i]));
     const gg = $('#giftGo', view); if (gg) gg.onclick = () => { if (!SRV.me) return kakaoLogin(); shareOut({ title: '범선생이 자네 사주를 봐준다네', desc: '생일만 넣으면 바로 · 사주한잔', image: 'assets/tigers/cut/t3.webp', text: `${CONFIG.mascot}이 사주를 봐준다네! 🐯\n생일만 넣으면 자네가 어떤 사람인지 알려주지.`, url: `${location.origin}${location.pathname}#/saju` }); };
+  }
+
+  /* 엽전 묶음 결제 (카카오페이 단건결제: 준비 → 결제 화면 → 승인) */
+  function checkout(pack) {
+    if (SRV && !SRV.me) return needLogin(`${CONFIG.coin}을 사려면 카카오로 로그인해주게.`);
+    modal(`<h3>${pack.name} · ${pack.n}${CONFIG.unit}</h3>
+      <p class="row between" style="margin:6px 0"><span class="sub">결제 금액</span><b style="font-size:24px">${won(pack.price)}</b></p>
+      <div class="agree">
+        <label><input type="checkbox" id="all"> 전체 동의</label>
+        <label><input type="checkbox" class="ag"> [필수] 이용약관 동의 <a href="#/terms" target="_blank">보기</a></label>
+        <label><input type="checkbox" class="ag"> [필수] 개인정보 수집·이용 동의 <a href="#/privacy" target="_blank">보기</a></label>
+        <label><input type="checkbox" class="ag"> [필수] 풀이를 연 ${CONFIG.coin}은 돌려받을 수 없는 점 확인 <a href="#/refund" target="_blank">환불 정책</a></label>
+      </div>
+      <p class="muted" style="font-size:12.5px;margin:6px 0 10px">만 19세 미만은 법정대리인의 동의를 받은 뒤 결제해주게. 산 ${CONFIG.coin}은 ${Math.round(CONFIG.coinDays / 365)}년 동안 쓸 수 있네.</p>
+      <button class="btn kpay" id="pay" disabled>카카오페이로 ${won(pack.price)} 결제</button>
+      ${SRV ? (SRV.cfg.pay.test ? '<p class="notice">🧪 테스트 결제(TC0ONETIME) 중일세. 실제로 돈이 나가지 않네.</p>' : '') : `<p class="notice">⚠️ 데모 모드: 실제 결제 없이 ${CONFIG.coin}이 들어오네.</p>`}
+      <button class="btn ghost" id="no" style="margin-top:8px">다음에 하겠네</button>`, m => {
+      const all = $('#all', m), ags = $$('.ag', m), pay = $('#pay', m);
+      const sync = () => { pay.disabled = !ags.every(a => a.checked); all.checked = ags.every(a => a.checked); };
+      all.onchange = () => { ags.forEach(a => a.checked = all.checked); sync(); };
+      ags.forEach(a => a.onchange = sync);
+      $('#no', m).onclick = closeModal;
+      pay.onclick = async () => {
+        pay.disabled = true; pay.textContent = '카카오페이로 가는 중…';
+        if (!SRV) { store.set(s => { s.coins += pack.n; s.orders.unshift({ kind: 'pay', name: `${CONFIG.coin} ${pack.n}${CONFIG.unit} (${pack.name})`, n: pack.n, price: pack.price, date: new Date().toLocaleDateString('ko-KR') }); }); closeModal(); route(); payFx(pack.n); return; }
+        const o = await api('pay/order', { n: pack.n, back: '#/coin' });
+        if (!o.ok) { pay.disabled = false; pay.textContent = `카카오페이로 ${won(pack.price)} 결제`; if (o.error === 'login') { closeModal(); needLogin('다시 로그인해주게.'); } else toast(o.message || '결제를 시작하지 못했네'); return; }
+        location.href = isMobile() ? o.mobile : o.pc;
+      };
+    });
   }
 
   /* ===================== 결제 완료 연출 + 짤랑 소리 ===================== */
@@ -1173,24 +1267,35 @@
       });
     } catch (e) { /* 소리 못 내는 환경이면 조용히 넘어감 */ }
   }
-  function paidFx(name, ticket) {
+  function payFx(n) {
+    const big = n >= 10, coins = store.get().coins;
     let h = '', lands = [];
-    const pos = [[118, 196], [70, 200], [166, 200]];
-    pos.forEach(([x, y], i) => { const d = i * .18; lands.push(d + .68); h += `<img class="c" src="assets/coin/coin.webp" alt="" style="left:${x}px;--y:${y}px;animation-delay:${d.toFixed(2)}s">`; });
+    if (big) {
+      for (let i = 0; i < 16; i++) {
+        const d = i * 0.06; lands.push(d + .68);
+        h += `<img class="c" src="assets/coin/coin.webp" alt="" style="width:${46 + (i % 3) * 8}px;left:${10 + (i * 53) % 230}px;--y:${150 + (i * 37) % 70}px;animation-delay:${d.toFixed(2)}s;rotate:${(i * 47) % 60 - 30}deg">`;
+      }
+      for (let i = 0; i < 10; i++) h += `<i class="sp" style="left:${20 + i * 27}px;top:${60 + (i % 4) * 30}px;animation-delay:${(.9 + i * .05).toFixed(2)}s"></i>`;
+    } else {
+      const pos = [[118, 196], [70, 200], [166, 200], [94, 160], [142, 160]];
+      pos.slice(0, Math.min(n, 5)).forEach(([x, y], i) => { const d = i * .18; lands.push(d + .68); h += `<img class="c" src="assets/coin/coin.webp" alt="" style="left:${x}px;--y:${y}px;animation-delay:${d.toFixed(2)}s">`; });
+    }
     const end = Math.max(...lands) + .3;
+    const msg = big ? `${n}${CONFIG.unit}이라니, 두둑하구먼!` : `${CONFIG.coin} ${n}${CONFIG.unit} 받았네!`;
     const f = document.createElement('div');
     f.className = 'payfx';
     f.innerHTML = `<div class="card" role="dialog" aria-label="결제 완료">${h}
-      <div class="msg" style="animation-delay:${end.toFixed(2)}s">${ticket ? '무료 이용권으로 열었네!' : '결제 완료! 고맙네'}</div>
-      <div class="sub" style="animation-delay:${(end + .2).toFixed(2)}s">${esc(name)} 전체가 열렸네</div>
+      <div class="msg" style="animation-delay:${end.toFixed(2)}s">${msg}</div>
+      <div class="sub" style="animation-delay:${(end + .2).toFixed(2)}s">지갑 ${coins}${CONFIG.unit} · 고맙네, 잘 쓰겠네</div>
       <button class="btn ok" style="animation-delay:${(end + .4).toFixed(2)}s">풀이 보러 가기</button></div>`;
     document.body.appendChild(f);
     lands.forEach(t => jingle(t));
-    const close = () => f.remove();
-    $('.ok', f).onclick = () => close();
-    f.onclick = e => { if (e.target === f) close(); };
+    const close = go => { f.remove(); if (go) { const s = store.get(); location.hash = s.saved[0] ? '#/result/' + s.saved[0].id : '#/saju'; } };
+    $('.ok', f).onclick = () => close(true);
+    f.onclick = e => { if (e.target === f) close(false); };
     window.addEventListener('hashchange', () => f.remove(), { once: true });
   }
+
 
   /* ===================== 문의 ===================== */
   function orderMail(o) {
@@ -1231,8 +1336,8 @@
       <h3 class="section-title" style="font-size:22px">최근 14일 매출</h3>
       <div class="bars14">${d.days.map(x => `<div title="${x.d} ${won(x.rev)}"><i style="height:${Math.round(x.rev / mx * 100)}%"></i><small>${+x.d.slice(8)}</small></div>`).join('')}</div>
       <h3 class="section-title" style="font-size:22px">많이 열린 메뉴</h3>
-      ${(() => { const nm = { report: ['🔮', '내 사주 전체 풀이'], couple: ['💑', '커플 궁합'], reunion: ['💞', '재회운'], ticket: ['🎟️', '무료 이용권'] }; const pr = d.prices || CONFIG.prices; const L = d.menus.filter(x => x.k !== 'reunion' || CONFIG.reunion).sort((a, b) => b.month - a.month || b.total - a.total); const mm = Math.max(1, ...L.map(x => x.month));
-        return `<div class="rank-menu">${L.map((x, i) => `<div><span class="no">${i + 1}</span><span class="nm">${nm[x.k][0]} ${nm[x.k][1]}</span><span class="bar"><i style="width:${Math.round(x.month / mm * 100)}%"></i></span><b>${x.month}회</b><small>${pr[x.k] ? won(x.month * pr[x.k]) : '0원'} · 누적 ${x.total}회</small></div>`).join('')}</div><p class="muted" style="font-size:12.5px;margin:4px 0 0">${+d.ym.slice(5)}월에 결제(또는 무료 이용권)로 연 횟수일세. 금액은 환불 전 기준.</p>`; })()}
+      ${(() => { const nm = { report: ['🔮', '내 사주 전체 풀이'], couple: ['💑', '커플 궁합'], reunion: ['💞', '재회운'] }; const pr = d.cost || CONFIG.cost; const L = d.menus.filter(x => x.k !== 'reunion' || CONFIG.reunion).sort((a, b) => b.month - a.month || b.total - a.total); const mm = Math.max(1, ...L.map(x => x.month));
+        return `<div class="rank-menu">${L.map((x, i) => `<div><span class="no">${i + 1}</span><span class="nm">${nm[x.k][0]} ${nm[x.k][1]}</span><span class="bar"><i style="width:${Math.round(x.month / mm * 100)}%"></i></span><b>${x.month}회</b><small>${x.month * (pr[x.k] || 1)}${CONFIG.unit} · 누적 ${x.total}회</small></div>`).join('')}</div><p class="muted" style="font-size:12.5px;margin:4px 0 0">${+d.ym.slice(5)}월에 ${CONFIG.coin}을 내고 연 횟수일세.</p>`; })()}
       <h3 class="section-title" style="font-size:22px">매출 장부 내려받기</h3>
       <div class="csv-row"><select class="input" id="csvM">${Array.from({ length: 12 }, (_, i) => { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() - i); const v = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; return `<option value="${v}">${t.getFullYear()}년 ${t.getMonth() + 1}월</option>`; }).join('')}<option value="">전체 기간</option></select><a class="btn small" id="csvGo" href="/api/admin/csv?month=${d.ym}" download>📥 엑셀(CSV) 받기</a></div>
       <p class="muted" style="font-size:12.5px;margin:4px 0 0">결제일시·주문번호·상품·금액·결제수단·환불 여부·실매출이 담겨 있네. 엑셀에서 바로 열리네.</p>
@@ -1241,21 +1346,22 @@
       ${(d.notifyLog || []).map(n => `<div class="mail-prev"><b>${esc(n.subject)}</b><pre>${esc(n.text)}</pre></div>`).join('')}
       <h3 class="section-title" style="font-size:22px">최근 결제</h3>
       ${d.payments.length ? d.payments.map(p => `<div class="pay-row"><div><b>${esc(p.nick || p.uid)}</b> · ${esc(p.name)}<small>${new Date(p.at).toLocaleString('ko-KR')} · ${esc(p.orderId)} · ${esc(p.uid)}</small></div><div class="r"><b>${won(p.amount)}</b>${st[p.status] || p.status}${p.status === 'paid' ? `<button class="btn ghost small" data-rf="${esc(p.orderId)}">환불</button>` : ''}</div></div>`).join('') : '<p class="muted">아직 결제가 없네.</p>'}
-      <h3 class="section-title" style="font-size:22px">무료 이용권 지급 (오류 보상)</h3>
+      <h3 class="section-title" style="font-size:22px">${CONFIG.coin} 지급 (오류 보상)</h3>
       <form id="gr" class="grant"><input class="input" name="to" placeholder="회원번호 (예: k12345)" required><input class="input" name="n" type="number" min="1" max="10" value="1" required><input class="input" name="why" placeholder="사유 (예: 결제 오류 보상)"><button class="btn small">지급</button></form>
       <h3 class="section-title" style="font-size:22px">최근 가입</h3>
       ${d.users.map(u => `<div class="pay-row"><div><b>${esc(u.nick)}</b><small>${esc(u.uid)}</small></div><div class="r"><small>${new Date(u.at).toLocaleString('ko-KR')}</small></div></div>`).join('') || '<p class="muted">아직 없네.</p>'}
-      <p class="notice">「환불」을 누르면 카카오페이 결제가 전액 취소되고, 그 결제로 열린 풀이는 닫히네.${d.payTest ? ' 🧪 지금은 테스트 CID(TC0ONETIME)라 실제 돈은 오가지 않네.' : ''}</p>
+      <p class="notice">「환불」을 누르면 카카오페이 결제를 취소하고 그 결제로 들어간 ${CONFIG.coin}을 회수하네. 일부 쓴 묶음은 쓴 ${CONFIG.unit}을 1${CONFIG.unit} ${won(d.unit || CONFIG.packs[0].price)}으로 빼고 남은 금액만 부분 취소하네.${d.payTest ? ' 🧪 지금은 테스트 CID(TC0ONETIME)라 실제 돈은 오가지 않네.' : ''}</p>
     </div>`;
     $('#csvM', view).onchange = e => { $('#csvGo', view).href = '/api/admin/csv?month=' + e.target.value; };
-    $$('[data-rf]', view).forEach(b => b.onclick = () => {
-      const id = b.dataset.rf;
-      modal(`<h3>환불할까?</h3><p class="sub">주문 ${esc(id)}<br>카카오페이 결제를 전액 취소하고, 그 결제로 열린 풀이를 닫네.</p><input class="input" id="why" placeholder="환불 사유 (고객에게 안내돼요)" value="고객 요청"><button class="btn" id="ok" style="margin-top:12px">환불하기</button><button class="btn ghost" id="no" style="margin-top:8px">취소</button>`, m => {
+    $$('[data-rf]', view).forEach(b => b.onclick = async () => {
+      const id = b.dataset.rf, pl = await api('admin/refund?orderId=' + encodeURIComponent(id));
+      if (!pl.ok) return toast(pl.error || '불러오지 못했네');
+      modal(`<h3>환불할까?</h3><p class="sub">주문 ${esc(id)}<br>결제 ${won(pl.paid)} · ${pl.n}${CONFIG.unit} 중 ${pl.used}${CONFIG.unit} 사용</p><p class="row between"><span>환불 금액</span><b style="font-size:22px">${won(pl.amount)}</b></p><p class="muted" style="font-size:13px">${pl.full ? '안 쓴 묶음이라 전액 취소하네.' : `쓴 ${pl.used}${CONFIG.unit}을 빼고 부분 취소하네.`} 회수할 ${CONFIG.coin}: ${pl.take}${CONFIG.unit}</p><input class="input" id="why" placeholder="환불 사유" value="고객 요청"><button class="btn" id="ok" style="margin-top:12px" ${pl.amount > 0 ? '' : 'disabled'}>환불하기</button><button class="btn ghost" id="no" style="margin-top:8px">취소</button>`, m => {
         $('#no', m).onclick = closeModal;
-        $('#ok', m).onclick = async () => { $('#ok', m).disabled = true; const r = await api('admin/refund', { orderId: id, reason: $('#why', m).value }); closeModal(); toast(r.ok ? '환불했네 (카카오페이 결제 취소 완료)' : r.error || '환불 실패'); pageAdmin(); };
+        $('#ok', m).onclick = async () => { $('#ok', m).disabled = true; const r = await api('admin/refund', { orderId: id, reason: $('#why', m).value }); closeModal(); toast(r.ok ? `${won(r.amount)} 환불했네 (${r.take}${CONFIG.unit} 회수)` : r.error || '환불 실패'); pageAdmin(); };
       });
     });
-    $('#gr', view).onsubmit = async e => { e.preventDefault(); const f = e.target; const r = await api('admin/grant', { to: f.to.value.trim(), n: +f.n.value, reason: f.why.value }); toast(r.ok ? `지급했네 (지금 ${r.tickets}장)` : r.error || '실패'); if (r.ok) f.reset(); };
+    $('#gr', view).onsubmit = async e => { e.preventDefault(); const f = e.target; const r = await api('admin/grant', { to: f.to.value.trim(), n: +f.n.value, reason: f.why.value }); toast(r.ok ? `지급했네 (지금 ${r.coins}${CONFIG.unit})` : r.error || '실패'); if (r.ok) f.reset(); };
   }
 
   function pageContact() {
@@ -1264,7 +1370,7 @@
       ['⚠️', '오류 문의', '풀이가 안 떴나?', '결제는 됐는데 풀이가 안 보이면 결제일시·금액과 함께 알려주게.'],
       ['💬', '피드백', '이렇게 바뀌면 좋겠네', '불편했던 점, 있었으면 하는 기능을 편하게 적어주게.'],
       ['⭐', '리뷰 남기기', `${CONFIG.mascot} 어땠나?`, '풀이가 얼마나 맞았는지, 좋았던 점을 들려주게.'],
-      ['🔄', '환불 요청', '결제한 풀이를 환불하고 싶네', '카카오 닉네임, 결제일시·금액, 주문번호(구매 내역의 「문의」), 환불 사유를 적어주게.']
+      ['🔄', '환불 요청', `안 쓴 ${CONFIG.coin} 환불하고 싶네`, `카카오 닉네임, 결제일시·금액, 주문번호(${CONFIG.coin} 화면 구매 내역의 「문의」), 환불 사유를 적어주게.`]
     ];
     view.innerHTML = `<div class="page">
       <div class="mascot-wrap" style="margin:0">${mascot('smile', 'brush')}</div>
@@ -1300,13 +1406,13 @@
     const docs = {
       terms: ['이용약관', `
         <h3>제1조 (목적)</h3><p>본 약관은 ${b.company}(이하 "회사")가 운영하는 사주 풀이 서비스 ${B}(이하 "서비스")의 이용과 관련하여 회사와 이용자의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.</p>
-        <h3>제2조 (정의)</h3><ol><li>"서비스"란 회사가 제공하는 사주 풀이 콘텐츠와 관계 지도(궁합) 등 관련 기능을 말합니다.</li><li>"이용자"란 본 약관에 따라 서비스를 이용하는 자를 말합니다.</li><li>"유료 풀이"란 이용자가 건별로 결제하여 여는 콘텐츠(내 사주 전체 풀이, 커플 궁합, 재회운)를 말합니다.</li><li>"무료 이용권"이란 회사가 이벤트·보상 등으로 무상 제공하는 것으로, 내 사주 전체 풀이를 1회 열 수 있는 권리를 말합니다. 무료 이용권은 현금으로 바꾸거나 다른 사람에게 넘길 수 없습니다.</li><li>"콘텐츠"란 서비스가 생성하는 사주 풀이 결과물을 말합니다.</li></ol>
+        <h3>제2조 (정의)</h3><ol><li>"서비스"란 회사가 제공하는 사주 풀이 콘텐츠와 관계 지도(궁합) 등 관련 기능을 말합니다.</li><li>"이용자"란 본 약관에 따라 서비스를 이용하는 자를 말합니다.</li><li>"${CONFIG.coin}"이란 유료 풀이를 열기 위해 이용자가 카카오페이로 구매하는 서비스 내 이용권을 말합니다. 유료 풀이 1건을 열 때 1${CONFIG.unit}이 사용됩니다.</li><li>"유료 풀이"란 ${CONFIG.coin}을 사용해 여는 콘텐츠(내 사주 전체 풀이, 커플 궁합, 재회운)를 말합니다.</li><li>"콘텐츠"란 서비스가 생성하는 사주 풀이 결과물을 말합니다.</li></ol>
         <h3>제3조 (약관의 효력 및 변경)</h3><p>본 약관은 서비스 화면에 게시함으로써 효력이 발생합니다. 회사는 관련 법령을 위배하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 시행일 7일 전부터(이용자에게 불리한 변경은 30일 전부터) 서비스 내 공지합니다.</p>
         <h3>제4조 (서비스의 제공)</h3><p>회사는 사주 풀이, 신년운세, 관계 지도(궁합 점수), 일일 질문 등의 서비스를 제공합니다. 서비스는 연중무휴 24시간 제공을 원칙으로 하되 점검·장애·천재지변 등으로 일시 중단될 수 있습니다.</p>
         <h3>제5조 (이용자의 의무)</h3><p>이용자는 타인의 개인정보를 도용하거나 동의 없이 입력해서는 안 되며, 콘텐츠를 영리 목적으로 무단 복제·배포하거나 서비스 운영을 방해해서는 안 됩니다.</p>
         <h3>제6조 (미성년자의 이용)</h3><p>만 19세 미만의 미성년자가 유료 풀이를 결제하려면 법정대리인(부모 등)의 동의를 받아야 합니다. 법정대리인의 동의 없이 미성년자가 결제한 경우, 미성년자 본인 또는 법정대리인은 그 결제를 취소할 수 있습니다. 다만 미성년자가 법정대리인의 동의를 받은 것처럼 속이는 등 민법상 취소가 제한되는 경우는 예외로 합니다.</p>
-        <h3>제7조 (결제)</h3><ol><li>유료 풀이는 건별로 결제하며, 가격은 결제 화면과 「가격 · 구매 내역」 화면에 표시합니다. (내 사주 전체 풀이 ${won(CONFIG.prices.report)}, 커플 궁합 ${won(CONFIG.prices.couple)}, 재회운 ${won(CONFIG.prices.reunion)})</li><li>결제는 주식회사 카카오페이의 결제 서비스(카카오페이머니, 카카오페이에 등록한 카드)로 이루어집니다.</li><li>결제가 승인되면 해당 풀이가 즉시 열리며, 연 날부터 1년 동안 같은 계정에서 다시 볼 수 있습니다.</li><li>회사는 결제 금액을 서버에서 확인하며, 결제 화면의 금액과 승인 금액이 다르면 그 결제를 자동으로 취소합니다.</li></ol>
-        <h3>제8조 (청약철회 및 환불)</h3><ol><li>유료 풀이는 결제 즉시 열리는 디지털 콘텐츠로, 이용자가 결제 전에 이 사실을 확인하고 동의한 경우 「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제2항 제5호에 따라 풀이가 열린 뒤에는 청약철회가 제한됩니다. 회사는 풀이의 첫 장을 결제 전에 무료로 제공하여 내용을 미리 확인할 수 있게 합니다.</li><li>다음의 경우에는 결제일로부터 7일 이내(③은 그 사실을 안 날부터 30일 이내) 전액 환불합니다. ① 결제는 되었으나 오류로 풀이가 열리지 않은 경우 ② 같은 풀이가 중복 결제된 경우 ③ 풀이 내용이 표시·광고와 다르거나 계약 내용과 다르게 제공된 경우 ④ 제6조에 따라 미성년자 결제가 취소된 경우</li><li>환불은 원래 결제 수단(카카오페이) 취소로 처리하며, 환불 시 해당 풀이의 열람은 종료됩니다. 무료 이용권으로 연 풀이는 환불 대상이 아닙니다.</li><li>자세한 기준과 신청 방법은 환불 정책에 따릅니다.</li></ol>
+        <h3>제7조 (${CONFIG.coin}의 구매와 사용)</h3><ol><li>${CONFIG.coin}은 묶음으로 판매하며, 묶음별 수량과 가격은 「${CONFIG.coin}」 화면에 표시합니다. (${CONFIG.packs.map(p => `${p.n}${CONFIG.unit} ${won(p.price)}`).join(', ')})</li><li>결제는 주식회사 카카오페이의 결제 서비스(카카오페이머니, 카카오페이에 등록한 카드)로 이루어지며, 결제가 승인되면 ${CONFIG.coin}이 이용자 계정에 들어옵니다.</li><li>유료 풀이 1건을 열 때 1${CONFIG.unit}이 사용되며, 연 풀이는 연 날부터 1년 동안 같은 계정에서 다시 볼 수 있습니다.</li><li>구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년입니다. ${CONFIG.coin}은 현금으로 바꾸거나 다른 사람에게 넘길 수 없습니다.</li><li>회사가 이벤트·보상으로 무상 제공한 ${CONFIG.coin}은 환불 대상이 아니며, 구매한 ${CONFIG.coin}보다 먼저 사용됩니다.</li><li>회사는 결제 금액을 서버에서 확인하며, 표시된 금액과 승인 금액이 다르면 그 결제를 자동으로 취소합니다.</li></ol>
+        <h3>제8조 (청약철회 및 환불)</h3><ol><li>이용자는 ${CONFIG.coin}을 구매한 날부터 7일 이내에 청약철회를 할 수 있습니다. 묶음을 하나도 사용하지 않았다면 전액, 일부를 사용했다면 사용한 ${CONFIG.coin}을 1${CONFIG.unit} 정가(${won(CONFIG.packs[0].price)})로 계산해 뺀 금액을 환불합니다.</li><li>${CONFIG.coin}을 사용해 연 유료 풀이는 즉시 제공되는 디지털 콘텐츠로, 이용자가 사용 전에 이 사실을 확인한 경우 「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제2항 제5호에 따라 그 풀이에 사용한 ${CONFIG.coin}은 청약철회가 제한됩니다. 회사는 풀이의 첫 장을 무료로 제공하여 내용을 미리 확인할 수 있게 합니다.</li><li>결제 후 오류로 ${CONFIG.coin}이 들어오지 않았거나 풀이가 열리지 않은 경우, 중복 결제된 경우, 풀이가 표시·광고와 다르게 제공된 경우(그 사실을 안 날부터 30일 이내)에는 해당 금액을 전액 환불합니다.</li><li>7일이 지난 뒤에도 사용하지 않은 구매 ${CONFIG.coin}은 이용자가 요청하면 유효기간 안에서 남은 ${CONFIG.coin}을 1${CONFIG.unit} 정가로 계산한 금액(결제 금액을 넘지 않음)에서 10%를 뺀 금액을 환불합니다.</li><li>환불은 원래 결제 수단(카카오페이) 취소로 처리하며, 환불한 만큼의 ${CONFIG.coin}은 회수합니다. 자세한 기준과 신청 방법은 환불 정책에 따릅니다.</li></ol>
         <h3>제9조 (콘텐츠의 성격 및 면책)</h3><p>서비스가 제공하는 사주 풀이는 전통 명리학 기반의 참고·오락 목적 콘텐츠로, 미래의 결과를 보장하거나 예언하지 않으며 의학·법률·재무·진로 등 전문 분야의 조언을 대체하지 않습니다. 회사의 귀책사유로 인한 손해에 대해서는 관계 법령에 따른 책임을 부담합니다.</p>
         <h3>제10조 (저작권)</h3><p>콘텐츠의 저작권은 회사에 귀속되며, 이용자는 본인이 받은 풀이를 비영리 개인적 용도로 활용·공유할 수 있습니다.</p>
         <h3>제11조 (분쟁 해결)</h3><p>회사는 이용자의 불만·분쟁을 이메일(${b.email})로 접수하여 처리합니다. 해결되지 않는 경우 이용자는 한국소비자원 또는 전자거래분쟁조정위원회에 조정을 신청할 수 있습니다. 본 약관에 명시되지 않은 사항은 관련 법령 및 일반 상관례에 따릅니다.</p>
@@ -1314,26 +1420,28 @@
         <p>부칙. 본 약관은 ${b.since}부터 시행합니다.</p>`],
       privacy: ['개인정보처리방침', `
         <p>${b.company}(이하 "회사")는 「개인정보 보호법」을 준수하며 이용자의 개인정보를 안전하게 처리하기 위해 다음과 같이 개인정보처리방침을 수립·공개합니다.</p>
-        <h3>1. 수집 항목 및 방법</h3><ul><li>필수: 이름(또는 별명), 성별, 생년월일, 양력/음력 구분</li><li>선택: 출생 시각</li><li>카카오 로그인 시: 카카오 회원번호, 프로필 닉네임</li><li>사주 입력 정보(이름·생년월일시)는 이용자 기기에 저장되며, 회사 서버에는 저장하지 않습니다. 유료 풀이를 열 때 계산을 위해 서버로 전송되지만 저장하지 않고, 다시 보기 확인용으로 원래 값을 알아볼 수 없게 변환한 값만 보관합니다.</li><li>결제 시: 주문번호, 상품명, 결제 금액, 결제 일시, 결제 수단 종류(카카오페이머니/카드), 카카오페이 결제 고유번호 (카드번호 등 결제 수단 정보는 카카오페이가 직접 처리하며 회사는 받지 않습니다)</li><li>자동 수집: 접속 로그, 쿠키, 서비스 이용 기록</li></ul>
+        <h3>1. 수집 항목 및 방법</h3><ul><li>필수: 이름(또는 별명), 성별, 생년월일, 양력/음력 구분</li><li>선택: 출생 시각</li><li>카카오 로그인 시: 카카오 회원번호, 프로필 닉네임</li><li>사주 입력 정보(이름·생년월일시)는 이용자 기기에 저장되며, 회사 서버에는 저장하지 않습니다. 유료 풀이를 열 때 계산을 위해 서버로 전송되지만 저장하지 않고, 다시 보기 확인용으로 원래 값을 알아볼 수 없게 변환한 값만 보관합니다.</li><li>결제 시: 주문번호, 상품명(${CONFIG.coin} 묶음), 결제 금액, 결제 일시, 결제 수단 종류(카카오페이머니/카드), 카카오페이 결제 고유번호 (카드번호 등 결제 수단 정보는 카카오페이가 직접 처리하며 회사는 받지 않습니다)</li><li>자동 수집: 접속 로그, 쿠키, 서비스 이용 기록</li></ul>
         <p>관계 지도에 다른 사람의 정보를 입력하는 경우 그 사람의 동의를 받은 뒤 입력해주세요. 만 14세 미만 아동의 회원가입은 받지 않습니다.</p>
-        <h3>2. 이용 목적</h3><ul><li>사주 풀이 및 궁합 콘텐츠 생성·제공</li><li>유료 풀이 결제 처리, 결제 취소·환불</li><li>고객 문의 응대, 서비스 개선 및 통계</li></ul>
-        <h3>3. 보유 및 이용 기간</h3><ul><li>계약·청약철회 기록, 대금 결제 및 재화 공급 기록: 5년 (전자상거래법)</li><li>소비자 불만·분쟁 처리 기록: 3년 (전자상거래법)</li><li>접속 로그: 3개월 (통신비밀보호법)</li><li>사주 입력 정보: 서버에 저장하지 않음 (이용자 기기 보관함에서 직접 삭제)</li><li>유료 풀이 열람 기록(변환값): 연 날부터 1년, 기간이 끝나면 자동 파기</li><li>결제하지 않고 중단한 주문: 1일 뒤 자동 파기 (실패 기록은 30일)</li><li>공유·초대 링크: 만든 날부터 7일 뒤 자동 파기</li><li>회원 정보(회원번호·닉네임·무료 이용권): 탈퇴 시 즉시 파기</li></ul>
+        <h3>2. 이용 목적</h3><ul><li>사주 풀이 및 궁합 콘텐츠 생성·제공</li><li>${CONFIG.coin} 결제 처리, 결제 취소·환불, ${CONFIG.coin} 잔액 관리</li><li>고객 문의 응대, 서비스 개선 및 통계</li></ul>
+        <h3>3. 보유 및 이용 기간</h3><ul><li>계약·청약철회 기록, 대금 결제 및 재화 공급 기록: 5년 (전자상거래법)</li><li>소비자 불만·분쟁 처리 기록: 3년 (전자상거래법)</li><li>접속 로그: 3개월 (통신비밀보호법)</li><li>사주 입력 정보: 서버에 저장하지 않음 (이용자 기기 보관함에서 직접 삭제)</li><li>유료 풀이 열람 기록(변환값): 연 날부터 1년, 기간이 끝나면 자동 파기</li><li>결제하지 않고 중단한 주문: 1일 뒤 자동 파기 (실패 기록은 30일)</li><li>공유·초대 링크: 만든 날부터 7일 뒤 자동 파기</li><li>회원 정보(회원번호·닉네임·${CONFIG.coin} 잔액): 탈퇴 시 즉시 파기</li></ul>
         <p>보유 기간이 끝난 정보는 매일 자동으로 파기합니다.</p>
         <h3>4. 제3자 제공</h3><p>회사는 이용자의 동의, 법령상 요구 외에는 개인정보를 외부에 제공하지 않습니다.</p>
-        <h3>5. 처리 위탁</h3><table><tr><th>수탁업체</th><th>위탁 업무</th></tr><tr><td>주식회사 카카오페이</td><td>결제 처리 및 결제 취소(환불)</td></tr><tr><td>주식회사 카카오</td><td>카카오 로그인</td></tr><tr><td>Vercel Inc. (미국)</td><td>웹 호스팅 및 서버 운영</td></tr><tr><td>Upstash, Inc. (미국)</td><td>회원·무료 이용권·주문·결제 기록 저장</td></tr><tr><td>Resend, Inc. (미국)</td><td>운영자 결제 알림 메일 발송</td></tr></table><p style="font-size:13px">카카오페이에는 결제에 필요한 주문번호, 상품명, 금액, 회원번호(가맹점 회원 식별용)만 전달하며 이름·생년월일은 전달하지 않습니다. 미국 업체에는 서비스 운영에 필요한 범위(카카오 회원번호, 닉네임, 주문·결제 기록, 7일짜리 공유 링크 정보)만 인터넷 전송으로 보관·처리되며, 회원 탈퇴 또는 보유 기간이 끝나면 지체 없이 삭제합니다.</p>
+        <h3>5. 처리 위탁</h3><table><tr><th>수탁업체</th><th>위탁 업무</th></tr><tr><td>주식회사 카카오페이</td><td>결제 처리 및 결제 취소(환불)</td></tr><tr><td>주식회사 카카오</td><td>카카오 로그인</td></tr><tr><td>Vercel Inc. (미국)</td><td>웹 호스팅 및 서버 운영</td></tr><tr><td>Upstash, Inc. (미국)</td><td>회원·${CONFIG.coin}·주문·결제 기록 저장</td></tr><tr><td>Resend, Inc. (미국)</td><td>운영자 결제 알림 메일 발송</td></tr></table><p style="font-size:13px">카카오페이에는 결제에 필요한 주문번호, 상품명, 금액, 회원번호(가맹점 회원 식별용)만 전달하며 이름·생년월일은 전달하지 않습니다. 미국 업체에는 서비스 운영에 필요한 범위(카카오 회원번호, 닉네임, 주문·결제 기록, 7일짜리 공유 링크 정보)만 인터넷 전송으로 보관·처리되며, 회원 탈퇴 또는 보유 기간이 끝나면 지체 없이 삭제합니다.</p>
         <h3>5-1. 외부 AI·광고 도구</h3><p>회사는 사주 풀이에 외부 AI를 사용하지 않으며, 풀이는 미리 작성한 원고와 자체 계산으로 만듭니다. 광고·분석 도구(픽셀, 세션 녹화 등)를 사용하지 않으며, 앞으로 도입하더라도 출생 정보와 풀이 결과는 전송하지 않습니다.</p>
         <h3>6. 정보주체의 권리</h3><p>이용자는 언제든지 개인정보 열람·정정·삭제·처리정지를 요구할 수 있으며, 아래 책임자에게 이메일로 요청하면 지체 없이 조치합니다. 만 19세 미만 이용자의 법정대리인도 같은 권리를 행사할 수 있습니다.</p>
         <h3>7. 안전성 확보 조치</h3><p>전송 구간 암호화(HTTPS), 관리자 2단계 인증, 결제 비밀키의 서버 보관(화면에 노출하지 않음), 접근 권한 최소화, 공유 링크 만료, 개발·시험 시 가상 데이터 사용 등 필요한 조치를 합니다.</p>
         <h3>8. 개인정보 보호책임자</h3><p>책임자: ${b.ceo} (대표) · 이메일: ${b.email}${b.phone ? ` · 전화: ${b.phone}` : ''}<br>개인정보 관련 문의·열람·정정·삭제 요청은 위 연락처로 보내주시면 지체 없이 답변드립니다.</p>
         <h3>9. 변경</h3><p>본 방침이 변경되는 경우 시행일 7일 전부터 공지합니다. 본 방침은 ${b.since}부터 시행합니다.</p>`],
       refund: ['환불 정책', `
-        <p>${B}의 유료 풀이는 결제 즉시 열리는 디지털 콘텐츠입니다. 결제 전 이 사실을 확인·동의한 경우 「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제2항에 따라 풀이가 열린 뒤에는 청약철회가 제한됩니다. 다만 회사는 이용자 보호를 위해 다음 기준을 운영합니다.</p>
-        <h3>1. 상품과 가격</h3><ul><li>내 사주 전체 풀이: ${won(CONFIG.prices.report)} (1회 결제)</li><li>커플 궁합: ${won(CONFIG.prices.couple)} (1회 결제)</li><li>재회운: ${won(CONFIG.prices.reunion)} (1회 결제)</li></ul><p>미리 사두거나 묶음으로 사는 상품은 없으며, 보고 싶은 풀이를 고를 때마다 카카오페이로 결제합니다. 결제 전 각 풀이의 첫 장(또는 요약)을 무료로 볼 수 있습니다.</p>
-        <h3>2. 전액 환불하는 경우</h3><ul><li>결제는 되었으나 오류로 풀이가 열리지 않거나 내용을 받지 못한 경우</li><li>같은 풀이가 중복 결제된 경우</li><li>풀이 내용이 화면에 안내한 구성(장 수·항목 등)과 다르게 제공된 경우</li><li>만 19세 미만 이용자가 법정대리인 동의 없이 결제하여 취소를 요청한 경우</li></ul><p>위 경우는 결제일로부터 7일 이내(내용이 안내와 다른 경우는 그 사실을 안 날부터 30일 이내)에 신청해주세요.</p>
-        <h3>3. 환불이 제한되는 경우</h3><ul><li>결제 후 풀이가 정상적으로 열린 경우 (단순 변심)</li><li>이용자가 생년월일·성별 등을 잘못 입력하여 생긴 결과</li><li>풀이 내용에 대한 주관적 만족도를 이유로 한 요청</li><li>무료 이용권으로 연 풀이</li></ul>
-        <h3>4. 신청 방법</h3><p>「가격 · 구매 내역」의 「문의」 또는 이메일(${b.email})로 카카오 닉네임, 결제일시·금액, 주문번호, 환불 사유를 보내주세요. 영업일 기준 3일 이내에 회신합니다.</p>
-        <h3>5. 처리 방법과 기간</h3><ul><li>환불은 카카오페이 결제 취소로 처리하며, 환불되면 해당 풀이의 열람이 종료됩니다.</li><li>카카오페이머니: 취소 즉시 잔액으로 돌아갑니다.</li><li>카카오페이에 등록한 카드: 카드사 정책에 따라 영업일 기준 3~7일 안에 승인 취소됩니다.</li></ul>
-        <h3>6. 문의처</h3><p>${b.company} · 이메일 ${b.email}${b.phone ? ` · 전화 ${b.phone}` : ''}</p>
+        <p>${B}는 ${CONFIG.coin}을 묶음으로 사서, 보고 싶은 풀이를 열 때마다 1${CONFIG.unit}씩 쓰는 방식입니다. 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 아래 기준으로 환불합니다.</p>
+        <h3>1. 상품과 가격</h3><ul>${CONFIG.packs.map(p => `<li>${p.name} ${p.n}${CONFIG.unit}: ${won(p.price)}</li>`).join('')}</ul><p>내 사주 전체 풀이, 커플 궁합, 재회운은 각각 1${CONFIG.unit}입니다. 구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년이며, 각 풀이의 첫 장(또는 요약·점수)은 무료로 볼 수 있습니다.</p>
+        <h3>2. 구매 후 7일 이내</h3><ul><li>하나도 사용하지 않은 묶음: 전액 환불</li><li>일부 사용한 묶음: 사용한 ${CONFIG.coin}을 1${CONFIG.unit} 정가(${won(CONFIG.packs[0].price)})로 계산해 뺀 금액 환불<br><span style="font-size:13px">예) 실속 꾸러미 3${CONFIG.unit} ${won(CONFIG.packs[1] ? CONFIG.packs[1].price : 0)} 중 1${CONFIG.unit} 사용 → ${won(Math.max(0, (CONFIG.packs[1] ? CONFIG.packs[1].price : 0) - CONFIG.packs[0].price))} 환불</span></li></ul>
+        <h3>3. 7일이 지난 뒤</h3><p>유효기간 안의 사용하지 않은 구매 ${CONFIG.coin}은 남은 ${CONFIG.coin}을 1${CONFIG.unit} 정가로 계산한 금액(결제 금액을 넘지 않음)에서 10%를 뺀 금액을 환불합니다.</p>
+        <h3>전액 환불하는 경우 (기간과 상관없이)</h3><ul><li>결제는 되었으나 오류로 ${CONFIG.coin}이 들어오지 않거나, ${CONFIG.coin}을 썼는데 풀이가 열리지 않은 경우</li><li>같은 묶음이 중복 결제된 경우</li><li>풀이 내용이 화면에 안내한 구성(장 수·항목 등)과 다르게 제공된 경우 (그 사실을 안 날부터 30일 이내)</li><li>만 19세 미만 이용자가 법정대리인 동의 없이 결제하여 취소를 요청한 경우</li></ul>
+        <h3>환불이 제한되는 경우</h3><ul><li>이미 ${CONFIG.coin}을 사용해 연 풀이 (그 풀이에 쓴 ${CONFIG.coin})</li><li>이용자가 생년월일·성별 등을 잘못 입력하여 생긴 결과</li><li>풀이 내용에 대한 주관적 만족도를 이유로 한 요청</li><li>이벤트·보상으로 무상 제공된 ${CONFIG.coin}</li></ul>
+        <h3>신청 방법</h3><p>「${CONFIG.coin}」 화면 구매 내역의 「문의」 또는 이메일(${b.email})로 카카오 닉네임, 결제일시·금액, 주문번호, 환불 사유를 보내주세요. 영업일 기준 3일 이내에 회신합니다.</p>
+        <h3>처리 방법과 기간</h3><ul><li>환불은 카카오페이 결제 취소(일부 환불은 부분 취소)로 처리하며, 환불한 만큼의 ${CONFIG.coin}은 회수합니다.</li><li>카카오페이머니: 취소 즉시 잔액으로 돌아갑니다.</li><li>카카오페이에 등록한 카드: 카드사 정책에 따라 영업일 기준 3~7일 안에 승인 취소됩니다.</li></ul>
+        <h3>문의처</h3><p>${b.company} · 이메일 ${b.email}${b.phone ? ` · 전화 ${b.phone}` : ''}</p>
         <p>본 환불 정책은 ${b.since}부터 시행합니다.</p>`]
     };
     const [title, html] = docs[kind];
@@ -1359,8 +1467,10 @@
       case 'add': return pageAdd(arg);
       case 'share': return pageShare(arg);
       case 'ask': return pageAsk();
+      case 'today': return pageToday();
+      case 'lotto': return pageLotto();
       case 'box': return pageBox();
-      case 'orders': case 'coin': return pageOrders();
+      case 'coin': case 'orders': return pageCoin();
       case 'contact': return pageContact();
       case 'admin': return pageAdmin();
       case 'terms': case 'privacy': case 'refund': return legal(p);
@@ -1373,7 +1483,7 @@
       const r = await fetch('/api/config', { credentials: 'same-origin' });
       const cfg = r.ok && (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
       if (cfg && cfg.server) { SRV = { cfg, me: null }; if (cfg.kakaoJsKey) CONFIG.kakao.jsKey = cfg.kakaoJsKey; if (cfg.email) CONFIG.biz.email = cfg.email;
-        if (cfg.prices) Object.assign(CONFIG.prices, cfg.prices); if (cfg.phone) CONFIG.biz.phone = cfg.phone; await srvRefresh(); }
+        if (cfg.packs) CONFIG.packs = cfg.packs; if (cfg.cost) CONFIG.cost = cfg.cost; if (cfg.coinDays) CONFIG.coinDays = cfg.coinDays; if (cfg.phone) CONFIG.biz.phone = cfg.phone; await srvRefresh(); }
     } catch (e) { /* 서버 없음 → 데모 모드 */ }
     route();
   })();

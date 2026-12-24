@@ -1,13 +1,19 @@
 /* 서버 공통: 저장소(Upstash Redis REST 또는 개발용 메모리), 세션 쿠키, 요청/응답 도우미 */
 const crypto = require('crypto');
 
-/* 풀이마다 바로 결제 (가격은 서버가 정해요 — 화면 값은 보여주기용) */
-const ITEMS = {
-  report: { price: 4900, name: '내 사주 전체 풀이' },
-  couple: { price: 9800, name: '커플 궁합' },
-  reunion: { price: 9800, name: '재회운' }
-};
-const itemOf = (kind, mode) => (kind === 'report' ? 'report' : kind === 'couple' ? (mode === 'broke' ? 'reunion' : 'couple') : null);
+/* 엽전 묶음 (가격은 서버가 정해요 — 화면 값은 보여주기용). 카카오페이로 묶음 하나씩 결제 */
+const PACKS = [
+  { n: 1, price: 4900, name: '맛보기' },
+  { n: 3, price: 12900, name: '실속 꾸러미', pop: true },
+  { n: 5, price: 19900, name: '넉넉 꾸러미' },
+  { n: 10, price: 34900, name: '듬뿍 꾸러미' }
+];
+const UNIT_PRICE = PACKS[0].price; // 일부 쓴 묶음을 환불할 때 쓴 닢을 이 값으로 빼요
+const COIN_DAYS = 365; // 산 엽전 유효기간(일) — 약관·환불 정책과 같이 바꿔요
+/* 메뉴마다 1닢 */
+const COST = { report: 1, couple: 1, reunion: 1 };
+const MENU_NAME = { report: '내 사주 전체 풀이', couple: '커플 궁합', reunion: '재회운' };
+const menuOf = (kind, mode) => (kind === 'report' ? 'report' : kind === 'couple' ? (mode === 'broke' ? 'reunion' : 'couple') : null);
 const MOCK_ = process.env.MOCK_EXTERNAL === '1';
 const now = () => (MOCK_ && process.env.FAKE_NOW ? Date.parse(process.env.FAKE_NOW) : Date.now());
 
@@ -33,8 +39,8 @@ const isAdmin = uid => !!uid && String(process.env.ADMIN_UIDS || (MOCK_ ? 'kmock
 const kday = (t = now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
 const GIFT = { // 회원가입 선물: 2027년 1월까지 한정
   until: Date.parse('2027-01-31T23:59:59+09:00'),
-  signup: Number(process.env.GIFT_SIGNUP ?? 0), // 가입만 해도 주는 무료 이용권 (0이면 공유해야 줌)
-  share: Number(process.env.GIFT_SHARE ?? 1)    // 가입 후 친구에게 공유하면 주는 무료 이용권 (계정당 한 번) — 1장 = 내 사주 전체 풀이 1회
+  signup: Number(process.env.GIFT_SIGNUP ?? 0), // 가입만 해도 주는 닢 (0이면 공유해야 줌)
+  share: Number(process.env.GIFT_SHARE ?? 1)    // 가입 후 친구에게 공유하면 주는 닢 (계정당 한 번)
 };
 
 /* ---------- 저장소 ---------- */
@@ -151,10 +157,10 @@ const MOCK = MOCK_; // 로컬 시험용: 카카오 로그인·카카오페이 �
 
 async function me(uid) {
   const u = await db.get('user:' + uid); if (!u) return null;
-  const tickets = Number(await redis(['GET', 'tickets:' + uid]) || 0);
+  const coins = Number(await redis(['GET', 'coins:' + uid]) || 0);
   const orders = await db.list('orders:' + uid, 30);
   const giftOpen = now() <= GIFT.until;
-  return { uid, nick: u.nick, admin: isAdmin(uid), tickets, viewDays: VIEW_DAYS, orders, gift: { open: giftOpen, share: GIFT.share, shared: !!u.sharedGift, until: '2027-01-31' } };
+  return { uid, nick: u.nick, admin: isAdmin(uid), coins, viewDays: VIEW_DAYS, orders, gift: { open: giftOpen, share: GIFT.share, shared: !!u.sharedGift, until: '2027-01-31' } };
 }
 
 /* 사장님 알림 메일 (Resend): RESEND_API_KEY · NOTIFY_EMAIL을 넣으면 켜져요. 실패해도 결제에는 영향 없어요 */
@@ -169,4 +175,4 @@ async function notifyOwner(subject, text) {
   } catch (e) { return false; }
 }
 
-module.exports = { ITEMS, itemOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };
+module.exports = { PACKS, UNIT_PRICE, COIN_DAYS, COST, MENU_NAME, menuOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };

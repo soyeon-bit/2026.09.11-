@@ -35,8 +35,8 @@ module.exports = async (req, res) => {
   const again = isNew && await db.get('withdrawn:' + uid);
   if (again) await db.set('gift:share:' + uid, Date.now()); // 탈퇴 후 30일 안 재가입: 선물 다시 안 줌
   if (isNew && !again && GIFT.signup > 0 && now() <= GIFT.until) {
-    await redis(['INCRBY', 'tickets:' + uid, GIFT.signup]);
-    await db.push('orders:' + uid, { kind: 'gift', name: `회원가입 선물 · 무료 이용권 ${GIFT.signup}장`, price: 0, at: Date.now() });
+    await redis(['INCRBY', 'coins:' + uid, GIFT.signup]);
+    await db.push('orders:' + uid, { kind: 'gift', name: '회원가입 선물', n: GIFT.signup, price: 0, at: Date.now() });
   }
   setCookie(res, makeSession(uid), 60 * 60 * 24 * 60);
   redirect(res, origin(req) + '/' + back);

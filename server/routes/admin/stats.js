@@ -1,5 +1,5 @@
 /* 관리자 화면 데이터: 오늘·이번 달 매출, 가입자 수, 최근 결제, 최근 가입자 */
-const { db, redis, kday, now, adminOk, readSession, json, MOCK, ITEMS, KPAY } = require('../../lib/core');
+const { db, redis, kday, now, adminOk, readSession, json, MOCK, COST, UNIT_PRICE, KPAY } = require('../../lib/core');
 const num = async k => Number(await redis(['GET', k]) || 0);
 module.exports = async (req, res) => {
   const uid = readSession(req); if (!adminOk(req, uid)) return json(res, 403, { error: 'admin' });
@@ -16,8 +16,8 @@ module.exports = async (req, res) => {
     today: last[0], month: { rev: sum(mon, 'rev'), cnt: sum(mon, 'cnt'), refund: sum(mon, 'refund'), signup: sum(mon, 'signup') },
     signupTotal: await num('stat:signup:total'), days: last.slice(0, 14).reverse(),
     payments: withStatus, users: await db.list('users', 20),
-    menus: await Promise.all(['report', 'couple', 'reunion', 'ticket'].map(async k => ({ k, month: await num(`stat:menu:${month}:${k}`), total: await num('stat:menu:' + k) }))),
-    prices: Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, v.price])), payTest: KPAY.test(),
+    menus: await Promise.all(['report', 'couple', 'reunion'].map(async k => ({ k, month: await num(`stat:menu:${month}:${k}`), total: await num('stat:menu:' + k) }))),
+    cost: COST, unit: UNIT_PRICE, payTest: KPAY.test(),
     ym: month, notify: MOCK ? 'test' : !!(process.env.NOTIFY_EMAIL && process.env.RESEND_API_KEY),
     notifyLog: MOCK ? await db.list('notify:log', 3) : []
   });

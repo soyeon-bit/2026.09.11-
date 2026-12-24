@@ -469,3 +469,44 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .tk-card{border:1.5px solid #f1c94b;background:#fffaf0;border-radius:16px;padding:14px 16px;margin:10px 0;display:flex;flex-direction:column;gap:4px}
 .tk-card span{font-size:14px;color:var(--ink-2)}
 .price-item .pr{margin-left:auto;white-space:nowrap;font-size:16px}
+/* 엽전 화면: 메뉴 목록(1닢/무료 표시) · 결제·이용 안내 */
+.menu-item{align-items:center}
+.menu-item .mt{font-family:'Nanum Pen Script',cursive;font-size:22px;color:var(--accent);min-width:42px}
+.menu-item .mt.free{color:#5b7fa6}
+.pay-guide{padding-left:20px;margin:6px 0 10px;line-height:1.7;font-size:15px;color:var(--ink-2)}
+.pay-guide li{margin:4px 0}
+/* 엽전 화면 접는 안내 (작게) */
+.fold{margin:12px 0 0;border-top:1px solid var(--line);padding:10px 2px 0;font-size:13px;color:var(--ink-3)}
+.fold summary{cursor:pointer;list-style:none;font-size:13.5px;color:var(--ink-2)}
+.fold summary::after{content:' ▾'}
+.fold[open] summary::after{content:' ▴'}
+.fold .pay-guide{font-size:12.5px;line-height:1.65;color:var(--ink-3);margin:8px 0 6px}
+.fold .row.between{font-size:12.5px;padding:6px 2px!important}
+.fold .row.between b{font-size:12.5px}
+.fold p.muted{font-size:12px!important}
+/* 오늘의 운세 · 행운 번호 */
+.today-card{text-align:center}
+.today-score{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:6px 0}
+.today-score b{font-size:64px;color:var(--accent);line-height:1}
+.today-score span{font-size:20px;color:var(--ink-2)}
+.speech-in{font-family:'Nanum Pen Script',cursive;font-size:24px;line-height:1.35;margin:8px 0 0}
+.today-part{padding:9px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.today-part:last-child{border-bottom:0}
+.today-part .stars{color:#e0a43a;letter-spacing:1px;white-space:nowrap}
+.today-lucky{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.today-lucky div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center}
+.today-lucky small{display:block;color:var(--ink-3);font-size:12.5px}
+.today-lucky b{font-size:19px}
+.lotto-card{padding:14px 12px}
+.lotto-row{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.lotto-row:last-child{border-bottom:0}
+.lotto-row.pop .ball{animation:ballIn .45s cubic-bezier(.3,1.6,.5,1) both}
+.lotto-row.pop .ball:nth-child(3){animation-delay:.08s}.lotto-row.pop .ball:nth-child(4){animation-delay:.16s}.lotto-row.pop .ball:nth-child(5){animation-delay:.24s}.lotto-row.pop .ball:nth-child(6){animation-delay:.32s}.lotto-row.pop .ball:nth-child(7){animation-delay:.4s}
+@keyframes ballIn{from{transform:scale(0) rotate(-90deg);opacity:0}to{transform:none;opacity:1}}
+.lotto-i{width:20px;color:var(--ink-3);font-size:14px}
+.ball{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff;box-shadow:inset -3px -4px 0 rgba(0,0,0,.12)}
+.ball.y{background:#f2b632}.ball.b{background:#5b8fd6}.ball.r{background:#e2654f}.ball.g{background:#8f8f8f}.ball.gr{background:#5fb36b}
+.btn.kshare{background:#fee500;color:#191600;border:0}
+.today-mini{margin:4px 0 2px;font-size:15px;color:var(--ink-2)}
+.today-mini b{font-size:40px;color:var(--accent);line-height:1}
+.today-mini span{font-size:13px;color:var(--ink-3);margin-left:4px}

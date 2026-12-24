@@ -1218,8 +1218,68 @@
     return { verdict, v, cat, text: `${body} 오늘 일진은 ${STEMS_KO[d.s]}${BRANCHES_KO[d.b]}(${STEMS[d.s]}${BRANCHES[d.b]})일, 자네에겐 「${tg}」의 기운이 들어오는 날이라네.` };
   }
 
+
+  /* ---------- 오늘의 운세 (무료) · 미리 써둔 문장 + 오늘 일진으로 고름 ---------- */
+  const TODAY_LINES = {
+    g: ['기운이 자네 쪽으로 기울어 있는 날일세. 미뤄둔 일 하나를 오늘 끝내보게.', '사람 복이 붙는 날이야. 먼저 인사 건네면 좋은 소식이 돌아오지.', '머리가 맑고 손이 빠른 날일세. 중요한 결정은 오전에 하게.',
+      '바람이 등 뒤에서 부는 날이구먼. 망설이던 연락 한 통, 오늘 보내보게.', '작은 행운이 줄줄이 따라오는 날일세. 평소보다 한 걸음만 더 나가보게.', '자네 말에 힘이 실리는 날이야. 하고 싶은 말은 오늘 꺼내게.',
+      '새로 시작하기 좋은 날일세. 계획만 세워두던 일을 첫 칸이라도 채워보게.', '귀인이 가까이 있는 날이야. 도움을 청하면 생각보다 쉽게 풀리네.', '손대는 일마다 매듭이 잘 지어지는 날일세. 정리할 건 오늘 정리하게.',
+      '기분 좋은 소식이 들어올 기운이구먼. 휴대폰 알림을 잘 챙겨보게.', '자네의 장점이 사람들 눈에 띄는 날일세. 겸손하되 숨지는 말게.', '흐름이 술술 풀리는 날이야. 다만 기분 좋다고 약속을 너무 많이 잡진 말게.'],
+    m: ['무난하게 흘러가는 날일세. 욕심내지 말고 하던 일을 차근차근 하게.', '좋고 나쁨이 반반이구먼. 약속 시간만 잘 지켜도 하루가 편하네.', '조용히 실속 챙기기 좋은 날이야. 말보다 메모를 남기게.',
+      '큰 일은 없고 잔잔한 날일세. 이런 날 쌓은 게 나중에 힘이 되지.', '오전엔 느리고 오후엔 풀리는 흐름이구먼. 급한 일은 점심 뒤로 미루게.', '사람 사이에 작은 오해가 생길 수 있는 날이야. 웃으며 한 번 더 확인하게.',
+      '하던 일을 다듬기 좋은 날일세. 새로 벌이기보다 마무리에 힘을 쓰게.', '돈 들어올 곳과 나갈 곳이 비슷한 날이야. 장바구니는 하루 묵혀두게.', '몸은 괜찮은데 마음이 조금 바쁜 날일세. 할 일을 세 개만 적어두게.',
+      '평범한 하루 속에 쉬어갈 틈이 있는 날이야. 좋아하는 음식 하나 챙겨 먹게.', '남의 말에 휘둘리기 쉬운 날일세. 결정은 자네 기준대로 하게.', '천천히 가도 늦지 않는 날이구먼. 서두르다 놓치는 걸 조심하게.'],
+    b: ['기운이 살짝 엇갈리는 날일세. 큰 결정은 내일로 미루고 쉬어가게.', '말이 오해를 부르기 쉬운 날이야. 한 번 더 생각하고 보내게.', '지갑과 몸을 아끼는 날일세. 일찍 들어가 푹 자는 게 이득이네.',
+      '일이 생각대로 안 풀려도 자네 탓이 아닐세. 오늘은 흐름이 그런 날이야.', '감정이 앞서기 쉬운 날이구먼. 화가 나면 열까지 세고 말하게.', '무리하면 탈 나는 날일세. 할 일을 반으로 줄여도 괜찮네.',
+      '새 약속이나 큰 결제는 미루는 게 좋은 날이야. 오늘은 지키는 날일세.', '사람이 많은 곳보다 조용한 곳이 편한 날이구먼. 혼자만의 시간을 챙기게.', '물건을 잃어버리기 쉬운 날일세. 나가기 전에 지갑과 열쇠를 한 번 더 보게.',
+      '뜻밖의 일로 계획이 바뀔 수 있는 날이야. 여유 시간을 조금 남겨두게.', '피곤이 쌓여 있는 날일세. 따뜻한 물 한 잔이 오늘의 처방이네.', '오늘 막힌 일은 내일 쉽게 풀리네. 붙잡고 있지 말고 내려놓게.']
+  };
+  const TODAY_PART = {
+    연애: ['마음 표현이 잘 통하네', '서두르지 말고 대화를 늘리게', '오늘은 듣는 쪽이 이기네'],
+    돈: ['작은 수입이 들어올 기운', '쓸 돈과 모을 돈을 나눠두게', '충동 결제를 조심하게'],
+    일: ['실력이 눈에 띄는 날', '준비를 한 번 더 확인하게', '부딪히지 말고 기록을 남기게'],
+    건강: ['몸이 가벼운 날', '물 많이 마시고 스트레칭', '피로가 쌓였으니 일찍 자게']
+  };
+  function hashStr(t) { let h = 2166136261; for (const ch of String(t)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  function todayLuck(r, date) {
+    date = date || new Date();
+    const d = dayPillarOf(date), sEl = STEM_EL[d.s], bEl = BRANCH_EL[d.b];
+    let sc = 0;
+    if (r.yong.includes(sEl)) sc += 1; if (r.yong.includes(bEl)) sc += 1;
+    if (r.gi.includes(sEl)) sc -= 1; if (r.gi.includes(bEl)) sc -= 1;
+    if (BRANCH_HAP[r.dayBranch] === d.b) sc += 1;
+    if ((r.dayBranch + 6) % 12 === d.b) sc -= 1;
+    const key = `${r.dayStem}-${r.dayBranch}-${r.input.y}${r.input.m}${r.input.d}-${date.getFullYear()}${date.getMonth()}${date.getDate()}`;
+    const h = hashStr(key);
+    const score = Math.max(42, Math.min(98, 70 + sc * 8 + (h % 11) - 5));
+    const v = score >= 78 ? 'g' : score >= 60 ? 'm' : 'b';
+    const parts = Object.keys(TODAY_PART).map((k, i) => {
+      const p = Math.max(1, Math.min(5, Math.round(score / 20) + (((h >>> (i * 3)) % 3) - 1)));
+      return { k, star: p, text: TODAY_PART[k][p >= 4 ? 0 : p === 3 ? 1 : 2] };
+    });
+    const tg = tenGod(r.dayStem, d.s);
+    return {
+      score, v, line: TODAY_LINES[v][(h >>> 4) % TODAY_LINES[v].length], parts, tg,
+      gz: `${STEMS_KO[d.s]}${BRANCHES_KO[d.b]}(${STEMS[d.s]}${BRANCHES[d.b]})`,
+      color: ['초록', '빨강', '노랑', '흰색', '남색'][r.core], num: [[3, 8], [2, 7], [5, 10], [4, 9], [1, 6]][r.core][h % 2],
+      dir: ['동쪽', '남쪽', '집 근처', '서쪽', '북쪽'][r.core]
+    };
+  }
+
+  /* ---------- 재미로 뽑는 번호 (1~45 중 6개) · 당첨과는 상관없음 ---------- */
+  function luckyNumbers(r, date, round) {
+    date = date || new Date();
+    let x = hashStr(`${r.input.y}${r.input.m}${r.input.d}-${r.dayStem}${r.dayBranch}-${date.toDateString()}-${round || 0}`) || 1;
+    const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+    // 용신 오행 끝자리(하도 수: 목 3·8, 화 2·7, 토 5·0, 금 4·9, 수 1·6)를 조금 더 자주 고름
+    const ends = [[3, 8], [2, 7], [5, 0], [4, 9], [1, 6]][r.core];
+    const pool = []; for (let n = 1; n <= 45; n++) { pool.push(n); if (ends.includes(n % 10)) pool.push(n); }
+    const pick = new Set(); while (pick.size < 6) pick.add(pool[Math.floor(rnd() * pool.length)]);
+    return [...pick].sort((a, b) => a - b);
+  }
+
   global.Saju = {
-    compute, typeOf, manual, headline, topics, premiumReport: typeof premiumReport === 'function' ? premiumReport : null, premiumReportParts, reportLength, luckGuide, compat, couple, reunion, summaryOf, askAnswer, relGroup, REL_GROUPS, STEM_EL,
+    compute, typeOf, manual, headline, topics, premiumReport: typeof premiumReport === 'function' ? premiumReport : null, premiumReportParts, reportLength, luckGuide, compat, couple, reunion, summaryOf, askAnswer, todayLuck, luckyNumbers, relGroup, REL_GROUPS, STEM_EL,
     STEMS, STEMS_KO, BRANCHES, BRANCHES_KO, EL, EL_HANJA, EL_NAME, EL_KEY, TG_DESC, PILLAR_DESC, EL_DESC, ANIMALS
   };
 })(typeof window !== 'undefined' ? window : globalThis);
