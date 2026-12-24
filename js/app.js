@@ -21,6 +21,7 @@
     cost: { report: 1, couple: 1, reunion: 1 }, // 메뉴마다 1닢
     items: { report: '내 사주 전체 풀이', couple: '커플 궁합', reunion: '재회운' },
     coinDays: 365, // 산 엽전 유효기간 (1년)
+    lotto: false, // 행운 번호 뽑기 — 카카오페이 심사 동안 숨김 (서버 모드는 Vercel SHOW_LOTTO=1 이면 보임)
     biz: {
       company: '쏘내추럴', ceo: '허소연', regNo: '467-76-00421', mailOrder: '제 2023-광주동구-0271호',
       address: '전남광주특별시 동구 경양로 234 (그랜드센트럴)', email: 'sajuhanjan.help@gmail.com', phone: '', since: '2027년 1월 1일'
@@ -144,7 +145,7 @@
     const s = store.get();
     if (kind === 'main') {
       top.className = 'top';
-      top.innerHTML = `${logo()}<div class="pill"><a href="#/coin" style="display:flex;gap:6px;align-items:center;text-decoration:none" aria-label="내 ${CONFIG.coin}">${IC.coin.replace('<svg', '<svg width="24" height="24"')}<span class="coin">${s.coins}${CONFIG.unit}</span></a><button id="menuBtn" aria-label="메뉴">${IC.menu}</button></div>`;
+      top.innerHTML = `${logo()}<div class="hpill"><a href="#/coin" style="display:flex;gap:5px;align-items:center;text-decoration:none" aria-label="내 ${CONFIG.coin} ${s.coins}${CONFIG.unit}">${IC.coin.replace('<svg', '<svg width="22" height="22"')}<span class="coin">${s.coins}</span></a><button id="menuBtn" aria-label="메뉴">${IC.menu}</button></div>`;
       $('#menuBtn').onclick = openMenu;
     } else {
       top.className = 'top center';
@@ -161,7 +162,7 @@
     modal(`
       <h3>메뉴</h3>
       <div style="margin:14px 0">${s.user ? `<div class="item" style="cursor:default"><div class="ic">🙂</div><div class="t"><b>${esc(s.user.nick)}님</b><small>카카오 연결됨 · ☁️ 자동 저장 중</small></div><button class="btn ghost small" style="width:auto" id="logout">로그아웃</button></div>` : `<button class="kakao" id="kakaoLogin">💬 카카오로 시작하기</button>`}</div>
-      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '관계 지도'], ['#/couple', '💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합'], ['#/login', '💛', '카카오 로그인'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/today', '☀️', '오늘의 운세'], ['#/lotto', '🎱', '행운 번호 뽑기'], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} · 구매 내역`], ['#/contact', '✉️', '문의하기'], ...(SRV && SRV.me && SRV.me.admin ? [['#/admin', '🛠️', '관리자']] : []), ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
+      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '관계 지도'], ['#/couple', '💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합'], ['#/login', '💛', '카카오 로그인'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/today', '☀️', '오늘의 운세'], ...(CONFIG.lotto ? [['#/lotto', '🎱', '행운 번호 뽑기']] : []), ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} · 구매 내역`], ['#/contact', '✉️', '문의하기'], ...(SRV && SRV.me && SRV.me.admin ? [['#/admin', '🛠️', '관리자']] : []), ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
         .map(([h, e, t]) => `<a class="item" href="${h}" style="text-decoration:none"><div class="ic">${e}</div><div class="t"><b>${t}</b></div>${IC.chev}</a>`).join('')}
     `, m => {
       $$('a', m).forEach(a => a.addEventListener('click', closeModal));
@@ -273,7 +274,7 @@
         <span class="tag">매일 무료</span>
         <div class="mascot" style="top:40px">${mascot('smile', 'fan')}</div>
         <div class="txt"><h2 style="margin-top:12px">오늘의 운세</h2>${t ? `<p class="today-mini"><b>${t.score}</b>점 <span>${esc(first.name)} · ${new Date().getMonth() + 1}월 ${new Date().getDate()}일</span></p><p class="sub" style="font-size:16px;margin:0">${esc(t.line.split('. ')[0])}.</p>` : `<p class="sub" style="font-size:17px;margin:0">오늘 일진으로 보는 하루 흐름,<br>자정마다 바뀌네</p>`}</div>
-        <div class="grid2" style="margin-top:18px"><a class="btn" href="#/today" style="text-align:center;text-decoration:none">☀️ 오늘 운세 보기</a><a class="btn dark" href="#/lotto" style="text-align:center;text-decoration:none">🎱 행운 번호</a></div>
+        ${CONFIG.lotto ? `<div class="grid2" style="margin-top:18px"><a class="btn" href="#/today" style="text-align:center;text-decoration:none">☀️ 오늘 운세 보기</a><a class="btn dark" href="#/lotto" style="text-align:center;text-decoration:none">🎱 행운 번호</a></div>` : `<a class="btn" href="#/today" style="display:block;text-align:center;text-decoration:none;margin-top:18px">☀️ 오늘 운세 보기</a>`}
       </section>`; })()}
 
       <section class="card hero-card">
@@ -305,14 +306,15 @@
         <div class="txt"><h2 style="margin-top:12px">관계 지도</h2><p class="sub" style="font-size:17px;margin:0">내 사람들을 사주로 자리 매겨<br>그려보는 무료 관계 지도</p></div>
         <a class="btn dark" href="#/rank" style="text-align:center;text-decoration:none;margin-top:20px">${s.room ? '내 지도 보러 가기' : '지도 그리기'}</a>
       </section>
-    </div>${footer()}`;
+    </div>${footer(true)}`;
   }
 
-  function footer() {
+  function footer(fold) {
     const b = CONFIG.biz;
+    const info = `상호 ${b.company} · 대표자 ${b.ceo} · 사업자등록번호 ${b.regNo}<br>통신판매업신고 ${b.mailOrder}<br>주소 ${b.address}<br>전화 ${b.phone || '(등록 예정)'} · 이메일 ${b.email}`;
     return `<footer class="foot">
       <div class="links"><a href="#/terms">이용약관</a><a href="#/privacy"><b>개인정보처리방침</b></a><a href="#/refund">환불 정책</a><a href="#/contact">문의하기</a></div>
-      <p class="biz">상호 ${b.company} · 대표자 ${b.ceo} · 사업자등록번호 ${b.regNo}<br>통신판매업신고 ${b.mailOrder}<br>주소 ${b.address}<br>전화 ${b.phone || '(등록 예정)'} · 이메일 ${b.email}</p>
+      ${fold ? `<details class="biz"><summary>사업자 정보 · ${b.company}</summary><p>${info}</p></details>` : `<p class="biz">${info}</p>`}
       <p class="minor">만 19세 미만은 법정대리인(부모님 등)의 동의를 받은 뒤 결제해주게. 동의 없이 한 결제는 취소할 수 있네.</p>
       <p style="margin-top:10px">사주 풀이는 전통 명리학 기반의 참고·오락 콘텐츠로, 결과를 보장하지 않네.<br>© ${new Date().getFullYear()} ${CONFIG.brand}</p>
     </footer>`;
@@ -1084,7 +1086,7 @@
       <div class="today-lucky"><div><small>행운 색</small><b>${t.color}</b></div><div><small>행운 숫자</small><b>${t.num}</b></div><div><small>좋은 방향</small><b>${t.dir}</b></div></div>
       <p class="muted" style="font-size:12.5px;margin-top:12px">오늘의 운세는 매일 자정에 바뀌네. 재미로 보고, 중요한 결정은 자네가 직접 하게.</p>
       <button class="btn kshare" id="kshare" style="margin-top:12px">💬 카카오톡으로 오늘 운세 보내기</button>${giftOpen() && !(SRV && SRV.me && SRV.me.gift.shared) ? `<p class="muted center" style="font-size:12.5px;margin:6px 0 0">🎁 1월 한정 · 가입 후 처음 공유하면 1${CONFIG.unit}을 넣어주지</p>` : ''}
-      <div class="grid2" style="margin-top:12px"><a class="btn dark" href="#/lotto" style="text-align:center;text-decoration:none">🎱 행운 번호 뽑기</a><a class="btn ghost" href="#/result/${p.id}" style="text-align:center;text-decoration:none">내 사주 자세히</a></div>`;
+      ${CONFIG.lotto ? `<div class="grid2" style="margin-top:12px"><a class="btn dark" href="#/lotto" style="text-align:center;text-decoration:none">🎱 행운 번호 뽑기</a><a class="btn ghost" href="#/result/${p.id}" style="text-align:center;text-decoration:none">내 사주 자세히</a></div>` : `<a class="btn ghost" href="#/result/${p.id}" style="display:block;text-align:center;text-decoration:none;margin-top:12px">내 사주 자세히</a>`}`;
     }
     view.innerHTML = `<div class="page"><div class="speech-wrap"><p class="speech">오늘 하루는\n어떨지 봐주지</p></div><div class="mascot-wrap">${mascot('smile', 'fan')}</div>${body}</div>${footer()}`;
     const w = $('#who', view); if (w) w.onchange = () => { localStorage.setItem('todayWho', w.value); pageToday(); };
@@ -1188,7 +1190,7 @@
     const gift = giftOpen() && !(SRV.me && SRV.me.gift.shared);
     const yrs = Math.round(CONFIG.coinDays / 365);
     const paid = [['🔮', CONFIG.items.report, '12장 · 약 2만 자로 자세히 풀어주지 (신년운세 포함)', '#/saju'], ['💑', CONFIG.items.couple, '연인이든 썸이든 두 사람 사주를 나란히', '#/couple'], ...(CONFIG.reunion ? [['💞', CONFIG.items.reunion, '다시 이어질 흐름을 점수로 · 위로 편지', '#/couple']] : [])];
-    const free = [['☀️', '오늘의 운세', '오늘 일진으로 보는 하루 흐름 · 매일 바뀌네', '#/today'], ['🎱', '행운 번호 뽑기', '재미로 뽑는 번호 6개 · 하루 5줄', '#/lotto'], ['⭐', '관계 지도', '내 사람들을 사주로 자리 매겨 보는 지도', '#/rank'], ['🐯', `${CONFIG.mascot}에게 물어보기`, '궁금한 거 하나, 하루 1번', '#/ask'], ['📊', '궁합 점수 · 사주표', '점수와 차트는 누구나 무료', '#/saju']];
+    const free = [['☀️', '오늘의 운세', '오늘 일진으로 보는 하루 흐름 · 매일 바뀌네', '#/today'], ...(CONFIG.lotto ? [['🎱', '행운 번호 뽑기', '재미로 뽑는 번호 6개 · 하루 5줄', '#/lotto']] : []), ['⭐', '관계 지도', '내 사람들을 사주로 자리 매겨 보는 지도', '#/rank'], ['🐯', `${CONFIG.mascot}에게 물어보기`, '궁금한 거 하나, 하루 1번', '#/ask'], ['📊', '궁합 점수 · 사주표', '점수와 차트는 누구나 무료', '#/saju']];
     view.innerHTML = `<div class="page">
       <div class="bigcoin-wrap"><img class="bigcoin" src="assets/coin/coin.webp" alt="${CONFIG.coin}"></div>
       <h1 class="big-title">${CONFIG.mascot}에게 ${CONFIG.coin} 주기</h1>
@@ -1468,7 +1470,7 @@
       case 'share': return pageShare(arg);
       case 'ask': return pageAsk();
       case 'today': return pageToday();
-      case 'lotto': return pageLotto();
+      case 'lotto': if (!CONFIG.lotto) { location.hash = '#/today'; return; } return pageLotto();
       case 'box': return pageBox();
       case 'coin': case 'orders': return pageCoin();
       case 'contact': return pageContact();
@@ -1483,7 +1485,7 @@
       const r = await fetch('/api/config', { credentials: 'same-origin' });
       const cfg = r.ok && (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
       if (cfg && cfg.server) { SRV = { cfg, me: null }; if (cfg.kakaoJsKey) CONFIG.kakao.jsKey = cfg.kakaoJsKey; if (cfg.email) CONFIG.biz.email = cfg.email;
-        if (cfg.packs) CONFIG.packs = cfg.packs; if (cfg.cost) CONFIG.cost = cfg.cost; if (cfg.coinDays) CONFIG.coinDays = cfg.coinDays; if (cfg.phone) CONFIG.biz.phone = cfg.phone; await srvRefresh(); }
+        CONFIG.lotto = !!cfg.lotto; if (cfg.packs) CONFIG.packs = cfg.packs; if (cfg.cost) CONFIG.cost = cfg.cost; if (cfg.coinDays) CONFIG.coinDays = cfg.coinDays; if (cfg.phone) CONFIG.biz.phone = cfg.phone; await srvRefresh(); }
     } catch (e) { /* 서버 없음 → 데모 모드 */ }
     route();
   })();

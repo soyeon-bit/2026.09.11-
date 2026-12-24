@@ -510,3 +510,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .today-mini{margin:4px 0 2px;font-size:15px;color:var(--ink-2)}
 .today-mini b{font-size:40px;color:var(--accent);line-height:1}
 .today-mini span{font-size:13px;color:var(--ink-3);margin-left:4px}
+.hpill{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line-strong);border-radius:999px;padding:6px 12px 6px 10px;background:#fff;white-space:nowrap}
+.hpill .coin{font-size:17px;font-weight:700;color:var(--ink);min-width:10px}
+.hpill button{background:none;border:0;padding:2px;display:flex}
+.foot details.biz{margin-top:2px}
