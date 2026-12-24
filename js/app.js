@@ -24,7 +24,7 @@
     lotto: false, // 행운 번호 뽑기 — 카카오페이 심사 동안 숨김 (서버 모드는 Vercel SHOW_LOTTO=1 이면 보임)
     biz: {
       company: '쏘내추럴', ceo: '허소연', regNo: '467-76-00421', mailOrder: '제 2023-광주동구-0271호',
-      address: '전남광주특별시 동구 경양로 234 (그랜드센트럴)', email: 'sajuhanjan.help@gmail.com', phone: '', since: '2027년 1월 1일'
+      address: '전남광주특별시 동구 경양로 234 (그랜드센트럴)', email: 'sajuhanjan.help@gmail.com', phone: '010-3277-6959', since: '2027년 1월 1일'
     }
   };
 

@@ -9,6 +9,6 @@ module.exports = (req, res) => json(res, 200, {
   mock: MOCK,
   gift: { until: '2027-01-31', open: now() <= GIFT.until, signup: GIFT.signup, share: GIFT.share },
   email: process.env.CONTACT_EMAIL || 'sajuhanjan.help@gmail.com',
-  phone: process.env.BIZ_PHONE || '',
+  phone: process.env.BIZ_PHONE || '010-3277-6959',
   lotto: process.env.SHOW_LOTTO === '1' // 행운 번호 뽑기 (카카오페이 심사 끝나면 1)
 });
