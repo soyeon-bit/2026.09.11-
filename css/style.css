@@ -521,3 +521,4 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* 엽전 화면 위쪽 큰 엽전을 줄여서 구매 카드가 첫 화면에 보이게 */
 .bigcoin{width:96px}
 .bigcoin-wrap::before{width:150px;height:150px}
+.pack .ct .ctl{font-size:.6em}

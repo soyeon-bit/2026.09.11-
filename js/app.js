@@ -1202,9 +1202,9 @@
       ${packList().length === 1 ? (p => `<div class="pack solo"><img class="cimg" src="assets/coin/c1.webp" alt=""><div class="solo-t"><div class="ct">${CONFIG.coin} 1${U}</div><div class="per">풀이 하나를 여는 데 1${U}</div></div><div class="solo-r"><div class="pr">${won(p.price)}</div><button class="btn small" data-i="0">구매하기</button></div></div><p class="muted center" style="font-size:12.5px;margin:8px 0 0">필요한 만큼 여러 번 살 수 있네 · 산 ${CONFIG.coin}은 ${Math.round(CONFIG.coinDays / 365)}년 동안 쓸 수 있네</p>`)(packList()[0]) : `<div class="grid2">${packList().map((p, i) => {
         const per = Math.round(p.price / p.n / 10) * 10, dc = Math.round((1 - p.price / (base * p.n)) * 100);
         return `<div class="pack ${p.pop ? 'pop' : ''}">${p.pop ? '<span class="tag badge hand" style="font-size:16px">인기</span>' : ''}
-          <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct">${p.n}${U}</div><div class="pr">${won(p.price)}</div>
+          <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct"><span class="ctl">${CONFIG.coin}</span> ${p.n}개</div><div class="pr">${won(p.price)}</div>
           <div class="dc">${dc > 0 ? dc + '% 할인' : ''}</div><div class="per">${U}당 ${won(per)}</div>
-          <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">${p.n}${U} 구매하기</button></div>`;
+          <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">구매하기</button></div>`;
       }).join('')}</div>`}
       <h3 class="section-title" style="font-size:26px">${CONFIG.coin}으로 풀어볼 수 있는 메뉴</h3>
       ${paid.map(([e, t, d, h]) => `<a class="item menu-item" href="${h}" style="text-decoration:none"><span class="mt">${CONFIG.cost.report}${U}</span><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></a>`).join('')}
@@ -1228,7 +1228,7 @@
   /* 엽전 묶음 결제 (카카오페이 단건결제: 준비 → 결제 화면 → 승인) */
   function checkout(pack) {
     if (SRV && !SRV.me) return needLogin(`${CONFIG.coin}을 사려면 카카오로 로그인해주게.`);
-    modal(`<h3>${pack.n === 1 ? `${CONFIG.coin} 1${CONFIG.unit}` : `${pack.name} · ${pack.n}${CONFIG.unit}`}</h3>
+    modal(`<h3>${pack.name} · ${CONFIG.coin} ${pack.n}개</h3>
       <p class="row between" style="margin:6px 0"><span class="sub">결제 금액</span><b style="font-size:24px">${won(pack.price)}</b></p>
       <div class="agree">
         <label><input type="checkbox" id="all"> 전체 동의</label>
@@ -1247,7 +1247,7 @@
       $('#no', m).onclick = closeModal;
       pay.onclick = async () => {
         pay.disabled = true; pay.textContent = '카카오페이로 가는 중…';
-        if (!SRV) { store.set(s => { s.coins += pack.n; s.orders.unshift({ kind: 'pay', name: pack.n === 1 ? `${CONFIG.coin} 1${CONFIG.unit}` : `${CONFIG.coin} ${pack.n}${CONFIG.unit} (${pack.name})`, n: pack.n, price: pack.price, date: new Date().toLocaleDateString('ko-KR') }); }); closeModal(); route(); payFx(pack.n); return; }
+        if (!SRV) { store.set(s => { s.coins += pack.n; s.orders.unshift({ kind: 'pay', name: `${CONFIG.coin} ${pack.n}개 (${pack.name})`, n: pack.n, price: pack.price, date: new Date().toLocaleDateString('ko-KR') }); }); closeModal(); route(); payFx(pack.n); return; }
         const o = await api('pay/order', { n: pack.n, back: '#/coin' });
         if (!o.ok) { pay.disabled = false; pay.textContent = `카카오페이로 ${won(pack.price)} 결제`; if (o.error === 'login') { closeModal(); needLogin('다시 로그인해주게.'); } else toast(o.message || '결제를 시작하지 못했네'); return; }
         location.href = isMobile() ? o.mobile : o.pc;

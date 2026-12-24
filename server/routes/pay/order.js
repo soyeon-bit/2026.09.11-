@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   const pack = salePacks().find(p => p.n === Number(b.n)); if (!pack) return json(res, 400, { error: 'pack' });
   const back = /^#\/[\w\/.-]{0,80}$/.test(String(b.back || '')) ? b.back : '#/coin';
   const orderId = 'sh' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex');
-  const base = origin(req), q = 'orderId=' + orderId, name = pack.n === 1 ? '엽전 1닢' : `엽전 ${pack.n}닢 (${pack.name})`;
+  const base = origin(req), q = 'orderId=' + orderId, name = `엽전 ${pack.n}개 (${pack.name})`;
   let tid, pc, mobile;
   if (MOCK) { tid = 'T' + orderId; pc = mobile = `${base}/api/pay/approve?${q}&pg_token=mock`; }
   else {
