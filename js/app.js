@@ -7,7 +7,10 @@
     mascot: '범선생',
     coin: '엽전',
     unit: '닢',
+    reunion: true, // 재회운 메뉴 켜기/끄기 (false면 커플 궁합만)
     welcomeCoins: 1, // 첫 방문 선물(데모)
+    kakao: { jsKey: '', redirectUri: '' }, // 카카오 로그인·공유: JS 키를 넣으면 켜지네
+    sync: { endpoint: '' }, // 로그인 후 서버 자동 저장 주소 (예: Cloudflare Worker / Supabase 함수)
     packs: [
       // 1닢 4,900원 확정 / 3·5·10닢 가격은 임시값
       { name: '맛보기', n: 1, price: 4900 },
@@ -23,13 +26,28 @@
 
   /* ===================== 저장소 ===================== */
   const KEY = 'sajuhanjan.v1';
+  /* 로그인하면 보관함·엽전·관계 지도·궁합을 서버에 자동 저장 (폰 바꿔도 유지) */
+  let saveT = null;
+  function cloudSave(s) {
+    if (!s.user || !CONFIG.sync.endpoint) return;
+    clearTimeout(saveT);
+    saveT = setTimeout(() => {
+      const body = { saved: s.saved, coins: s.coins, unlocked: s.unlocked, room: s.room, couples: s.couples, orders: s.orders };
+      fetch(CONFIG.sync.endpoint, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (s.user.token || '') }, body: JSON.stringify(body) })
+        .then(r => { if (r.ok) { s.user.syncedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} } }).catch(() => {});
+    }, 1500);
+  }
+  async function cloudLoad(token) {
+    if (!CONFIG.sync.endpoint) return null;
+    try { const r = await fetch(CONFIG.sync.endpoint, { headers: { Authorization: 'Bearer ' + token } }); return r.ok ? r.json() : null; } catch (e) { return null; }
+  }
   const store = (() => {
     let s;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
     if (!s) s = { coins: CONFIG.welcomeCoins, saved: [], temp: {}, unlocked: [], room: null, askDate: null, askLog: [], orders: [], user: null };
     return {
       get: () => s,
-      set(fn) { fn(s); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+      set(fn) { fn(s); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} cloudSave(s); }
     };
   })();
 
@@ -95,26 +113,13 @@
     const s = store.get();
     modal(`
       <h3>메뉴</h3>
-      <div style="margin:14px 0">${s.user ? `<div class="item" style="cursor:default"><div class="ic">🙂</div><div class="t"><b>${esc(s.user.nick)}님</b><small>카카오 로그인(데모)</small></div><button class="btn ghost small" style="width:auto" id="logout">로그아웃</button></div>` : `<button class="kakao" id="kakaoLogin">💬 카카오로 시작하기</button>`}</div>
-      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '관계 지도'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
+      <div style="margin:14px 0">${s.user ? `<div class="item" style="cursor:default"><div class="ic">🙂</div><div class="t"><b>${esc(s.user.nick)}님</b><small>카카오 연결됨 · ☁️ 자동 저장 중</small></div><button class="btn ghost small" style="width:auto" id="logout">로그아웃</button></div>` : `<button class="kakao" id="kakaoLogin">💬 카카오로 시작하기</button>`}</div>
+      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '관계 지도'], ['#/couple', '💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합'], ['#/login', '💛', '카카오 로그인'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
         .map(([h, e, t]) => `<a class="item" href="${h}" style="text-decoration:none"><div class="ic">${e}</div><div class="t"><b>${t}</b></div>${IC.chev}</a>`).join('')}
     `, m => {
       $$('a', m).forEach(a => a.addEventListener('click', closeModal));
       const k = $('#kakaoLogin', m); if (k) k.onclick = () => { closeModal(); kakaoLogin(); };
-      const lo = $('#logout', m); if (lo) lo.onclick = () => { store.set(s => s.user = null); closeModal(); toast('로그아웃했어요'); route(); };
-    });
-  }
-
-  function kakaoLogin() {
-    // 실제 운영 시: Kakao JS SDK(Kakao.Auth.authorize) + 서버에서 토큰 검증으로 교체
-    modal(`<h3>카카오 로그인</h3><p class="sub">지금은 데모 화면이에요. 실제 서비스에서는 카카오 계정으로 로그인한 뒤 사주와 ${CONFIG.coin}이 계정에 저장돼요.</p>
-      <input class="input" id="nick" placeholder="닉네임" maxlength="12" style="margin:10px 0">
-      <button class="kakao" id="go">💬 카카오로 계속하기 (데모)</button>`, m => {
-      $('#go', m).onclick = () => {
-        const nick = $('#nick', m).value.trim() || '손님';
-        store.set(s => s.user = { nick, at: Date.now() });
-        closeModal(); toast(`${nick}님 반가워요!`); route();
-      };
+      const lo = $('#logout', m); if (lo) lo.onclick = () => { store.set(s => s.user = null); closeModal(); toast('로그아웃했네'); route(); };
     });
   }
 
@@ -142,7 +147,7 @@
     return `
       <form class="bf" autocomplete="off">
         <label class="label">${nameLabel}</label>
-        <input class="input" name="name" maxlength="12" placeholder="${nameLabel} (별명도 괜찮아요)" value="${esc(p.name || '')}" required>
+        <input class="input" name="name" maxlength="12" placeholder="${nameLabel} (별명도 괜찮네)" value="${esc(p.name || '')}" required>
         <label class="label">성별</label>
         <div class="seg" data-name="gender"><button type="button" data-v="F" class="${p.gender === 'F' ? 'on' : ''}">여자</button><button type="button" data-v="M" class="${p.gender === 'M' ? 'on' : ''}">남자</button></div>
         <label class="label">생년월일</label>
@@ -158,7 +163,7 @@
           <input class="input" name="minute" inputmode="numeric" maxlength="2" placeholder="분" value="${p.minute ?? ''}">
           <label class="chip" style="justify-content:center;border-radius:18px"><input type="checkbox" name="notime" ${p.hour === null ? 'checked' : ''} style="accent-color:var(--accent)"> 모름</label>
         </div>
-        <p class="muted" style="font-size:13px;margin:8px 4px 0">시간을 모르면 시주 없이 풀어드려요. 정확한 풀이엔 시간이 있으면 좋아요.</p>
+        <p class="muted" style="font-size:13px;margin:8px 4px 0">시간을 모르면 시주 없이 풀어주지. 정확한 풀이엔 시간이 있으면 좋네.</p>
         ${opts.save ? `<label class="check"><input type="checkbox" name="save" ${opts.saveDefault ? 'checked' : ''}> 이 사주 저장하기</label>` : '<div style="height:20px"></div>'}
         <button class="btn" type="submit">${opts.submit || '사주 보러 가기'}</button>
       </form>`;
@@ -181,16 +186,16 @@
         hour: nt.checked || f.hour.value === '' ? null : +f.hour.value,
         minute: nt.checked || f.minute.value === '' ? 0 : +f.minute.value
       };
-      if (!data.name) return toast('이름을 적어주세요');
-      if (!data.gender) return toast('성별을 골라주세요');
-      if (!(data.y >= 1900 && data.y <= 2100) || !(data.m >= 1 && data.m <= 12) || !(data.d >= 1 && data.d <= 31)) return toast('생년월일을 다시 확인해주세요');
-      if (data.hour !== null && !(data.hour >= 0 && data.hour <= 23)) return toast('시간은 0~23 사이로 적어주세요');
+      if (!data.name) return toast('이름을 적어주게');
+      if (!data.gender) return toast('성별을 골라주게');
+      if (!(data.y >= 1900 && data.y <= 2100) || !(data.m >= 1 && data.m <= 12) || !(data.d >= 1 && data.d <= 31)) return toast('생년월일을 다시 확인해주게');
+      if (data.hour !== null && !(data.hour >= 0 && data.hour <= 23)) return toast('시간은 0~23 사이로 적어주게');
       if (data.calendar === 'solar') {
         const dt = new Date(data.y, data.m - 1, data.d);
-        if (dt.getMonth() !== data.m - 1) return toast('없는 날짜예요');
+        if (dt.getMonth() !== data.m - 1) return toast('없는 날짜일세');
       }
       let result;
-      try { result = Saju.compute(data); } catch (err) { return toast(data.calendar === 'leap' ? '그 해에는 해당 윤달이 없어요' : '날짜를 계산할 수 없어요'); }
+      try { result = Saju.compute(data); } catch (err) { return toast(data.calendar === 'leap' ? '그 해에는 해당 윤달이 없네' : '날짜를 계산할 수 없네'); }
       onSubmit(data, result, f.save ? f.save.checked : false);
     });
   }
@@ -214,12 +219,12 @@
     const todayDone = s.askDate === new Date().toDateString();
     view.innerHTML = `<div class="page">
       <button class="saved-banner" onclick="location.hash='${first ? '#/result/' + first.id : '#/saju'}'">
-        <span>${first ? `<b>${profileLabel(first)}</b><span class="muted">저장된 사주 바로 꺼내보기</span>` : `<b>저장된 사주가 없어요</b><span class="muted">하나 넣어두면 여기서 바로 꺼내 볼 수 있어요</span>`}</span>${IC.chev}
+        <span>${first ? `<b>${profileLabel(first)}</b><span class="muted">저장된 사주 바로 꺼내보기</span>` : `<b>저장된 사주가 없네</b><span class="muted">하나 넣어두면 여기서 바로 꺼내 볼 수 있네</span>`}</span>${IC.chev}
       </button>
 
       <section class="card hero-card">
         <div class="mascot">${mascot('smile', 'brush')}</div>
-        <div class="txt"><h2>내 사주 보기</h2><p class="sub" style="font-size:18px;margin:0">성향, 연애, 일과 돈, 건강까지<br>8가지 주제로 풀어드려요</p></div>
+        <div class="txt"><h2>내 사주 보기</h2><p class="sub" style="font-size:18px;margin:0">성향, 연애, 궁합, 재물, 대운까지<br>약 2만 자로 풀어주지</p></div>
         <div class="price-row"><span class="sub">전체 풀이 1${CONFIG.unit}</span><b>${won(CONFIG.packs[0].price)}</b></div>
         <a class="btn" href="#/saju" style="text-align:center;text-decoration:none">내 사주 보기</a>
       </section>
@@ -227,8 +232,17 @@
       <section class="card hero-card">
         <span class="tag">매일 무료</span>
         <div class="mascot" style="top:40px">${mascot('wink', 'fan')}</div>
-        <div class="txt"><h2 style="margin-top:12px">${CONFIG.mascot}에게<br>무엇이든 물어보게</h2><p class="sub" style="font-size:17px;margin:0">궁금한 거 하나 적으면<br>사주로 결론부터 답해드려요</p></div>
+        <div class="txt"><h2 style="margin-top:12px">${CONFIG.mascot}에게<br>무엇이든 물어보게</h2><p class="sub" style="font-size:17px;margin:0">궁금한 거 하나 적으면<br>사주로 결론부터 답해주지</p></div>
         <a class="btn ${todayDone ? 'ghost' : ''}" href="#/ask" style="text-align:center;text-decoration:none;margin-top:20px">${todayDone ? '오늘 질문 다시 보기' : '무료 질문 1회'}</a>
+      </section>
+
+      <section class="card hero-card couple-card">
+        <span class="tag pink">NEW</span>
+        <div class="mascot" style="top:40px">${mascot('wink', 'heart')}</div>
+        <div class="txt">${CONFIG.reunion ? `<h2 style="margin-top:12px">커플 궁합<br>재회운</h2><p class="sub" style="font-size:17px;margin:0">썸 · 연애 · 결혼 준비 · 부부,<br>헤어진 사이까지</p></div>
+        <div class="grid2" style="margin-top:20px"><a class="btn" href="#/couple" onclick="localStorage.setItem('cm','dating')" style="text-align:center;text-decoration:none">💑 궁합 보기</a><a class="btn dark" href="#/couple" onclick="localStorage.setItem('cm','broke')" style="text-align:center;text-decoration:none">💞 재회운</a></div>`
+        : `<h2 style="margin-top:12px">커플 궁합</h2><p class="sub" style="font-size:17px;margin:0">썸 · 연애 · 결혼 준비 · 부부,<br>둘이 잘 맞는지 봐주지</p></div>
+        <a class="btn" href="#/couple" onclick="localStorage.setItem('cm','dating')" style="text-align:center;text-decoration:none;margin-top:20px">💑 궁합 보기</a>`}
       </section>
 
       <section class="card hero-card">
@@ -247,7 +261,7 @@
       <details><summary>사업자 정보</summary>
         <p>상호 ${b.company} · 대표 ${b.ceo}<br>사업자등록번호 ${b.regNo}<br>통신판매업 ${b.mailOrder}<br>${b.address}<br>${b.email}</p>
       </details>
-      <p style="margin-top:10px">사주 풀이는 전통 명리학 기반의 참고·오락 콘텐츠예요.<br>© ${new Date().getFullYear()} ${CONFIG.brand}</p>
+      <p style="margin-top:10px">사주 풀이는 전통 명리학 기반의 참고·오락 콘텐츠일세.<br>© ${new Date().getFullYear()} ${CONFIG.brand}</p>
     </footer>`;
   }
 
@@ -276,7 +290,7 @@
   function pageResult(id) {
     header('sub'); tabbar('saju');
     const p = findProfile(id);
-    if (!p) { view.innerHTML = `<div class="page empty">사주를 찾을 수 없어요.<br><br><a class="btn" href="#/saju">새로 입력하기</a></div>`; return; }
+    if (!p) { view.innerHTML = `<div class="page empty">사주를 찾을 수 없네.<br><br><a class="btn" href="#/saju">새로 입력하기</a></div>`; return; }
     const r = Saju.compute(p);
     const s = store.get();
     const unlocked = s.unlocked.includes(id);
@@ -285,19 +299,23 @@
     const colors = ['var(--wood)', 'var(--fire)', 'var(--earth)', 'var(--metal)', 'var(--water)'];
     const maxC = Math.max(4, ...r.counts);
     const nowDy = r.daYun.find(d => r.age >= d.start && r.age <= d.end);
-    const topics = Saju.topics(r);
+    const report = Saju.premiumReport(r, p.name);
+    const repLen = Saju.reportLength(report);
 
+    const shared = id.startsWith('share-');
     view.innerHTML = `<div class="page">
+      ${shared ? `<div class="login-card on" style="margin-bottom:14px"><div><b>💌 ${esc(p.name)}님이 보낸 사주일세</b><span>자네 사주도 궁금하지 않은가? 생일만 넣으면 무료로 봐주지</span></div><a class="btn kakao-login" href="#/saju" style="text-decoration:none;width:auto">🐯 나도 보기</a></div>` : ''}
       <h1 class="big-title voice">${esc(p.name)} 님 사주일세</h1>
-      <p class="big-sub">${CONFIG.mascot}이 풀어드려요 · 양력 ${r.solarStr} · 음력 ${r.lunarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ''}</p>
+      <p class="big-sub">${CONFIG.mascot}이 풀어주지 · 양력 ${r.solarStr} · 음력 ${r.lunarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ''}</p>
 
-      <div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${lines(hl.main)}</div>
+      <div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${lines(bum(hl.main))}</div>
       <p class="center" style="margin:14px 0 0;font-size:20px">${type.em} <b class="hand" style="font-size:28px">${type.name}</b></p>
-      <p class="center hand" style="color:var(--accent);font-size:20px;margin:0">${type.line}</p>
+      <p class="center hand" style="color:var(--accent);font-size:20px;margin:0">${bum(type.line)}</p>
+      <div id="iljuCard"></div>
 
       <h3 class="section-title"><span class="em">🪷</span>사주표</h3>
-      <p class="muted" style="font-size:14px;margin:0 0 4px">💡 점선 친 글자를 누르면 뜻이 나와요.</p>
-      ${r.hasTime ? '' : '<p class="muted" style="font-size:13px;margin:0 0 10px">시간을 모르면 시주는 계산하지 않아요.</p>'}
+      <p class="muted" style="font-size:14px;margin:0 0 4px">💡 점선 친 글자를 누르면 뜻이 나오네.</p>
+      ${r.hasTime ? '' : '<p class="muted" style="font-size:13px;margin:0 0 10px">시간을 모르면 시주는 계산하지 않네.</p>'}
       <div class="pillars">
         ${r.pillars.map(pp => `<div class="ph"><span class="dot" data-tip="${esc(Saju.PILLAR_DESC[pp.label])}">${pp.label}</span></div>`).join('')}
         ${r.pillars.map(pp => pp.unknown ? `<div class="cell unknown"><div class="hz">?</div></div>` : cellHtml(pp.stem)).join('')}
@@ -308,10 +326,10 @@
       ${r.counts.map((c, i) => `<div class="bar"><span class="dot" data-tip="${esc(Saju.EL_DESC[i])}">${Saju.EL[i]}</span><div class="track"><div class="fill" style="width:0;background:${colors[i]}" data-w="${(c / maxC) * 100}"></div></div><span>${c}</span></div>`).join('')}
 
       <h3 class="section-title"><span class="em">⭐</span>용신·기신, 운 좌표</h3>
-      <p class="sub"><b class="hand" style="font-size:20px">${r.strength}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_NAME[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀려요.</p>
+      <p class="sub"><b class="hand" style="font-size:20px">${r.strength}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_NAME[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀리네.</p>
       <div class="yk">
-        <div class="box good"><h4>⊕ 용신 (도움)</h4><div class="v">${r.yong.map(i => `${Saju.EL[i]}(${Saju.EL_NAME[i]})`).join(' / ')}</div><p>이 오행 운이 들어오면 잘 풀리는 시기예요.</p></div>
-        <div class="box bad"><h4>⊖ 기신 (조심)</h4><div class="v">${r.gi.map(i => `${Saju.EL[i]}(${Saju.EL_NAME[i]})`).join(' / ')}</div><p>이 오행 운이 강할 때는 한 발 물러서요.</p></div>
+        <div class="box good"><h4>⊕ 용신 (도움)</h4><div class="v">${r.yong.map(i => `${Saju.EL[i]}(${Saju.EL_NAME[i]})`).join(' / ')}</div><p>이 오행 운이 들어오면 잘 풀리는 시기일세.</p></div>
+        <div class="box bad"><h4>⊖ 기신 (조심)</h4><div class="v">${r.gi.map(i => `${Saju.EL[i]}(${Saju.EL_NAME[i]})`).join(' / ')}</div><p>이 오행 운이 강할 때는 한 발 물러서게.</p></div>
       </div>
 
       <h3 class="section-title"><span class="em">🛤️</span>대운, 10년 단위 흐름</h3>
@@ -319,16 +337,25 @@
       <div class="grid4">${r.daYun.map(d => `<div class="dy ${d === nowDy ? 'now' : ''}"><small>${d === nowDy ? '지금 ' : ''}${d.start}~${d.end}세</small><b>${d.ko}</b></div>`).join('')}</div>
       <p class="muted" style="font-size:13px">${r.forward ? '순행' : '역행'} · 실제 절기 시각 기준 · 나이는 한국식 세는나이</p>
 
-      <h3 class="section-title"><span class="em">📜</span>8가지 주제 풀이</h3>
-      ${unlocked ? '' : `<div class="card line center"><p class="hand" style="font-size:22px;margin:0 0 6px">전체 풀이는 1${CONFIG.unit}이면 열려요</p><p class="muted" style="margin:0 0 14px">지금 ${s.coins}${CONFIG.unit} 있어요 · 한 번 열면 계속 다시 볼 수 있어요</p><button class="btn" id="unlock">${s.coins > 0 ? `1${CONFIG.unit} 내고 전체 풀이 보기` : `${CONFIG.coin} 충전하러 가기`}</button></div>`}
-      ${topics.map((t, i) => `<details class="topic" ${unlocked && i === 0 ? 'open' : ''} ${unlocked ? '' : 'data-lock="1"'}>
-        <summary><span style="font-size:24px">${t.em}</span>${t.title}<span class="chev">${IC.down}</span></summary>
-        <div class="body ${unlocked ? '' : 'locked'}"><div class="hl">${t.hl}</div>${t.ps.map(x => `<p>${x}</p>`).join('')}</div>
-      </details>`).join('')}
-
+      ${unlocked ? `<div class="print-cover"><img src="assets/tigers/cut/t1.webp" alt=""><div class="pc-tag">사주한잔 · 상세 사주 리포트</div><h1>${esc(p.name)}님의 사주 공략집</h1><p class="pc-gz">${r.pillars[1].stem.ko}${r.pillars[1].branch.ko}(${r.pillars[1].stem.hz}${r.pillars[1].branch.hz}) 일주 · ${r.strength}</p><p class="pc-d">양력 ${r.solarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ' · 시간 모름'}</p><p class="pc-by">풀이 ${CONFIG.mascot}</p></div>` : ''}
+      <div class="rep-cover">
+        <div class="rc-tag">PREMIUM REPORT</div>
+        <h3>${esc(p.name)}님 사주 심층 리포트</h3>
+        <p>${report.length}장 · 약 ${Math.round(repLen / 1000).toLocaleString()}천 자 · 상담 리포트 구성</p>
+      </div>
+      <div class="toc">${report.map(c => `<a href="#" data-ch="${c.no}" class="${unlocked || c.no === 1 ? '' : 'lk'}"><span class="no">${c.no}</span>${c.em} ${c.title}${unlocked || c.no === 1 ? '' : ' <i>🔒</i>'}</a>`).join('')}</div>
+      ${unlocked ? '' : `<div class="card line center"><p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 1${CONFIG.unit}이면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `1${CONFIG.unit} 내고 리포트 전체 보기` : `${CONFIG.coin} 충전하러 가기`}</button></div>`}
+      ${report.map(c => { const open = unlocked || c.no === 1; return `<details class="topic chap" id="ch${c.no}" ${c.no === 1 ? 'open' : ''} ${open ? '' : 'data-lock="1"'}>
+        <summary><span class="chno">${c.no}장</span><span style="font-size:22px">${c.em}</span>${c.title}<span class="chev">${IC.down}</span></summary>
+        <div class="body ${open ? '' : 'locked'}"><div class="hl">${c.hl}</div>${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${h}</h4>${ps.map(x => `<p>${esc(bum(x))}</p>`).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>2${CONFIG.unit}</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
+      </details>`; }).join('')}
+      ${unlocked ? bumLetter(r, p, nowDy) : ''}
+      ${unlocked ? `<details class="topic chap"><summary><span class="chno">부록</span><span style="font-size:22px">🍀</span>나만의 개운법<span class="chev">${IC.down}</span></summary><div class="body"><div class="luck">${Saju.luckGuide(r).map(([em, k, v]) => `<div><span>${em} ${k}</span><b>${v}</b></div>`).join('')}</div></div></details>
+      <button class="btn ghost" id="pdfBtn" style="margin-top:12px">📄 리포트 PDF로 저장</button>` : ''}
+      ${unlocked ? sajuSummary(r, p) : ''}
       <div class="grid2" style="margin-top:26px">
-        <button class="btn ghost" id="saveBtn">${s.saved.some(x => x.id === id) ? '보관함에 있어요 ✓' : '보관함에 저장'}</button>
-        <button class="btn ghost" id="shareBtn">링크 복사</button>
+        <button class="btn ghost" id="saveBtn">${s.saved.some(x => x.id === id) ? '보관함에 있네 ✓' : '보관함에 저장'}</button>
+        <button class="btn kakao" id="shareBtn">💬 사주 공유</button>
       </div>
       <a class="btn dark" href="#/" style="text-align:center;text-decoration:none;margin-top:12px">메인으로</a>
     </div>`;
@@ -337,24 +364,142 @@
     bindTips(view);
     $$('details[data-lock]', view).forEach(d => d.addEventListener('toggle', () => { if (d.open) { d.open = false; unlockFlow(id); } }));
     const ub = $('#unlock'); if (ub) ub.onclick = () => unlockFlow(id);
+    iljuCard(r, p, unlocked);
     $('#saveBtn').onclick = () => {
       store.set(s => { if (!s.saved.some(x => x.id === id)) { s.saved.unshift({ ...p }); delete s.temp[id]; } });
-      toast('보관함에 저장했어요'); $('#saveBtn').textContent = '보관함에 있어요 ✓';
+      toast('보관함에 저장했네'); $('#saveBtn').textContent = '보관함에 있네 ✓';
     };
-    $('#shareBtn').onclick = () => copyLink(`${location.origin}${location.pathname}#/share/${encodeProfile(p)}`);
+    $('#shareBtn').onclick = () => sajuShareSheet(p);
+    const sv = $('#sumSave', view); if (sv) sv.onclick = () => saveSummaryImage(r, p);
+    if (unlocked) loadIlju(r, view, p.name);
+    $$('.toc a', view).forEach(a => a.onclick = e => { e.preventDefault(); const d = $('#ch' + a.dataset.ch, view); if (a.classList.contains('lk')) { unlockFlow(id); return; } d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const pb = $('#pdfBtn', view); if (pb) pb.onclick = () => { $$('details.chap', view).forEach(d => d.open = true); setTimeout(() => window.print(), 300); };
+  }
+
+  /* 심화 주제 렌더: 월별 운세 · 대운 · 개운법 */
+  /* 일주별 심층 원고(미리 써둔 글) — 1닢 연 사람만 자기 일주 파일 하나를 받네
+     같은 일주라도 ① 그 사람의 계절·신강신약·지금 대운 문장을 사이사이에 넣고
+     ② 생일로 정해지는 표현 바꾸기를 적용해서, 문단이 사람마다 달라지네 (같은 사람은 항상 같은 결과) */
+  const VARY = [['그래서 ', '그렇다 보니 '], [' 또 ', ' 게다가 '], ['다만 ', '하지만 '], ['특히 ', '무엇보다 '], ['덕분에', '덕택에'], ['반대로 ', '반면 '], ['편이에요', '쪽이에요'], ['쉬워요', '쉬운 편이에요'], ['한마디로 ', '한 줄로 말하면 '], ['정리하면 ', '요약하면 ']];
+  function varyText(t, seed, k) {
+    VARY.forEach(([x, y], i) => { if (((seed >> ((i + k) % 12)) & 1) === 1) t = t.split(x).join(y); });
+    return t;
+  }
+  /* 범선생 말투 — 리포트 문장 끝 ‘~요’를 ‘~네 / ~일세 / ~게’로 바꾸네 (표는 js/bum.js) */
+  function bum(t) {
+    const M = window.BUM_MAP || {};
+    const F = [['이에요', '일세'], ['예요', '일세'], ['해요', '하네'], ['돼요', '되네'], ['있어요', '있네'], ['없어요', '없네'], ['하세요', '하게'], ['세요', '게']];
+    return String(t).replace(/[가-힣]+요(?=[.!?,”"'’\s)]|$)/g, w => { if (M[w]) return M[w]; const f = F.find(([a]) => w.endsWith(a)); return f ? w.slice(0, -f[0].length) + f[1] : w; });
+  }
+  function bumLetter(r, p, nowDy) {
+    const n = esc(p.name), y = Saju.EL_NAME[r.core];
+    return `<div class="bum-letter"><img src="assets/tigers/cut/t1.webp" alt=""><div class="bl-h">${CONFIG.mascot}의 마지막 한마디</div>
+      <p>${n}님, 여기까지 긴 이야기를 읽어주느라 수고 많았네.</p>
+      <p>사주는 정해진 앞날을 맞히는 점괘가 아닐세. 내가 어떤 그릇으로 태어났는지 알고, 그 그릇을 어떻게 쓸지 정하는 공략집이지.</p>
+      <p>${n}님은 「${r.strength}」 사주에, ${y} 기운이 들어올 때 일이 잘 풀리는 사람일세. 막힐 때는 ${y} 기운을 곁에 두게. 사람이든, 색이든, 장소든 말일세.</p>
+      ${nowDy ? `<p>지금 지나는 ${nowDy.ko} 대운(${nowDy.start}~${nowDy.end}세)은 서두를 때가 아니라, 내 방식대로 한 걸음씩 쌓아갈 때일세.</p>` : ''}
+      <p>좋은 운은 기다리는 사람보다 준비한 사람에게 먼저 오는 법이네. 이 리포트를 가끔 꺼내 보면서, 자네만의 길을 천천히 걸어가게.</p>
+      <p class="bl-sign">— 차 한 잔 내려놓으며, ${CONFIG.mascot}</p></div>`;
+  }
+  function personalLines(r, name, seed) {
+    const P = Saju.premiumReportParts(r);
+    const pick = (arr, k) => arr[(seed >> k) % arr.length];
+    const season = pick([
+      `📌 ${name}님은 ${P.season}(${P.monthBranch}월)에 태어났네. ${P.seasonLine}`,
+      `📌 ${P.season}(${P.monthBranch}월)생인 ${name}님에게는 이런 결이 더해지네. ${P.seasonLine}`
+    ], 1);
+    const strength = pick([
+      `📌 ${name}님 사주는 「${r.strength}」이고 ${P.mostName} 기운이 가장 강하네. ${P.strengthLine}`,
+      `📌 「${r.strength}」 사주에 ${P.mostName} 기운이 가장 많은 ${name}님은, ${P.strengthLine}`
+    ], 2);
+    const daeun = pick([
+      `📌 지금 ${name}님은 ${P.dy.ko}대운(${P.dy.start}~${P.dy.end}세), “${P.dy.title}”의 시기일세. ${P.dyLine}`,
+      `📌 ${name}님이 지나고 있는 ${P.dy.ko}대운(${P.dy.start}~${P.dy.end}세)은 “${P.dy.title}”일세. ${P.dyLine}`
+    ], 3);
+    return { season, strength, daeun };
+  }
+  async function loadIlju(r, root, name) {
+    const s = r.pillars[1].stem.idx, b = r.pillars[1].branch.idx;
+    let i = 0; while (i < 60 && !(i % 10 === s && i % 12 === b)) i++;
+    try {
+      const res = await fetch(`data/ilju/${i}.json`); if (!res.ok) return;
+      const d = await res.json(), box = $('#ch3 .body', root); if (!box) return;
+      const inp = r.input, seed = ((+inp.y) * 372 + (+inp.m) * 31 + (+inp.d) + (inp.hour == null || inp.hour === '' ? 0 : +inp.hour) * 7 + (inp.gender === 'M' ? 3 : 0)) & 4095;
+      const L = personalLines(r, name, seed);
+      const me = t => `<p class="me-line"><b>📌 ${esc(name)}님만의 포인트</b><br>${esc(t)}</p>`;
+      // 원고 안에 표시해 둔 자리(slots)에 맞춤 문장을 넣네. 자리 표시가 없으면 기본 위치(d0 · f1 · s)
+      const slots = d.slots || { season: { after: 'd0' }, strength: { after: 'f1' }, daeun: { after: 's' } };
+      const slotAt = pos => Object.keys(slots).filter(k => slots[k].after === pos).map(k => me(bum((slots[k].lead ? slots[k].lead + ' ' : '') + L[k].replace(/^📌 /, '')))).join('');
+      const sec = (h, t, k) => `<h4 class="sech">${esc(h)}</h4><p>${esc(bum(varyText(t, seed, k)))}</p>`;
+      const total = d.description.concat(d.features).reduce((t, x) => t + x.t.length, 0) + d.summary.length;
+      box.innerHTML = `<div class="hl">${esc(d.title)}</div><div class="deep-tag">✍️ ${esc(d.ko)} 일주 심층 원고 · ${name}님 맞춤 문장 3개 포함</div>
+        <h4 class="sech big">Ⅰ. 일주의 기본 의미</h4>${d.description.map((x, k) => sec(x.h, x.t, k) + slotAt('d' + k)).join('')}
+        <h4 class="sech big">Ⅱ. 성격과 특징</h4>${d.features.map((x, k) => sec(x.h, x.t, k + 3) + slotAt('f' + k)).join('')}
+        <h4 class="sech big">Ⅲ. 총 요약과 조언</h4>${slotAt('s')}<p>${esc(bum(varyText(d.summary, seed, 9)))}</p>`;
+    } catch (e) { /* 원고가 없으면 기본 풀이 유지 */ }
+  }
+  /* 무료 영역 일주 카드 — 제목(별명)만 보여주고, 원고 전체는 1닢 */
+  async function iljuCard(r, p, unlocked) {
+    const s = r.pillars[1].stem.idx, b = r.pillars[1].branch.idx;
+    let i = 0; while (i < 60 && !(i % 10 === s && i % 12 === b)) i++;
+    try {
+      const T = await (await fetch('data/ilju/titles.json')).json(); const it = T[i]; if (!it) return;
+      const box = $('#iljuCard', view); if (!box) return;
+      const gz = r.pillars[1].stem.ko + r.pillars[1].branch.ko, hz = r.pillars[1].stem.hz + r.pillars[1].branch.hz;
+      box.innerHTML = `<div class="ilju-card"><div class="ic-tag">${esc(p.name)}님의 일주</div><div class="ic-gz">${gz}<small>(${hz})</small></div><div class="ic-title">“${esc(it.t)}”</div><p class="ic-teaser">${esc(bum(it.s))}</p>
+        ${unlocked ? `<a href="#" class="ic-go">일주 원고 전체 보기 →</a>` : `<p class="ic-lock">🔒 성격·장단점·인간관계·일 스타일까지<br>${gz} 일주 원고 전체는 <b>1${CONFIG.unit}</b>을 내면 볼 수 있네</p>`}</div>`;
+      const go = $('.ic-go', box); if (go) go.onclick = e => { e.preventDefault(); const d = $('#ch3', view); d.open = true; d.scrollIntoView({ behavior: 'smooth' }); };
+    } catch (e) { }
+  }
+  function chapterExtra(c) {
+    if (c.kind === 'grid') return `<table class="mtab"><tr><th></th>${c.data.map(x => `<th>${x.k}</th>`).join('')}</tr><tr><td>간지</td>${c.data.map(x => `<td><b>${x.gz}</b></td>`).join('')}</tr><tr><td>천간</td>${c.data.map(x => `<td>${x.stem}</td>`).join('')}</tr><tr><td>지지</td>${c.data.map(x => `<td>${x.branch}</td>`).join('')}</tr></table>`;
+    if (c.kind === 'unseong') return `<div class="unbars">${c.data.map(x => `<div><i style="height:${x.lv * 18}px"></i><b>${x.u}</b><small>${x.k}</small></div>`).join('')}</div>`;
+    if (c.kind === 'years') return `<div class="yrline">${c.data.map(x => `<div class="s${x.stars}"><i style="height:${x.stars * 14}px"></i><small>${String(x.y).slice(2)}</small></div>`).join('')}</div>`;
+    if (c.kind === 'months') return `<div class="yrline">${c.data.map(x => `<div class="s${x.stars}"><i style="height:${x.stars * 14}px"></i><small>${x.m}월</small></div>`).join('')}</div>`;
+    return '';
+  }
+  function topicExtra(t) {
+    if (t.kind === 'months') return `<div class="months">${t.data.map(x => `<div class="mo s${x.stars}"><b>${x.m}월</b><i>${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)}</i><span>${x.line}</span></div>`).join('')}</div>`;
+    if (t.kind === 'daeun') return `<div class="dylist">${t.data.map(d => `<div class="dyrow ${d.now ? 'now' : ''} ${d.sc >= 1 ? 'up' : d.sc <= -1 ? 'down' : ''}"><div class="age">${d.start}~${d.end}세<small>${d.year}년~</small></div><div><b>${d.ko}대운 · ${d.title}</b>${d.now ? ' <em>지금</em>' : ''}<p>${d.body}</p><small>${d.tg} · ${d.mood}</small></div></div>`).join('')}</div>`;
+    if (t.kind === 'luck') return `<div class="luck">${t.data.map(([em, k, v]) => `<div><span>${em} ${k}</span><b>${v}</b></div>`).join('')}</div>`;
+    return '';
+  }
+  function sajuSummary(r, p) {
+    const S = Saju.summaryOf(r);
+    return `<div class="sumcard" id="sumcard"><div class="sh">📋 한눈에 요약 <span>${esc(p.name)}</span></div>
+      <div class="ir"><span>나는</span><b>${S.type}</b></div>
+      <div class="ir"><span>키워드</span><b>${S.keys.join(' · ')}</b></div>
+      <div class="ir"><span>지금 대운</span><b>${S.daeun}</b></div>
+      <div class="ir"><span>${S.year}년 운 점수</span><b>${S.yearScore}점</b></div>
+      <div class="ir"><span>좋은 달</span><b>${S.best}</b></div>
+      <div class="ir"><span>조심할 달</span><b>${S.worst}</b></div>
+      <div class="ir"><span>행운 색</span><b>${S.color}</b></div>
+      <div class="ir"><span>범선생 한마디</span><b>${S.one}</b></div>
+      <button class="btn ghost" id="sumSave" style="margin-top:12px">🖼️ 요약 이미지 저장</button></div>`;
+  }
+  async function saveSummaryImage(r, p) {
+    const S = Saju.summaryOf(r), rows = [['나는', S.type], ['키워드', S.keys.join(' · ')], ['지금 대운', S.daeun], [`${S.year}년 운 점수`, S.yearScore + '점'], ['좋은 달', S.best], ['조심할 달', S.worst], ['행운 색', S.color], ['범선생 한마디', S.one]];
+    const W = 1080, H = 300 + rows.length * 100 + 140, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    g.fillStyle = '#f7f1e7'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(50, 50, W - 100, H - 180, 40); g.fill();
+    g.fillStyle = '#3b2b25'; g.font = '700 56px "Gowun Dodum", sans-serif'; g.fillText(`📋 ${p.name}님 사주 요약`, 100, 160);
+    let y = 270; rows.forEach(([k, v]) => { g.fillStyle = '#8a7a6c'; g.font = '36px "Gowun Dodum", sans-serif'; g.fillText(k, 100, y); g.fillStyle = '#3b2b25'; g.font = '700 38px "Gowun Dodum", sans-serif'; g.fillText(v.length > 24 ? v.slice(0, 23) + '…' : v, 400, y); y += 100; });
+    g.textAlign = 'center'; g.font = '60px "East Sea Dokdo", cursive'; g.fillText(CONFIG.brand, W / 2, H - 50);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${p.name}_사주요약.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('요약 이미지를 저장했네');
   }
 
   function cellHtml(x) {
     return `<div class="cell ${elClass(x.el)}"><span class="el">${Saju.EL[x.el]}</span><div class="hz">${x.hz}</div><div class="ko"><span class="dot" data-tip="${esc(Saju.EL_DESC[x.el])}">${x.ko}</span></div><div class="tg"><span class="dot" data-tip="${esc(Saju.TG_DESC[x.tg] || '')}">${x.tg}</span></div></div>`;
   }
 
-  function unlockFlow(id) {
+  function unlockFlow(id, cost = 1) {
     const s = store.get();
-    if (s.coins <= 0) { toast(`${CONFIG.coin}이 부족해요`); location.hash = '#/coin'; return; }
-    modal(`<h3>전체 풀이 열기</h3><p class="sub">1${CONFIG.unit}을 쓰고 8가지 주제 풀이를 모두 열어요.<br>남은 ${CONFIG.coin}: ${s.coins}${CONFIG.unit} → ${s.coins - 1}${CONFIG.unit}</p>
-      <button class="btn" id="ok" style="margin-top:14px">1${CONFIG.unit} 쓰고 열기</button><button class="btn ghost" id="no" style="margin-top:10px">다음에 할게요</button>`, m => {
+    if (s.coins < cost) { toast(`${CONFIG.coin}이 부족하네`); location.hash = '#/coin'; return; }
+    modal(`<h3>전체 풀이 열기</h3><p class="sub">${cost}${CONFIG.unit}을 쓰고 ${String(id).startsWith('c') ? '궁합 풀이와 요약을' : '심층 리포트 전체와 요약을'} 모두 여네.<br>남은 ${CONFIG.coin}: ${s.coins}${CONFIG.unit} → ${s.coins - cost}${CONFIG.unit}</p>
+      <button class="btn" id="ok" style="margin-top:14px">${cost}${CONFIG.unit} 쓰고 열기</button><button class="btn ghost" id="no" style="margin-top:10px">다음에 하겠네</button>`, m => {
       $('#no', m).onclick = closeModal;
-      $('#ok', m).onclick = () => { store.set(s => { s.coins--; s.unlocked.push(id); }); closeModal(); toast('전체 풀이가 열렸어요!'); route(); };
+      $('#ok', m).onclick = () => { store.set(s => { s.coins -= cost; s.unlocked.push(id); }); closeModal(); toast('전체 풀이가 열렸네!'); route(); };
     });
   }
 
@@ -383,8 +528,11 @@
   function decodeProfile(str) {
     try { const a = JSON.parse(decodeURIComponent(escape(atob(str)))); return { name: a[0], gender: a[1], calendar: a[2], y: a[3], m: a[4], d: a[5], hour: a[6], minute: a[7] }; } catch (e) { return null; }
   }
+  function josaIGA(w) { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'; }
+  function inviteLink(me) { return `${location.origin}${location.pathname}#/join/${encodeProfile(me)}`; }
+  function copyText(t, msg) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(msg), () => prompt('아래 내용을 복사하게', t)); }
   function copyLink(url) {
-    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('링크를 복사했어요'), () => prompt('아래 링크를 복사하세요', url));
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('링크를 복사했네'), () => prompt('아래 링크를 복사하게', url));
   }
 
   /* ===================== 관계 지도 (관계 지도) ===================== */
@@ -415,7 +563,7 @@
         const [px, py] = pos((R1 + R2) / 2 + 2, sm);
         if (x) {
           const nm = x.p.name.length > 4 ? x.p.name.slice(0, 4) + '…' : x.p.name;
-          svg += `<g class="pin" data-pid="${x.p.id}"><circle cx="${px}" cy="${py - 9}" r="15" fill="#fffaf2"/><image href="${tigerOf(x.p)}" x="${px - 14}" y="${py - 23}" width="28" height="28" style="clip-path:circle(50%)"/><text x="${px}" y="${py + 15}" class="mg-n">${esc(nm)}</text><text x="${px}" y="${py + 28}" class="mg-sc">${x.c.score}점</text></g>`;
+          svg += `<g class="pin${x.p.id === store.get().justAdded ? ' new' : ''}" data-pid="${x.p.id}">${x.p.id === store.get().justAdded ? `<circle class="glow" cx="${px}" cy="${py - 9}" r="18"/>` : ''}<circle cx="${px}" cy="${py - 9}" r="15" fill="#fffaf2"/><image href="${tigerOf(x.p)}" x="${px - 14}" y="${py - 23}" width="28" height="28" style="clip-path:circle(50%)"/><text x="${px}" y="${py + 15}" class="mg-n">${esc(nm)}</text><text x="${px}" y="${py + 28}" class="mg-sc">${x.c.score}점</text></g>`;
         } else {
           svg += `<text x="${px}" y="${py + 4}" class="mg-empty">비어 있음</text>`;
         }
@@ -438,10 +586,10 @@
         <div class="speech-wrap"><p class="speech">궁합이 좀 안 좋으면 어떤가~\n괜찮네~ (안 괜찮음)</p></div>
         <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
         ${birthForm({ nameLabel: '내 이름', submit: '내 관계 지도 만들기' })}
-        <p class="notice">지도는 이 기기에만 저장돼요. 친구에게 링크를 보내 함께 채울 수 있어요.</p>
+        <p class="notice">지도는 이 기기에만 저장되네. 친구에게 링크를 보내 함께 채울 수 있네.</p>
       </div>`;
       bindBirthForm(view, data => {
-        store.set(s => s.room = { me: { id: uid(), ...data }, people: [], at: Date.now() });
+        store.set(s => { s.room = { me: { id: uid(), ...data }, people: s.pendingAdd ? [{ id: uid(), ...s.pendingAdd }] : [], at: Date.now() }; delete s.pendingAdd; });
         route();
       });
       return;
@@ -470,7 +618,7 @@
       </div>` : ''}
 
       ${ranked.length ? `<div class="quote left" style="margin-top:20px"><div class="who">${CONFIG.mascot}의 지도 풀이</div>${
-        lines(emptyG.length ? `지금 자네 곁엔 ${emptyG.map(g => `<b>${g.name}</b>`).join(', ')} 자리가 비어 있구먼. ${emptyG[0].sub} 사람을 한 명쯤 곁에 두면 균형이 잡힌다네.` : '다섯 자리가 다 찼구먼! 사람 복이 고루 갖춰진 사람일세.')
+        lines(emptyG.length ? `지금 자네 곁엔 ${emptyG.map(g => `<b>${g.name}</b>`).join(',\u2060 ')} 자리가 비어 있구먼. ${emptyG[0].sub} 사람을 한 명쯤 곁에 두면 균형이 잡힌다네.` : '다섯 자리가 다 찼구먼! 사람 복이 고루 갖춰진 사람일세.')
       }<br><br>${lines(`궁합 1등은 <b>${esc(ranked[0].p.name)}</b>, ${ranked[0].c.score}점으로 ${ranked[0].g.name} 자리에 있구먼.`)}</div>` : ''}
 
       <h3 class="section-title"><span class="em">🧭</span>다섯 자리 뜻</h3>
@@ -482,7 +630,7 @@
           <img class="av" src="${tigerOf(x.p)}" alt=""><div class="who"><b>${esc(x.p.name)}</b> <span class="muted" style="font-size:13px">${x.g.name} 자리 · ${x.p.y}</span><small>${x.c.label}${x.c.notes[0] ? ' · ' + x.c.notes[0] : ''}</small></div>
           <span class="sc">${x.c.score}</span>
           <button class="del" data-id="${x.p.id}" aria-label="삭제">✕</button>
-        </div>`).join('') : `<div class="empty">아직 지도에 아무도 없어요.<br>사람을 추가하거나 친구에게 링크를 보내보세요.</div>`}
+        </div>`).join('') : `<div class="empty">아직 지도에 아무도 없네.<br>사람을 추가하거나 친구에게 링크를 보내보게.</div>`}
 
       <section class="card line" style="margin-top:28px">
         <p class="center sub" style="margin:0">${esc(me.name)}의 사주는</p>
@@ -496,10 +644,11 @@
     </div>`;
 
     const byId = id => ranked.find(x => x.p.id === id);
-    const addPerson = () => modal(`<h3>지도에 사람 추가</h3><p class="sub" style="margin:0">사주를 보고 알맞은 자리에 앉혀드려요.</p>${birthForm({ submit: '궁합 보고 자리 정하기' })}`, m => bindBirthForm(m, data => {
+    const addPerson = () => modal(`<h3>지도에 사람 추가</h3><p class="sub" style="margin:0">사주를 보고 알맞은 자리에 앉혀주지.</p>${birthForm({ submit: '궁합 보고 자리 정하기' })}`, m => bindBirthForm(m, data => {
       const g = Saju.relGroup(r, Saju.compute(data));
-      store.set(s => s.room.people.push({ id: uid(), ...data })); closeModal(); toast(`${data.name}님은 「${g.name}」 자리예요`); route();
+      store.set(s => s.room.people.push({ id: uid(), ...data })); closeModal(); toast(`${data.name}님은 「${g.name}」 자리일세`); route();
     }));
+    if (store.get().justAdded) setTimeout(() => store.set(s => { delete s.justAdded; }), 50);
     const mapBtn = (id, share) => { const b = $(id, view); if (b) b.onclick = () => saveMapImage(me, share); };
     mapBtn('#saveMap', false); mapBtn('#shareMap', true);
     $$('.relmap [data-pid]', view).forEach(el => el.addEventListener('click', () => showCompat(me, byId(el.dataset.pid))));
@@ -507,8 +656,8 @@
     $$('.rank .del', view).forEach(b => b.onclick = () => { store.set(s => s.room.people = s.room.people.filter(p => p.id !== b.dataset.id)); route(); });
     $$('.rank', view).forEach(el => el.addEventListener('click', e => { if (!e.target.closest('.del')) showCompat(me, byId(el.dataset.pid)); }));
     $('#addP').onclick = addPerson;
-    $('#invite').onclick = () => copyLink(`${location.origin}${location.pathname}#/join/${encodeProfile(me)}`);
-    $('#resetRoom').onclick = () => ask('지금 지도를 지우고 새로 만들까요?', () => { store.set(s => s.room = null); route(); });
+    $('#invite').onclick = () => copyLink(inviteLink(me));
+    $('#resetRoom').onclick = () => ask('지금 지도를 지우고 새로 만들까?', () => { store.set(s => s.room = null); route(); });
   }
 
 
@@ -542,14 +691,17 @@
       g.font = '56px "East Sea Dokdo", cursive'; g.fillStyle = '#3b2b25'; g.fillText(CONFIG.brand, W / 2, 1270);
       const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
       const file = new File([blob], `${me.name}_관계지도.png`, { type: 'image/png' });
+      const link = inviteLink(me);
+      const text = `${me.name}${josaIGA(me.name)} 자네를 관계 지도에 불렀다네! 🐯\n생일만 넣으면 둘의 궁합이랑 자네 자리를 알려주지.\n${link}`;
       if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: `${me.name}의 관계 지도`, text: `${CONFIG.brand}에서 그린 내 관계 지도` });
+        await navigator.share({ files: [file], title: `${me.name}의 관계 지도`, text });
         return;
       }
+      if (share && navigator.share) { await navigator.share({ title: `${me.name}의 관계 지도`, text, url: link }); return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast(share ? '이미지를 저장했어요. 카톡에 올려 공유해보세요!' : '관계 지도 이미지를 저장했어요');
-    } catch (e) { if (!e || e.name !== 'AbortError') toast('이미지를 만들지 못했어요'); }
+      if (share) copyText(text, '지도 이미지 저장 + 초대 문구를 복사했네. 카톡에 붙여넣어 보내보게!'); else toast('관계 지도 이미지를 저장했네');
+    } catch (e) { if (!e || e.name !== 'AbortError') toast('이미지를 만들지 못했네'); }
   }
 
   function showCompat(me, x) {
@@ -557,21 +709,21 @@
       <p class="sub" style="margin:2px 0 0">${esc(x.p.name)}님은 내 지도의 <b>「${x.g.name}」</b> 자리 · ${x.g.sub} 사람</p>
       <p class="center" style="margin:8px 0 0"><span class="hand" style="font-size:56px;font-weight:700;color:var(--accent)">${x.c.score}</span><span class="hand" style="font-size:24px">점</span></p>
       <p class="center hand" style="font-size:24px;margin:0 0 12px">${x.c.label}</p>
-      <div class="manual">${x.c.notes.length ? x.c.notes.map(n => `<div class="mi" style="grid-template-columns:24px 1fr"><span>·</span><span class="v">${n}</span></div>`).join('') : '<p class="sub">특별히 부딪히거나 끌리는 요소 없이 무난한 사이예요.</p>'}</div>
-      <p class="sub" style="font-size:14px;margin-top:12px">${x.g.desc}</p>
-      <p class="notice">궁합 점수는 명리학 기반 참고용 재미 콘텐츠예요.</p>
+      <div class="manual">${x.c.notes.length ? x.c.notes.map(n => `<div class="mi" style="grid-template-columns:24px 1fr"><span>·</span><span class="v">${bum(n)}</span></div>`).join('') : '<p class="sub">특별히 부딪히거나 끌리는 요소 없이 무난한 사이일세.</p>'}</div>
+      <p class="sub" style="font-size:14px;margin-top:12px">${bum(x.g.desc)}</p>
+      <p class="notice">궁합 점수는 명리학 기반 참고용 재미 콘텐츠일세.</p>
       <button class="btn" id="cl" style="margin-top:14px">닫기</button>`, m => $('#cl', m).onclick = closeModal);
   }
 
   function pageJoin(code) {
     header('sub'); tabbar('rank');
     const host = decodeProfile(code);
-    if (!host) { view.innerHTML = `<div class="page empty">초대 링크가 올바르지 않아요.</div>`; return; }
+    if (!host) { view.innerHTML = `<div class="page empty">초대 링크가 올바르지 않네.</div>`; return; }
     view.innerHTML = `<div class="page">
-      <div class="speech-wrap"><p class="speech">${esc(host.name)}님이\n자네와 궁합을 보고 싶다네</p></div>
+      <div class="speech-wrap"><p class="speech">${esc(host.name)}님이\n자네를 관계 지도에 초대했다네</p></div>
       <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
       ${birthForm({ submit: '내 궁합 점수 보기' })}
-      <p class="notice">입력한 정보는 이 기기에서만 계산돼요.</p>
+      <p class="notice">입력한 정보는 이 기기에서만 계산되네.</p>
     </div>`;
     bindBirthForm(view, data => {
       const c = Saju.compat(Saju.compute(host), Saju.compute(data));
@@ -581,11 +733,31 @@
         <h1 class="big-title">${esc(host.name)} ♥ ${esc(data.name)}</h1>
         <p><span class="hand" style="font-size:72px;font-weight:700;color:var(--accent)">${c.score}</span><span class="hand" style="font-size:28px">점</span></p>
         <p class="hand" style="font-size:28px;margin-top:0">${c.label}</p>
-        <div class="manual" style="text-align:left">${c.notes.map(n => `<p class="hand" style="font-size:20px;margin:4px 0">· ${n}</p>`).join('') || '<p>무난하게 잘 지낼 사이예요.</p>'}</div>
+        <div class="manual" style="text-align:left">${c.notes.map(n => `<p class="hand" style="font-size:20px;margin:4px 0">· ${n}</p>`).join('') || '<p>무난하게 잘 지낼 사이일세.</p>'}</div>
         <p style="margin-top:18px">${esc(data.name)}님은 ${t.em} <b>${t.name}</b></p>
-        <a class="btn" href="#/rank" style="text-decoration:none;margin-top:10px">나도 관계 지도 만들기</a>
+        <button class="btn kakao" id="sendBack" style="margin-top:14px">💬 ${esc(host.name)}에게 내 자리 보내기</button>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">${esc(host.name)}님이 이 링크를 누르면 지도에 내 호랑이가 들어가네</p>
+        <a class="btn ghost" href="#/rank" style="text-decoration:none;margin-top:10px">나도 관계 지도 만들기</a>
       </div>`;
+      const back = `${location.origin}${location.pathname}#/add/${encodeProfile(data)}`;
+      const text = `${host.name}, 나 들어왔어! 🐯 우리 궁합 ${c.score}점이래.\n이 링크 누르면 네 관계 지도에 내 자리가 생겨.\n${back}`;
+      $('#sendBack', view).onclick = () => navigator.share ? navigator.share({ title: '내 자리 보내기', text, url: back }).catch(() => {}) : copyText(text, '링크를 복사했네. 카톡에 붙여넣어 보내주게!');
     });
+  }
+
+  function pageAdd(code) {
+    const p = decodeProfile(code);
+    if (!p) { location.hash = '#/rank'; return; }
+    const s0 = store.get();
+    if (!s0.room) {
+      store.set(s => s.pendingAdd = p);
+      toast(`먼저 내 관계 지도를 만들면 ${p.name}님이 바로 들어가네`);
+      location.hash = '#/rank'; return;
+    }
+    const same = x => x.name === p.name && x.y === p.y && x.m === p.m && x.d === p.d;
+    if (!s0.room.people.some(same)) { const nid = uid(); store.set(s => { s.room.people.push({ id: nid, ...p }); s.justAdded = nid; }); toast(`${p.name}님이 지도에 들어왔네! 🐯`); }
+    else toast(`${p.name}님은 이미 지도에 있네`);
+    location.hash = '#/rank';
   }
 
   function pageShare(code) {
@@ -594,6 +766,179 @@
     const id = 'share-' + code.slice(0, 16);
     store.set(s => s.temp[id] = { id, ...p });
     pageResult(id);
+  }
+
+
+  /* ===================== 커플 궁합 · 재회운 ===================== */
+  const COUPLE_MODES = [['dating', '💑', '만나는 중', '커플 궁합'], ['some', '💌', '썸', '썸 궁합'], ['engaged', '💍', '결혼 준비 중', '결혼 궁합'], ['married', '👫', '기혼', '부부 궁합'], ['broke', '💞', '헤어진 상태', '재회운']];
+  const COUPLE_COST = 2;
+  function pageCouple(arg) {
+    header('sub'); tabbar('');
+    if (arg) return coupleResult(arg);
+    const s = store.get();
+    const cm = localStorage.getItem('cm'); if (cm) { localStorage.removeItem('cm'); store.set(x => x.coupleDraft = { mode: cm, step: 0 }); }
+    const dr = store.get().coupleDraft || { mode: 'dating', step: 0 };
+    const step = dr.step || 0, broke = dr.mode === 'broke';
+    const me0 = step === 0 ? (s.saved[0] || {}) : {};
+    const SPEECH = { dating: '둘 사이,\n내가 한번 봐주지', some: '썸이라고?\n될 사이인지 봐주지', engaged: '결혼 준비라니 경사일세,\n잘 맞는지 봐주지', married: '부부 궁합이라,\n오래 살 비결을 봐주지', broke: '헤어졌다고?\n끈이 남았는지 내가 봐주지' };
+    view.innerHTML = `<div class="page">
+      <div class="speech-wrap"><p class="speech">${SPEECH[dr.mode]}</p></div>
+      <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
+      <p class="center" style="margin:0 0 8px;font-weight:700">지금 둘은 어떤 사이인가?</p>
+      <div class="mode-chips" id="modeSeg">${COUPLE_MODES.filter(m => CONFIG.reunion || m[0] !== 'broke').map(([k, e, t]) => `<button type="button" data-v="${k}" class="${dr.mode === k ? 'on' : ''}">${e} ${t}</button>`).join('')}</div>
+      <div class="steps"><span class="${step === 0 ? 'on' : 'done'}">1 · 나</span><span class="${step === 1 ? 'on' : ''}">2 · ${broke ? '그 사람' : '상대'}</span></div>
+      ${step === 1 ? `<p class="muted center" style="margin:0 0 6px">나: <b>${esc(dr.me.name)}</b> (${dr.me.y}.${dr.me.m}.${dr.me.d}) <a href="#" id="back" style="color:var(--accent)">수정</a></p>` : ''}
+      ${birthForm({ nameLabel: step === 0 ? '내 이름' : (broke ? '그 사람 이름' : '상대 이름'), submit: step === 0 ? '다음' : `${COUPLE_MODES.find(m => m[0] === dr.mode)[3]} 보기`, preset: me0 })}
+      ${(s.couples || []).length ? `<h3 class="section-title" style="font-size:20px">지난 궁합</h3><div class="chips">${s.couples.map(c => `<a class="chip" href="#/couple/${c.id}">${(COUPLE_MODES.find(m => m[0] === c.mode) || COUPLE_MODES[0])[1]} ${esc(c.a.name)} · ${esc(c.b.name)}</a>`).join('')}</div>` : ''}
+      <p class="notice">입력한 정보는 이 기기에서만 계산되네. 재미로 보는 참고용 풀이일세.</p>
+    </div>`;
+    $$('#modeSeg button', view).forEach(b => b.onclick = () => { store.set(s => s.coupleDraft = { ...dr, mode: b.dataset.v }); route(); });
+    const bk = $('#back', view); if (bk) bk.onclick = e => { e.preventDefault(); store.set(s => s.coupleDraft = { mode: dr.mode, step: 0 }); route(); };
+    bindBirthForm(view, data => {
+      if (step === 0) { store.set(s => s.coupleDraft = { mode: dr.mode, step: 1, me: data }); route(); window.scrollTo(0, 0); return; }
+      const id = 'c' + uid();
+      store.set(s => { (s.couples = s.couples || []).unshift({ id, mode: dr.mode, a: dr.me, b: data, at: Date.now() }); s.coupleDraft = { mode: dr.mode, step: 0 }; });
+      location.hash = '#/couple/' + id;
+    });
+  }
+
+  function coupleResult(id) {
+    const s = store.get();
+    const c = (s.couples || []).find(x => x.id === id);
+    if (!c) { location.hash = '#/couple'; return; }
+    const ra = Saju.compute(c.a), rb = Saju.compute(c.b);
+    const M = COUPLE_MODES.find(m => m[0] === c.mode) || COUPLE_MODES[0];
+    const broke = c.mode === 'broke', open = s.unlocked.includes(id), cost = COUPLE_COST;
+    const pair = `<div class="pair"><div><img src="${tigerOf(c.a)}" alt=""><b>${esc(c.a.name)}</b></div><span class="ht">♥</span><div><img src="${tigerOf(c.b)}" alt=""><b>${esc(c.b.name)}</b></div></div>`;
+    const sec = (em, t, body, cls = '') => `<div class="csec ${cls}"><h4>${em} ${t}</h4><p>${bum(body)}</p></div>`;
+    const locked = (em, t) => `<div class="csec lockd"><h4>${em} ${t} <span class="lk">🔒</span></h4><p>둘 사이 흐름이 여기에 자세히 나오네, 사주로 본 이유까지 알려주네</p></div>`;
+    const quote = txt => `<div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${lines(bum(txt))}</div>`;
+    const lock = list => `<div class="card line center"><p style="font-size:18px;margin:0 0 6px"><b>🔒 잠긴 풀이 ${list.length}가지, 마저 볼 텐가?</b></p><p class="muted" style="margin:0 0 6px;font-size:15px">${list.join(' · ')} · 한눈에 요약</p><p class="muted" style="margin:0 0 14px">${cost}${CONFIG.unit}이면 전부 열리네 · 지금 ${s.coins}${CONFIG.unit}</p><button class="btn" id="unlock">${s.coins >= cost ? `${cost}${CONFIG.unit} 내고 전부 보기` : `${CONFIG.coin} 충전하러 가기`}</button></div>`;
+    let body, sum;
+    if (broke) {
+      const R = Saju.reunion(ra, rb);
+      const paid = [
+        ['📅', '연락하기 좋은 달', R.months.length ? R.months.map(m => `<span class="pill">${m}</span>`).join(' ') : '올해는 기다리는 게 답일세'],
+        ['💭', '그 사람 마음', R.heart],
+        ['📖', '사주로 본 헤어진 이유', R.why],
+        ['🔍', '두 사람의 오행 관계', R.relMs],
+        ['💬', '두 사람의 연애 스타일', R.styleMs],
+        ['🔗', '남아 있는 인연의 끈', R.tie.length ? R.tie.join(' · ') + '이 둘을 아직 잇고 있네' : '사주로 묶인 끈은 가는 편일세, 노력으로 이어야 하는 사이'],
+        ['🔁', '다시 만나면 조심할 점', R.again],
+        ['🙅', '하지 말아야 할 것', R.dont, 'warn'],
+        ['🌸', '새 인연이 오는 때', R.newLove]
+      ];
+      body = `<p class="big-sub" style="margin-top:4px">재회운 점수</p>
+        <div class="gauge" style="--p:${R.pct}"><div class="gv"><b>${R.pct}</b><small>점</small></div></div>
+        ${quote(R.verdict)}
+        ${open ? paid.map(x => sec(x[0], x[1], lines(x[2]), x[3] || '')).join('')
+          : sec('📅', '연락하기 좋은 달 <span class="free-tag">무료</span>', R.months.length ? `<span class="pill">${R.months[0]}</span> ${R.months.slice(1).map(m => `<span class="pill blur">${m}</span>`).join(' ')}` : '올해는 기다리는 게 답일세')
+            + paid.slice(1).map(x => locked(x[0], x[1])).join('') + lock(paid.slice(1).map(x => x[1]))}`;
+      sum = [['재회운 점수', R.pct + '점'], ['연락하기 좋은 달', R.months.join(' · ') || '기다림'], ['하지 말 것', R.dont.split(',')[0]], ['범선생 한마디', R.verdict]];
+    } else {
+      const C = Saju.couple(ra, rb, c.mode);
+      const rest = C.sections.slice(1);
+      body = `<p class="center" style="margin:6px 0 0"><span class="score">${C.score}</span><span style="font-size:22px">점</span></p>
+        <p class="center" style="font-size:22px;margin:0 0 12px"><b>${C.label}</b></p>
+        ${quote(C.sections[0].body)}
+        ${open ? rest.map(x => sec(x.em, x.t, lines(x.body))).join('')
+          : sec(rest[0].em, rest[0].t + ' <span class="free-tag">무료</span>', lines(rest[0].body)) + rest.slice(1).map(x => locked(x.em, x.t)).join('') + lock(rest.slice(1).map(x => x.t))}`;
+      sum = [['궁합 점수', `${C.score}점 · ${C.label}`], ['둘에게 좋은 달', C.months.join(' · ') || '하반기'], ['싸움 포인트', C.sections[3].body.split(',')[0]], ['범선생 한마디', C.sections[C.sections.length - 1].body]];
+    }
+    const summary = open ? `<div class="sumcard" id="sumcard"><div class="sh">📋 한눈에 요약 <span>${M[1]} ${M[3]}</span></div>${sum.map(([k, v]) => `<div class="ir"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';
+    const ea = Saju.STEM_EL[ra.dayStem], eb = Saju.STEM_EL[rb.dayStem];
+    const rel = ea === eb ? 0 : ((ea + 1) % 5 === eb || (eb + 1) % 5 === ea) ? 1 : 2;
+    const A = esc(c.a.name), B = esc(c.b.name);
+    const score = broke ? Saju.reunion(ra, rb).pct + '점' : Saju.couple(ra, rb, c.mode).score + '점';
+    const cover = open ? `<div class="print-cover"><div class="pc-pair"><img src="${tigerOf(c.a)}" alt=""><span>♥</span><img src="${tigerOf(c.b)}" alt=""></div><div class="pc-tag">사주한잔 · ${M[3]} 리포트</div><h1>${A} ♥ ${B}</h1><p class="pc-gz">${M[3]} ${score}</p><p class="pc-d">${M[1]} ${M[2]} · ${new Date().toLocaleDateString('ko-KR')}</p><p class="pc-by">풀이 ${CONFIG.mascot}</p></div>` : '';
+    const letter = !open ? '' : `<div class="bum-letter"><img src="assets/tigers/cut/t1.webp" alt=""><div class="bl-h">${CONFIG.mascot}의 편지</div>
+      <p>${A}님, ${B}님과의 이야기를 여기까지 읽어주었구먼.</p>
+      ${broke ? `<p>헤어진 인연을 다시 들여다보는 건 쉽지 않은 일일세. 그만큼 그 사람이 자네에게 큰 사람이었다는 뜻이겠지.</p>
+      <p>${['둘은 닮은 사람이라, 서로를 너무 잘 알아서 더 아팠을 게야.', '둘은 서로를 살려주던 사이라, 빈자리가 더 크게 느껴질 게야.', '둘은 서로 다른 사람이라, 끌린 만큼 부딪힘도 컸을 게야.'][rel]} 다시 만나든, 새 사람을 만나든, 이번 일로 자네가 배운 건 고스란히 자네 것일세.</p>
+      <p>서두르지 말게. 인연이라면 돌아오는 길을 찾고, 아니라면 더 좋은 인연이 그 자리를 채운다네.</p>`
+      : `<p>${['둘은 닮은 기운이라, 같은 편이 되면 누구보다 든든한 짝일세.', '둘은 서로를 살려주는 기운이라, 함께 있을수록 둘 다 운이 좋아지는 사이일세.', '둘은 서로 다른 기운이라, 다름을 인정하는 순간 누구보다 단단해지는 사이일세.'][rel]}</p>
+      <p>궁합 점수는 출발선일 뿐이네. 점수가 높아도 아끼지 않으면 멀어지고, 점수가 낮아도 서로 맞춰가면 깊어지는 게 사람 사이일세.</p>
+      <p>오늘 ${B}님에게 고맙다는 말 한마디 건네보게. 그게 어떤 궁합보다 센 부적이라네.</p>`}
+      <p class="bl-sign">— 차 한 잔 내려놓으며, ${CONFIG.mascot}</p></div>`;
+    view.innerHTML = `<div class="page">
+      ${cover}
+      <h1 class="big-title voice">${M[3]}일세</h1>
+      <p class="center" style="margin:-6px 0 4px"><span class="mode-tag">${M[1]} ${M[2]}</span></p>
+      ${pair}${body}${summary}${letter}
+      ${open ? `<button class="btn ghost" id="cPdf" style="margin-top:12px">📄 ${broke ? "재회운" : "궁합"} 리포트 PDF로 저장</button>` : ''}
+      ${broke ? `<a class="btn ghost" href="#/couple" style="text-decoration:none;text-align:center;margin-top:18px">다른 궁합 보기</a>` : `<div class="grid2" style="margin-top:18px"><a class="btn ghost" href="#/couple" style="text-decoration:none;text-align:center">다른 궁합 보기</a><button class="btn kakao" id="cShare">💬 ${esc(c.viewer === 'b' ? c.a.name : c.b.name)}에게 보내기</button></div>`}
+      <p class="notice">사주로 보는 재미·참고용 풀이일세. 중요한 결정은 두 사람의 대화로!</p>
+    </div>`;
+    const ub = $('#unlock', view); if (ub) ub.onclick = () => unlockFlow(id, cost);
+    const cp = $('#cPdf', view); if (cp) cp.onclick = () => window.print();
+    const cs = $('#cShare', view); if (cs) cs.onclick = () => {
+      const link = `${location.origin}${location.pathname}#/cjoin/${c.mode}.${encodeProfile(c.viewer === 'b' ? c.b : c.a)}`;
+      const nm = c.viewer === 'b' ? c.b.name : c.a.name;
+      shareOut({ title: '우리 궁합', text: `${nm}${josaIGA(nm)} 자네와의 궁합을 물어봤다네! 💑\n생일만 넣으면 둘의 궁합 점수를 알려주지.`, url: link });
+    };
+  }
+
+  function pageCJoin(arg) {
+    header('sub'); tabbar('');
+    const [mode, code] = String(arg).split('.');
+    const host = decodeProfile(code || '');
+    if (!host) { location.hash = '#/couple'; return; }
+    view.innerHTML = `<div class="page">
+      <div class="speech-wrap"><p class="speech">${esc(host.name)}님이\n자네와의 궁합을 궁금해한다네</p></div>
+      <div class="pair"><div><img src="${tigerOf(host)}" alt=""><b>${esc(host.name)}</b></div><span class="ht">♥</span><div><img src="assets/tigers/face/t1.webp" alt="" style="filter:grayscale(1) opacity(.45)"><b>나는?</b></div></div>
+      ${birthForm({ nameLabel: '내 이름', submit: '우리 궁합 보기' })}
+      <p class="notice">입력한 정보는 이 기기에서만 계산되네.</p>
+    </div>`;
+    bindBirthForm(view, data => {
+      const id = 'c' + uid();
+      store.set(s => { (s.couples = s.couples || []).unshift({ id, mode: COUPLE_MODES.some(m => m[0] === mode) && mode !== 'broke' ? mode : 'dating', a: host, b: data, viewer: 'b', at: Date.now() }); });
+      location.hash = '#/couple/' + id;
+    });
+  }
+
+  /* ===================== 공유 · 카카오 ===================== */
+  // 카카오 JS 키를 넣으면 카카오톡 공유/로그인이 켜지네 (developers.kakao.com → 내 애플리케이션 → 앱 키)
+  function kakaoReady() {
+    if (!CONFIG.kakao.jsKey) return Promise.resolve(null);
+    if (window.Kakao && Kakao.isInitialized()) return Promise.resolve(Kakao);
+    return new Promise(res => {
+      const sc = document.createElement('script'); sc.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js'; sc.crossOrigin = 'anonymous';
+      sc.onload = () => { try { Kakao.init(CONFIG.kakao.jsKey); res(Kakao); } catch (e) { res(null); } };
+      sc.onerror = () => res(null); document.head.appendChild(sc);
+    });
+  }
+  async function shareOut({ title, text, url, image, desc }) {
+    const K = await kakaoReady();
+    if (K) { try {
+      if (image) K.Share.sendDefault({ objectType: 'feed', content: { title, description: desc || text.split('\n')[0], imageUrl: new URL(image, location.href).href, link: { mobileWebUrl: url, webUrl: url } }, buttons: [{ title: '바로 보기', link: { mobileWebUrl: url, webUrl: url } }] });
+      else K.Share.sendDefault({ objectType: 'text', text: `${text}`.slice(0, 200), link: { mobileWebUrl: url, webUrl: url }, buttonTitle: '바로 보기' });
+      return; } catch (e) { /* 아래로 */ } }
+    const full = `${text}\n${url}`;
+    if (navigator.share) return navigator.share({ title, text, url }).catch(() => {});
+    copyText(full, '복사했네. 카톡에 붙여넣어 보내주게!');
+  }
+  function kakaoLogin() {
+    if (!CONFIG.kakao.jsKey) {
+      modal(`<h3>카카오 로그인 준비 중일세</h3><p class="sub">곧 카카오로 3초 만에 로그인할 수 있네.<br>로그인하면 보관함 · ${CONFIG.coin} · 관계 지도가<br>폰을 바꿔도 그대로 남네.</p><button class="btn" id="no" style="margin-top:14px">알겠네</button>`, m => { $('#no', m).onclick = closeModal; });
+      return;
+    }
+    kakaoReady().then(K => { if (K) K.Auth.authorize({ redirectUri: CONFIG.kakao.redirectUri || location.origin + location.pathname }); });
+  }
+
+  /* 사주 공유: 내 사주 보여주기 / 친구도 보게 하기 */
+  function sajuShareSheet(p) {
+    const mine = `${location.origin}${location.pathname}#/share/${encodeProfile(p)}`;
+    const home = `${location.origin}${location.pathname}#/saju`;
+    modal(`<h3>💬 사주 공유하기</h3><p class="sub">어떤 링크를 보낼까?</p>
+      <button class="btn kakao" id="shMine" style="margin-top:10px">🔮 내 사주 보여주기</button>
+      <p class="muted" style="font-size:13px;margin:6px 0 0">친구가 링크를 열면 ${esc(p.name)}님 사주표와 성향을 볼 수 있네</p>
+      <button class="btn" id="shFriend" style="margin-top:14px">🐯 친구도 사주 보게 하기</button>
+      <p class="muted" style="font-size:13px;margin:6px 0 0">친구가 생일만 넣으면 자기 사주를 바로 볼 수 있네</p>
+      <button class="btn ghost" id="no" style="margin-top:14px">닫기</button>`, m => {
+      $('#no', m).onclick = closeModal;
+      $('#shMine', m).onclick = () => { closeModal(); shareOut({ title: `${p.name}님의 사주를 열어보게`, desc: '사주한잔 · 범선생이 풀어주는 내 사주', image: 'assets/tigers/cut/t1.webp', text: `${p.name}${josaIGA(p.name)} 사주를 봤다네! 🔮\n어떤 사람인지 궁금하면 눌러보게.`, url: mine }); };
+      $('#shFriend', m).onclick = () => { closeModal(); shareOut({ title: '범선생이 자네 사주를 봐준다네', desc: '생일만 넣으면 바로 · 사주한잔', image: 'assets/tigers/cut/t3.webp', text: `${CONFIG.mascot}이 사주를 공짜로 봐준다네! 🐯\n생일만 넣으면 자네가 어떤 사람인지 알려주지.`, url: home }); };
+    });
   }
 
   /* ===================== 무료 질문 ===================== */
@@ -606,19 +951,19 @@
     view.innerHTML = `<div class="page">
       <div class="speech-wrap"><p class="speech">뭐든 물어보게,\n결론부터 말해주지</p></div>
       <div class="mascot-wrap">${mascot('wink', 'fan')}</div>
-      ${s.saved.length ? `<label class="label">누구의 사주로 볼까요?</label>
+      ${s.saved.length ? `<label class="label">누구의 사주로 볼까?</label>
         <select class="select" id="who">${s.saved.map(p => `<option value="${p.id}">${esc(p.name)} (${p.y}.${p.m}.${p.d})</option>`).join('')}</select>
         <label class="label">질문</label>
         <textarea class="input" id="q" maxlength="100" placeholder="예) 이번 달에 이직 준비 시작해도 될까요?" ${done ? 'disabled' : ''}></textarea>
-        <button class="btn" id="ask" style="margin-top:14px" ${done ? 'disabled' : ''}>${done ? '오늘 무료 질문을 썼어요 · 내일 또 오게' : '무료로 물어보기'}</button>`
-      : `<div class="card line center"><p>먼저 사주를 하나 저장해주세요.<br>그 사주로 질문에 답해드려요.</p><a class="btn" href="#/saju" style="text-decoration:none">사주 입력하러 가기</a></div>`}
+        <button class="btn" id="ask" style="margin-top:14px" ${done ? 'disabled' : ''}>${done ? '오늘 무료 질문을 썼네 · 내일 또 오게' : '무료로 물어보기'}</button>`
+      : `<div class="card line center"><p>먼저 사주를 하나 저장해주게.<br>그 사주로 질문에 답해주지.</p><a class="btn" href="#/saju" style="text-decoration:none">사주 입력하러 가기</a></div>`}
       <div id="ans">${last && done ? answerHtml(last) : ''}</div>
       ${s.askLog.length > 1 ? `<h3 class="section-title" style="font-size:24px">지난 질문</h3>${s.askLog.slice(done ? 1 : 0, 6).map(a => `<div class="card line" style="padding:16px"><small class="muted">${a.date} · ${esc(a.name)}</small><p style="margin:4px 0"><b>Q. ${esc(a.q)}</b></p><span class="verdict ${a.v}" style="font-size:18px">${a.verdict}</span></div>`).join('')}` : ''}
     </div>`;
     const btn = $('#ask');
     if (btn) btn.onclick = () => {
       const q = $('#q').value.trim();
-      if (q.length < 3) return toast('질문을 조금 더 적어주세요');
+      if (q.length < 3) return toast('질문을 조금 더 적어주게');
       const p = findProfile($('#who').value);
       const a = Saju.askAnswer(Saju.compute(p), q, new Date());
       const rec = { ...a, q, name: p.name, date: new Date().toLocaleDateString('ko-KR') };
@@ -627,23 +972,27 @@
     };
   }
   function answerHtml(a) {
-    return `<div class="quote left answer"><div class="who">${CONFIG.mascot}의 답</div><p style="margin:0 0 6px;font-size:18px;color:var(--ink-2)">Q. ${esc(a.q)}</p><span class="verdict ${a.v}">${a.verdict}</span><div>${lines(a.text)}</div></div>`;
+    return `<div class="quote left answer"><div class="who">${CONFIG.mascot}의 답</div><p style="margin:0 0 6px;font-size:18px;color:var(--ink-2)">Q. ${esc(a.q)}</p><span class="verdict ${a.v}">${a.verdict}</span><div>${lines(bum(a.text))}</div></div>`;
   }
 
+  function agoText(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; }
   /* ===================== 보관함 ===================== */
   function pageBox() {
     header('sub'); tabbar('box');
     const s = store.get();
     view.innerHTML = `<div class="page">
       <h1 class="big-title">보관함</h1>
-      <p class="big-sub">저장한 사주가 이름별로 모여 있어요</p>
+      <p class="big-sub">저장한 사주가 이름별로 모여 있네</p>
+      ${s.user ? `<div class="login-card on"><div><b>💛 ${esc(s.user.nick)}님 · 카카오 연결됨</b><span>☁️ 보관함 · ${CONFIG.coin} · 관계 지도 · 궁합 자동 저장 중<br>${s.user.syncedAt ? '마지막 저장 ' + agoText(s.user.syncedAt) : '저장 준비 완료'}</span></div><button class="btn ghost small" id="kLogout" style="width:auto;padding:8px 12px">로그아웃</button></div>` : `<div class="login-card"><div><b>카카오로 로그인하면</b><span>폰을 바꿔도 보관함 · ${CONFIG.coin} · 관계 지도가 그대로</span></div><button class="btn kakao-login" id="kLogin">💛 카카오 로그인</button></div>`}
       ${s.saved.length ? s.saved.map(p => `<div class="item" data-id="${p.id}"><div class="ic">${p.gender === 'F' ? '👩' : '👨'}</div><div class="t"><b>${esc(p.name)}</b><small>${p.calendar === 'solar' ? '양력' : '음력'} ${p.y}.${p.m}.${p.d}${p.hour !== null ? ` ${p.hour}시` : ''} · ${s.unlocked.includes(p.id) ? '전체 풀이 열림' : '기본 풀이'}</small></div><button class="del btn ghost small" style="width:auto;padding:8px 12px" data-del="${p.id}">삭제</button></div>`).join('')
-      : `<div class="empty"><div class="mascot-wrap">${mascot('sleepy', 'zzz')}</div>아직 저장된 사주가 없어요.<br><br><a class="btn" href="#/saju" style="text-decoration:none">사주 입력하러 가기</a></div>`}
+      : `<div class="empty"><div class="mascot-wrap">${mascot('sleepy', 'zzz')}</div>아직 저장된 사주가 없네.<br><br><a class="btn" href="#/saju" style="text-decoration:none">사주 입력하러 가기</a></div>`}
       ${s.orders.length ? `<h3 class="section-title" style="font-size:24px">충전 내역</h3>${s.orders.map(o => `<div class="row between" style="padding:8px 4px;border-bottom:1px solid var(--line)"><span>${o.date} · ${o.name}</span><b>${won(o.price)}</b></div>`).join('')}` : ''}
     </div>`;
+    const kl = $('#kLogin', view); if (kl) kl.onclick = kakaoLogin;
+    const ko = $('#kLogout', view); if (ko) ko.onclick = () => ask('로그아웃할까? 저장된 내용은 서버에 남아 있네.', () => { store.set(s => s.user = null); toast('로그아웃했네'); route(); });
     $$('.item', view).forEach(el => el.addEventListener('click', e => {
       if (e.target.dataset.del) {
-        const id = e.target.dataset.del; ask('이 사주를 삭제할까요?', () => { store.set(s => { s.saved = s.saved.filter(x => x.id !== id); }); route(); });
+        const id = e.target.dataset.del; ask('이 사주를 삭제할까?', () => { store.set(s => { s.saved = s.saved.filter(x => x.id !== id); }); route(); });
         return;
       }
       location.hash = '#/result/' + el.dataset.id;
@@ -655,7 +1004,7 @@
     header('sub'); tabbar('coin');
     const base = CONFIG.packs[0].price;
     view.innerHTML = `<div class="page">
-      <div class="bigcoin-wrap"><img class="bigcoin" src="assets/coin/coin.png" alt="${CONFIG.coin}"></div>
+      <div class="bigcoin-wrap"><img class="bigcoin" src="assets/coin/coin.webp" alt="${CONFIG.coin}"></div>
       <h1 class="big-title">${CONFIG.mascot}에게 ${CONFIG.coin} 주기</h1>
       <p class="big-sub">${CONFIG.unit} 하나로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
       <p class="wallet">지금 지갑 ${store.get().coins}${CONFIG.unit}</p>
@@ -668,9 +1017,9 @@
           <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">구매하기</button></div>`;
       }).join('')}</div>
       <h3 class="section-title" style="font-size:26px">${CONFIG.coin}으로 풀어볼 수 있는 메뉴</h3>
-      ${[['🔮', '내 사주 전체 풀이', '성향·연애·일과 돈·건강·관계·적성·신년운세·한마디'], ['🎊', '신년운세', '전체 풀이에 포함'], ['⭐', '관계 지도', '무료'], ['🐯', `${CONFIG.mascot}에게 질문`, '하루 1회 무료']]
+      ${[['🔮', '내 사주 전체 풀이', '12장 · 약 2만 자 · 대운 · 궁합 · 재물 · 개운법'], ['🎊', '신년운세', '전체 풀이에 포함'], ['💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합', `2${CONFIG.unit}`], ['⭐', '관계 지도', '무료'], ['🐯', `${CONFIG.mascot}에게 질문`, '하루 1회 무료']]
         .map(([e, t, d]) => `<div class="item" style="cursor:default"><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></div>`).join('')}
-      <p class="notice">충전한 ${CONFIG.coin}은 이 기기/계정에 보관돼요.</p>
+      <p class="notice">충전한 ${CONFIG.coin}은 이 기기/계정에 보관되네.</p>
     </div>`;
     $$('.pack button', view).forEach(b => b.onclick = () => checkout(CONFIG.packs[+b.dataset.i]));
   }
@@ -684,9 +1033,9 @@
         <label><input type="checkbox" class="ag"> [필수] 개인정보 수집·이용 동의 <a href="#/privacy" target="_blank">보기</a></label>
         <label><input type="checkbox" class="ag"> [필수] 환불 정책 확인 <a href="#/refund" target="_blank">보기</a></label>
       </div>
-      <p class="muted" style="font-size:13px">디지털 콘텐츠 특성상 풀이를 연 뒤에는 청약철회가 제한될 수 있어요.</p>
+      <p class="muted" style="font-size:13px">디지털 콘텐츠 특성상 풀이를 연 뒤에는 청약철회가 제한될 수 있네.</p>
       <button class="btn" id="pay" disabled style="background:#fee500;color:#191600">카카오페이로 결제하기</button>
-      <p class="notice">⚠️ 데모 모드: 실제 결제 없이 ${CONFIG.coin}이 충전돼요.<br>운영 시 카카오페이 결제 API(서버) 연동이 필요해요.</p>`, m => {
+      <p class="notice">⚠️ 데모 모드: 실제 결제 없이 ${CONFIG.coin}이 충전되네.<br>운영 시 카카오페이 결제 API(서버) 연동이 필요하네.</p>`, m => {
       const all = $('#all', m), ags = $$('.ag', m), pay = $('#pay', m);
       const sync = () => { pay.disabled = !ags.every(a => a.checked); all.checked = ags.every(a => a.checked); };
       all.onchange = () => { ags.forEach(a => a.checked = all.checked); sync(); };
@@ -720,12 +1069,12 @@
     if (big) {
       for (let i = 0; i < 16; i++) {
         const d = i * 0.06; lands.push(d + .68);
-        h += `<img class="c" src="assets/coin/coin.png" alt="" style="width:${46 + (i % 3) * 8}px;left:${10 + (i * 53) % 230}px;--y:${150 + (i * 37) % 70}px;animation-delay:${d.toFixed(2)}s;rotate:${(i * 47) % 60 - 30}deg">`;
+        h += `<img class="c" src="assets/coin/coin.webp" alt="" style="width:${46 + (i % 3) * 8}px;left:${10 + (i * 53) % 230}px;--y:${150 + (i * 37) % 70}px;animation-delay:${d.toFixed(2)}s;rotate:${(i * 47) % 60 - 30}deg">`;
       }
       for (let i = 0; i < 10; i++) h += `<i class="sp" style="left:${20 + i * 27}px;top:${60 + (i % 4) * 30}px;animation-delay:${(.9 + i * .05).toFixed(2)}s"></i>`;
     } else {
       const pos = [[118, 196], [70, 200], [166, 200], [94, 160], [142, 160]];
-      pos.slice(0, Math.min(n, 5)).forEach(([x, y], i) => { const d = i * .18; lands.push(d + .68); h += `<img class="c" src="assets/coin/coin.png" alt="" style="left:${x}px;--y:${y}px;animation-delay:${d.toFixed(2)}s">`; });
+      pos.slice(0, Math.min(n, 5)).forEach(([x, y], i) => { const d = i * .18; lands.push(d + .68); h += `<img class="c" src="assets/coin/coin.webp" alt="" style="left:${x}px;--y:${y}px;animation-delay:${d.toFixed(2)}s">`; });
     }
     const end = Math.max(...lands) + .3;
     const msg = big ? `${n}${CONFIG.unit}이라니, 두둑하구먼!` : `${CONFIG.coin} ${n}${CONFIG.unit} 받았네!`;
@@ -747,10 +1096,10 @@
   function pageContact() {
     header('sub'); tabbar('');
     const cats = [
-      ['⚠️', '오류 문의', '풀이가 안 떴나요?', '결제는 됐는데 풀이가 안 보이면 결제일시·금액과 함께 알려주세요.'],
-      ['💬', '피드백', '이렇게 바뀌면 좋겠어요', '불편했던 점, 있었으면 하는 기능을 편하게 적어주세요.'],
-      ['⭐', '리뷰 남기기', `${CONFIG.mascot} 어땠나요?`, '풀이가 얼마나 맞았는지, 좋았던 점을 들려주세요.'],
-      ['🔄', '환불 요청', `${CONFIG.coin} 환불하고 싶어요`, '결제 계정, 결제일시·금액, 결제 수단, 환불 사유를 적어주세요.']
+      ['⚠️', '오류 문의', '풀이가 안 떴나?', '결제는 됐는데 풀이가 안 보이면 결제일시·금액과 함께 알려주게.'],
+      ['💬', '피드백', '이렇게 바뀌면 좋겠네', '불편했던 점, 있었으면 하는 기능을 편하게 적어주게.'],
+      ['⭐', '리뷰 남기기', `${CONFIG.mascot} 어땠나?`, '풀이가 얼마나 맞았는지, 좋았던 점을 들려주게.'],
+      ['🔄', '환불 요청', `${CONFIG.coin} 환불하고 싶네`, '결제 계정, 결제일시·금액, 결제 수단, 환불 사유를 적어주게.']
     ];
     view.innerHTML = `<div class="page">
       <div class="mascot-wrap" style="margin:0">${mascot('smile', 'brush')}</div>
@@ -764,16 +1113,16 @@
       modal(`<h3>${e} ${t}</h3><p class="sub" style="margin:4px 0 12px">${hint}</p>
         <form id="cf">
           <input class="input" name="email" type="email" placeholder="답변 받을 이메일" required>
-          <textarea class="input" name="msg" placeholder="내용을 적어주세요" required style="margin-top:10px"></textarea>
+          <textarea class="input" name="msg" placeholder="내용을 적어주게" required style="margin-top:10px"></textarea>
           <button class="btn" style="margin-top:12px">보내기</button>
         </form>
-        <p class="notice">메일 앱이 열리지 않으면 ${CONFIG.biz.email} 로 보내주세요.</p>`, m => {
+        <p class="notice">메일 앱이 열리지 않으면 ${CONFIG.biz.email} 로 보내주게.</p>`, m => {
         $('#cf', m).onsubmit = ev => {
           ev.preventDefault();
           const f = ev.target;
           const body = `문의 유형: ${t}\n회신 이메일: ${f.email.value}\n\n${f.msg.value}`;
           location.href = `mailto:${CONFIG.biz.email}?subject=${encodeURIComponent(`[${CONFIG.brand}] ${t}`)}&body=${encodeURIComponent(body)}`;
-          closeModal(); toast('메일 앱으로 연결할게요');
+          closeModal(); toast('메일 앱으로 연결하겠네');
         };
       });
     });
@@ -832,6 +1181,10 @@
       case 'result': return pageResult(arg);
       case 'rank': return pageRank();
       case 'join': return pageJoin(arg);
+      case 'couple': return pageCouple(arg);
+      case 'cjoin': return pageCJoin(arg);
+      case 'login': kakaoLogin(); location.hash = '#/box'; return;
+      case 'add': return pageAdd(arg);
       case 'share': return pageShare(arg);
       case 'ask': return pageAsk();
       case 'box': return pageBox();

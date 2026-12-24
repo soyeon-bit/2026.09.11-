@@ -317,3 +317,99 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .item .ic.gt img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
 .item .ic.gt span{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;white-space:nowrap}
 .btn.kakao{background:#fee500;color:#191600}
+
+/* 새로 들어온 친구 호랑이 반짝 */
+.relmap .pin.new .glow{fill:#ffd56b;opacity:.0;animation:pinGlow 1.2s ease-out 3}
+.relmap .pin.new image{animation:pinPop .6s cubic-bezier(.3,1.6,.5,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes pinGlow{0%{opacity:.9;r:14}100%{opacity:0;r:30}}
+@keyframes pinPop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+
+/* ===== 커플 궁합 · 재회운 ===== */
+.tag.pink{background:#f06a86;color:#fff}
+.mode-seg{margin:6px 0 12px}.mode-seg button{font-size:15px}
+.steps{display:flex;gap:8px;justify-content:center;margin:0 0 10px}.steps span{font-size:14px;padding:4px 12px;border-radius:20px;background:#efe6d8;color:var(--ink-3)}
+.steps span.on{background:var(--accent);color:#fff}.steps span.done{background:#e3d3b8;color:var(--ink-2)}
+.pair{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0 6px}
+.pair div{text-align:center}.pair img{width:84px;height:84px;border-radius:50%;background:#fff6ea;border:3px solid #f0d9b3;display:block;margin:0 auto 6px}
+.pair b{font-size:17px}.pair .ht{font-size:30px;color:#e2566f}
+.score{font-size:64px;font-weight:700;color:var(--accent)}
+.gauge{--p:50;width:180px;height:180px;margin:6px auto 18px;border-radius:50%;background:conic-gradient(#e2566f calc(var(--p)*1%),#efe3d3 0);display:grid;place-items:center}
+.gauge .gv{width:142px;height:142px;border-radius:50%;background:var(--bg);display:grid;place-items:center;align-content:center}
+.gauge b{font-size:52px;line-height:1;color:#c43d58}.gauge small{font-size:18px;color:var(--ink-3)}
+.csec{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;margin:12px 0;word-break:keep-all}
+.csec h4{margin:0 0 6px;font-size:17px}.csec p{margin:0;color:var(--ink-2);line-height:1.7}
+.csec.warn{background:#fff4f2;border-color:#f3cfc8}
+.pill{display:inline-block;background:#fde7ec;color:#c43d58;border-radius:20px;padding:4px 12px;margin:2px 4px 2px 0;font-weight:700}
+
+.csec.lockd{position:relative;overflow:hidden}.csec.lockd p{filter:blur(5px);user-select:none}
+.csec .lk{float:right;font-size:15px}
+.free-tag{font-size:12px;color:#2f6b3a;background:#e7f1e3;border-radius:12px;padding:2px 8px;margin-left:4px;vertical-align:middle;font-weight:400}
+.pill.blur{filter:blur(5px)}
+
+/* 상황 선택 · 요약 · 심화 풀이 · 로그인 */
+.mode-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 12px}
+.mode-chips button{border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:10px 14px;font-size:15px}
+.mode-chips button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.mode-tag{display:inline-block;background:#fde7ec;color:#c43d58;border-radius:20px;padding:4px 12px;font-size:14px}
+.sumcard{background:#fffdf8;border:2px solid #e6d3b3;border-radius:22px;padding:16px 18px;margin:18px 0 6px}
+.sumcard .sh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:19px;margin:0 0 6px}.sumcard .sh span{font-size:14px;color:var(--ink-3);font-weight:400}
+.ir{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:9px 0;border-bottom:1px dashed #eadfce;font-size:15px;word-break:keep-all}.ir span{color:var(--ink-3)}
+.months{display:grid;gap:6px;margin-top:8px}.mo{display:grid;grid-template-columns:44px 74px 1fr;gap:6px;align-items:center;font-size:14px;padding:6px 8px;border-radius:10px;background:#faf6ef}
+.mo i{font-style:normal;color:#d99a2b;letter-spacing:-1px}.mo.s5,.mo.s4{background:#fff4dc}.mo.s1{background:#fdeeee}.mo span{color:var(--ink-2);word-break:keep-all}
+.dylist{display:grid;gap:8px;margin-top:8px}.dyrow{display:grid;grid-template-columns:78px 1fr;gap:10px;padding:10px;border-radius:14px;background:#faf6ef;font-size:14px}
+.dyrow .age{font-weight:700}.dyrow .age small{display:block;font-weight:400;color:var(--ink-3)}.dyrow p{margin:4px 0;color:var(--ink-2)}.dyrow small{color:var(--ink-3)}
+.dyrow.up{background:#eef6ea}.dyrow.down{background:#fbefee}.dyrow.now{outline:2px solid var(--accent)}.dyrow em{font-style:normal;background:var(--accent);color:#fff;border-radius:10px;padding:1px 7px;font-size:12px}
+.luck{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.luck div{background:#faf6ef;border-radius:12px;padding:10px}.luck span{display:block;font-size:13px;color:var(--ink-3)}.luck b{font-size:15px;word-break:keep-all}
+.login-card{display:flex;align-items:center;gap:12px;background:#fff8d6;border:1.5px solid #f3e19a;border-radius:18px;padding:14px 16px;margin:0 0 16px}
+.login-card.on{background:#fff3c4;border-color:#f0d36a}.login-card.on span{line-height:1.5}
+.login-card div{flex:1}.login-card b{display:block}.login-card span{font-size:13px;color:var(--ink-3)}
+.btn.kakao-login{width:auto;background:#fee500;color:#191600;padding:10px 14px;font-size:15px;white-space:nowrap}
+
+/* 프리미엄 리포트 */
+.rep-cover{margin:30px 0 12px;padding:26px 22px;border-radius:22px;background:linear-gradient(135deg,#3b2b25,#6b4a36);color:#fff8ec;text-align:center;box-shadow:0 10px 24px #3b2b2533}
+.rep-cover .rc-tag{display:inline-block;font-size:11px;letter-spacing:3px;border:1px solid #e8c98f;color:#e8c98f;border-radius:20px;padding:3px 12px;margin-bottom:10px}
+.rep-cover h3{margin:0 0 6px;font-size:24px}.rep-cover p{margin:0;font-size:14px;color:#e9dcc6}
+.toc{background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);padding:10px 14px;margin:0 0 14px}
+.toc a{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px dashed var(--line);color:var(--ink);text-decoration:none;font-size:15px}
+.toc a:last-child{border-bottom:0}.toc a .no{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;display:grid;place-items:center;flex:none}
+.toc a.lk{color:var(--ink-3)}.toc a.lk .no{background:#cdbfae}.toc a i{margin-left:auto;font-style:normal;font-size:13px}
+.chap summary{font-size:17px}.chno{font-size:12px;background:#f3e9da;color:var(--accent);border-radius:10px;padding:3px 8px;flex:none}
+.sech{margin:18px 0 8px;font-size:16px;color:var(--ink);border-left:4px solid var(--accent);padding-left:8px}
+.chap .body p{line-height:1.75}
+.mtab{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 4px}.mtab th,.mtab td{border:1px solid var(--line);padding:6px 4px;text-align:center}.mtab th{background:#f7efe2}.mtab td:first-child{background:#faf5ec;color:var(--ink-3);white-space:nowrap}
+.unbars{display:flex;justify-content:space-around;align-items:flex-end;height:140px;margin:10px 0;background:#faf5ec;border-radius:14px;padding:10px}
+.unbars div{display:flex;flex-direction:column;align-items:center;gap:4px}.unbars i{width:26px;background:linear-gradient(#e0a458,#c97b3a);border-radius:8px 8px 3px 3px}.unbars b{font-size:13px}.unbars small{font-size:11px;color:var(--ink-3)}
+.yrline{display:flex;justify-content:space-between;align-items:flex-end;height:96px;margin:10px 0;background:#faf5ec;border-radius:14px;padding:10px 8px}
+.yrline div{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1}.yrline i{width:60%;max-width:20px;border-radius:6px 6px 2px 2px;background:#d9c7ae}.yrline .s4 i,.yrline .s5 i{background:#c97b3a}.yrline .s1 i,.yrline .s2 i{background:#9fb0c0}.yrline small{font-size:10px;color:var(--ink-3)}
+@media print{#tabbar,.topbar,header,#shareBtn,#saveBtn,#pdfBtn,#sumSave,.toc{display:none!important}.chap{break-inside:auto;border:0}.chap .body{display:block}body{background:#fff}}
+
+.deep-tag{display:inline-block;font-size:12px;background:#3b2b25;color:#f3dfb8;border-radius:12px;padding:4px 10px;margin:2px 0 6px}.sech.big{font-size:17px;border-left:0;padding:10px 0 4px;border-bottom:2px solid #eadfce;margin-top:22px}
+
+.me-line{background:#fff6dc;border-left:4px solid #e0a458;border-radius:0 12px 12px 0;padding:10px 12px;color:var(--ink);font-size:15px}
+
+.ilju-card{margin:16px 0 4px;padding:16px 16px 14px;border-radius:18px;background:linear-gradient(135deg,#fff8e8,#fbe9cf);border:1.5px solid #e9c48a;text-align:center}
+.ilju-card .ic-tag{display:inline-block;font-size:12px;padding:3px 10px;border-radius:99px;background:var(--ink);color:#fff}
+.ilju-card .ic-gz{font-size:30px;font-weight:700;margin:6px 0 0}.ilju-card .ic-gz small{font-size:16px;color:var(--muted);margin-left:4px}
+.ilju-card .ic-title{font-family:'Nanum Pen Script',cursive;font-size:26px;color:var(--accent);margin:2px 0 8px}
+.ilju-card .ic-lock{font-size:14px;color:var(--muted);margin:0}.ilju-card .ic-go{font-size:15px;color:var(--accent);font-weight:700}
+.ilju-card .ic-teaser{font-size:14.5px;line-height:1.65;color:var(--ink);text-align:left;background:#fffdf7;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+
+.print-cover{display:none}
+.bum-letter{margin:22px 0 8px;padding:22px 20px 18px;border-radius:20px;background:#fffaf0;border:1.5px dashed #d9b98a;position:relative;font-size:16px;line-height:1.8}
+.bum-letter img{width:64px;float:right;margin:-6px -4px 4px 8px}
+.bum-letter .bl-h{font-family:'Nanum Pen Script',cursive;font-size:28px;color:var(--accent);margin-bottom:6px}
+.bum-letter p{margin:0 0 10px}.bum-letter .bl-sign{text-align:right;font-family:'Nanum Pen Script',cursive;font-size:22px;color:var(--muted);margin:6px 0 0}
+@media print{
+  .print-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:96vh;break-after:page;background:linear-gradient(160deg,#fff8e8,#f6e3c4)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-radius:0}
+  .print-cover img{width:180px;margin-bottom:18px}
+  .print-cover .pc-tag{font-size:14px;letter-spacing:.1em;color:#8a6a4a}
+  .print-cover h1{font-family:'East Sea Dokdo',cursive;font-size:50px;margin:10px 0 6px;word-break:keep-all;color:#3b2b25}
+  .print-cover .pc-gz{font-size:22px;font-weight:700;margin:0}.print-cover .pc-d{font-size:15px;color:#8a6a4a;margin:6px 0 30px}
+  .print-cover .pc-by{font-family:'Nanum Pen Script',cursive;font-size:26px;color:#b5523b}
+  .rep-cover,.ilju-card,.login-card,.btn,#iljuCard{display:none!important}
+  .bum-letter{break-inside:avoid}
+}
+
+.couple-cta{display:block;text-align:center;text-decoration:none;margin-top:16px;background:linear-gradient(135deg,#e46a7a,#d24b5f)}.couple-cta small{opacity:.85;margin-left:4px}
+
+@media print{.print-cover .pc-pair{display:flex;align-items:center;gap:14px;margin-bottom:18px}.print-cover .pc-pair img{width:120px;margin:0}.print-cover .pc-pair span{font-size:34px}#cPdf,#cShare{display:none!important}.csec{break-inside:avoid}}
