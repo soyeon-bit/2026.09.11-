@@ -1,30 +1,41 @@
 /* 서버 공통: 저장소(Upstash Redis REST 또는 개발용 메모리), 세션 쿠키, 요청/응답 도우미 */
 const crypto = require('crypto');
 
-const PACKS = [ // 가격은 서버가 정해요 (화면 값은 보여주기용)
-  { n: 1, price: 4900, name: '맛보기' },
-  { n: 3, price: 12900, name: '실속 꾸러미' },
-  { n: 5, price: 19900, name: '넉넉 꾸러미' },
-  { n: 10, price: 34900, name: '듬뿍 꾸러미' }
-];
-/* 기간 한정 할인: 서버가 이 값으로 결제 금액을 정해요 (화면은 보여주기만) */
-const EVENTS = [
-  { from: Date.parse('2027-02-01T00:00:00+09:00'), until: Date.parse('2027-02-28T23:59:59+09:00'), n: 3, price: 11900, label: '2월 한정' }
-];
+/* 풀이마다 바로 결제 (가격은 서버가 정해요 — 화면 값은 보여주기용) */
+const ITEMS = {
+  report: { price: 4900, name: '내 사주 전체 풀이' },
+  couple: { price: 9800, name: '커플 궁합' },
+  reunion: { price: 9800, name: '재회운' }
+};
+const itemOf = (kind, mode) => (kind === 'report' ? 'report' : kind === 'couple' ? (mode === 'broke' ? 'reunion' : 'couple') : null);
 const MOCK_ = process.env.MOCK_EXTERNAL === '1';
 const now = () => (MOCK_ && process.env.FAKE_NOW ? Date.parse(process.env.FAKE_NOW) : Date.now());
-function packsNow(t = now()) {
-  return PACKS.map(p => { const e = EVENTS.find(e => e.n === p.n && t >= e.from && t <= e.until); return e ? { ...p, price: e.price, was: p.price, event: e.label, until: new Date(e.until).toISOString() } : { ...p }; });
+
+/* ---------- 카카오페이 온라인 단건결제 (준비 → 승인 → 취소) ----------
+ * KAKAOPAY_SECRET_KEY: 카카오페이 개발자센터의 Secret key (테스트는 dev 키, 심사 후 운영 키)
+ * KAKAOPAY_CID: 가맹점 코드 (테스트 TC0ONETIME → 심사 후 발급받은 CID) */
+const KPAY = {
+  cid: () => process.env.KAKAOPAY_CID || 'TC0ONETIME',
+  test: () => (process.env.KAKAOPAY_CID || 'TC0ONETIME') === 'TC0ONETIME',
+  ready: () => MOCK_ || !!process.env.KAKAOPAY_SECRET_KEY
+};
+async function kakaopay(path, data) {
+  const r = await fetch('https://open-api.kakaopay.com/online/v1/payment/' + path, {
+    method: 'POST', headers: { Authorization: 'SECRET_KEY ' + process.env.KAKAOPAY_SECRET_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cid: KPAY.cid(), ...data })
+  });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error(j.error_message || j.msg || ('kakaopay ' + r.status)); err.detail = j; throw err; }
+  return j;
 }
 /* 관리자: Vercel 설정의 ADMIN_UIDS에 회원번호(k로 시작)를 쉼표로 넣어요 */
 const isAdmin = uid => !!uid && String(process.env.ADMIN_UIDS || (MOCK_ ? 'kmock1' : '')).split(',').map(x => x.trim()).includes(uid);
 const kday = (t = now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
 const GIFT = { // 회원가입 선물: 2027년 1월까지 한정
   until: Date.parse('2027-01-31T23:59:59+09:00'),
-  signup: Number(process.env.GIFT_SIGNUP ?? 0), // 가입만 해도 주는 닢 (0이면 공유해야 줌)
-  share: Number(process.env.GIFT_SHARE ?? 1)    // 가입 후 친구에게 공유하면 주는 닢 (계정당 한 번)
+  signup: Number(process.env.GIFT_SIGNUP ?? 0), // 가입만 해도 주는 무료 이용권 (0이면 공유해야 줌)
+  share: Number(process.env.GIFT_SHARE ?? 1)    // 가입 후 친구에게 공유하면 주는 무료 이용권 (계정당 한 번) — 1장 = 내 사주 전체 풀이 1회
 };
-const COST = { report: 1, couple: 2 };
 
 /* ---------- 저장소 ---------- */
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -71,13 +82,17 @@ const db = {
 };
 
 /* ---------- 세션 쿠키 (HMAC 서명) ---------- */
-const SECRET = process.env.SESSION_SECRET || 'dev-only-secret';
+/* 비밀키가 없으면 배포 서버(Vercel)에서는 로그인을 아예 막아요 — 기본값으로 돌면 누구나 가짜 로그인을 만들 수 있어서 */
+const SECRET = process.env.SESSION_SECRET || (MOCK_ || !process.env.VERCEL ? 'dev-only-secret' : '');
+const SECRET_OK = !!SECRET && (SECRET.length >= 16 || MOCK_ || !process.env.VERCEL);
 const sign = v => crypto.createHmac('sha256', SECRET).update(v).digest('base64url');
 function makeSession(uid) {
+  if (!SECRET_OK) throw new Error('SESSION_SECRET');
   const v = Buffer.from(JSON.stringify({ uid, t: Date.now() })).toString('base64url');
   return v + '.' + sign(v);
 }
 function readSession(req) {
+  if (!SECRET_OK) return null;
   const m = (req.headers.cookie || '').match(/(?:^|;\s*)sh_s=([^;]+)/);
   if (!m) return null;
   const [v, s] = m[1].split('.');
@@ -115,6 +130,7 @@ const otpOk = code => { const s = OTP_SECRET(); return !!s && /^\d{6}$/.test(Str
 function adminSession(uid) { const v = Buffer.from(JSON.stringify({ uid, exp: Date.now() + 12 * 3600e3 })).toString('base64url'); return v + '.' + sign(v + ':admin'); }
 function adminVerified(req, uid) {
   const m = (req.headers.cookie || '').match(/(?:^|;\s*)sh_a=([^;]+)/); if (!m) return false;
+  if (!SECRET_OK) return false;
   const [v, sg] = m[1].split('.'); if (!v || !sg || sg !== sign(v + ':admin')) return false;
   try { const o = JSON.parse(Buffer.from(v, 'base64url').toString()); return o.uid === uid && o.exp > Date.now(); } catch (e) { return false; }
 }
@@ -131,14 +147,14 @@ async function body(req) {
 function json(res, code, obj) { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); }
 function redirect(res, url) { res.statusCode = 302; res.setHeader('Location', url); res.end(); }
 function origin(req) { const h = req.headers['x-forwarded-host'] || req.headers.host; const p = req.headers['x-forwarded-proto'] || (h && h.startsWith('localhost') ? 'http' : 'https'); return `${p}://${h}`; }
-const MOCK = MOCK_; // 로컬 시험용: 카카오·토스 호출을 흉내내요
+const MOCK = MOCK_; // 로컬 시험용: 카카오 로그인·카카오페이 호출을 흉내내요
 
 async function me(uid) {
   const u = await db.get('user:' + uid); if (!u) return null;
-  const coins = Number(await redis(['GET', 'coins:' + uid]) || 0);
+  const tickets = Number(await redis(['GET', 'tickets:' + uid]) || 0);
   const orders = await db.list('orders:' + uid, 30);
   const giftOpen = now() <= GIFT.until;
-  return { uid, nick: u.nick, admin: isAdmin(uid), coins, viewDays: VIEW_DAYS, orders, gift: { open: giftOpen, share: GIFT.share, shared: !!u.sharedGift, until: '2027-01-31' } };
+  return { uid, nick: u.nick, admin: isAdmin(uid), tickets, viewDays: VIEW_DAYS, orders, gift: { open: giftOpen, share: GIFT.share, shared: !!u.sharedGift, until: '2027-01-31' } };
 }
 
 /* 사장님 알림 메일 (Resend): RESEND_API_KEY · NOTIFY_EMAIL을 넣으면 켜져요. 실패해도 결제에는 영향 없어요 */
@@ -153,4 +169,4 @@ async function notifyOwner(subject, text) {
   } catch (e) { return false; }
 }
 
-module.exports = { VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, PACKS, EVENTS, packsNow, now, isAdmin, kday, GIFT, COST, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };
+module.exports = { ITEMS, itemOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };

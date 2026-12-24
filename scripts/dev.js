@@ -1,5 +1,5 @@
 /* 로컬 시험 서버: public/ 정적 파일 + api/router.js 하나 (server/routes/ 처리기) (Vercel과 같은 모양)
- * MOCK_EXTERNAL=1 이면 카카오·토스를 흉내내서 키 없이 끝까지 눌러볼 수 있어요. */
+ * MOCK_EXTERNAL=1 이면 카카오 로그인·카카오페이를 흉내내서 키 없이 끝까지 눌러볼 수 있어요. */
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), pub = path.join(root, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
