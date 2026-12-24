@@ -8,8 +8,8 @@ const PACKS = [
   { n: 5, price: 19900, name: '넉넉 꾸러미' },
   { n: 10, price: 34900, name: '듬뿍 꾸러미' }
 ];
-// 카카오페이 심사 동안은 1닢만 팔아요. Vercel에 SHOW_PACKS=1 을 넣으면 3·5·10닢 묶음도 보이고 팔려요.
-const salePacks = () => (process.env.SHOW_PACKS === '1' ? PACKS : PACKS.filter(p => p.n === 1));
+// 1·3·5·10닢 네 가지를 팔아요. (급할 때 Vercel에 SHOW_PACKS=0 을 넣으면 1닢만 팔아요)
+const salePacks = () => (process.env.SHOW_PACKS === '0' ? PACKS.filter(p => p.n === 1) : PACKS);
 const UNIT_PRICE = PACKS[0].price; // 일부 쓴 묶음을 환불할 때 쓴 닢을 이 값으로 빼요
 const COIN_DAYS = 365; // 산 엽전 유효기간(일) — 약관·환불 정책과 같이 바꿔요
 /* 메뉴마다 1닢 */
@@ -39,6 +39,8 @@ async function kakaopay(path, data) {
 /* 관리자: Vercel 설정의 ADMIN_UIDS에 회원번호(k로 시작)를 쉼표로 넣어요 */
 const isAdmin = uid => !!uid && String(process.env.ADMIN_UIDS || (MOCK_ ? 'kmock1' : '')).split(',').map(x => x.trim()).includes(uid);
 const kday = (t = now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+// 가입·공유 선물은 카카오페이 심사 동안 꺼 둬요. 심사 통과 후 Vercel에 SHOW_GIFT=1 을 넣으면 켜져요.
+const giftOn = () => process.env.SHOW_GIFT === '1' && now() <= GIFT.until;
 const GIFT = { // 회원가입 선물: 2027년 1월까지 한정
   until: Date.parse('2027-01-31T23:59:59+09:00'),
   signup: Number(process.env.GIFT_SIGNUP ?? 0), // 가입만 해도 주는 닢 (0이면 공유해야 줌)
@@ -161,7 +163,7 @@ async function me(uid) {
   const u = await db.get('user:' + uid); if (!u) return null;
   const coins = Number(await redis(['GET', 'coins:' + uid]) || 0);
   const orders = await db.list('orders:' + uid, 30);
-  const giftOpen = now() <= GIFT.until;
+  const giftOpen = giftOn();
   return { uid, nick: u.nick, admin: isAdmin(uid), coins, viewDays: VIEW_DAYS, orders, gift: { open: giftOpen, share: GIFT.share, shared: !!u.sharedGift, until: '2027-01-31' } };
 }
 
@@ -177,4 +179,4 @@ async function notifyOwner(subject, text) {
   } catch (e) { return false; }
 }
 
-module.exports = { PACKS, salePacks, UNIT_PRICE, COIN_DAYS, COST, MENU_NAME, menuOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };
+module.exports = { PACKS, salePacks, giftOn, UNIT_PRICE, COIN_DAYS, COST, MENU_NAME, menuOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };

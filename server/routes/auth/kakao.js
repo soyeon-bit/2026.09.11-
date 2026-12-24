@@ -1,5 +1,5 @@
 /* 카카오 로그인: /api/auth/kakao?back=#/saju → 카카오 → 다시 여기로 (code) → 세션 쿠키 → 원래 화면 */
-const { db, redis, GIFT, now, kday, makeSession, setCookie, redirect, origin, MOCK, SECRET_OK } = require('../../lib/core');
+const { db, redis, GIFT, giftOn, now, kday, makeSession, setCookie, redirect, origin, MOCK, SECRET_OK } = require('../../lib/core');
 module.exports = async (req, res) => {
   const u = new URL(req.url, origin(req));
   const cb = origin(req) + '/api/auth/kakao';
@@ -34,7 +34,7 @@ module.exports = async (req, res) => {
   }
   const again = isNew && await db.get('withdrawn:' + uid);
   if (again) await db.set('gift:share:' + uid, Date.now()); // 탈퇴 후 30일 안 재가입: 선물 다시 안 줌
-  if (isNew && !again && GIFT.signup > 0 && now() <= GIFT.until) {
+  if (isNew && !again && GIFT.signup > 0 && giftOn()) {
     await redis(['INCRBY', 'coins:' + uid, GIFT.signup]);
     await db.push('orders:' + uid, { kind: 'gift', name: '회원가입 선물', n: GIFT.signup, price: 0, at: Date.now() });
   }
