@@ -7,7 +7,7 @@
     mascot: '범선생',
     reunion: true, // 재회운 메뉴 켜기/끄기 (false면 커플 궁합만)
     coin: '엽전',
-    unit: '닢',
+    unit: '개',
     welcomeCoins: 1, // 데모 모드 첫 방문 선물 (서버 모드는 가입 후 공유 선물)
     kakao: { jsKey: '', redirectUri: '' }, // 카카오 로그인·공유: JS 키를 넣으면 켜지네
     sync: { endpoint: '' }, // 로그인 후 서버 자동 저장 주소 (예: Cloudflare Worker / Supabase 함수)
@@ -103,7 +103,7 @@
   async function claimShareGift() {
     if (!giftOpen() || !SRV.me || SRV.me.gift.shared) return;
     const r = await api('gift/share', {});
-    if (r.ok && r.n) { await srvRefresh(); toast(`공유 선물 ${r.n}${CONFIG.unit}을 넣어줬네!`); payFx(r.n); }
+    if (r.ok && r.n) { await srvRefresh(); toast(`공유 선물 ${r.n}개를 넣어줬네!`); payFx(r.n); }
   }
 
   function toast(msg) {
@@ -146,7 +146,7 @@
     const s = store.get();
     if (kind === 'main') {
       top.className = 'top';
-      top.innerHTML = `${logo()}<div class="hpill"><a href="#/coin" style="display:flex;gap:5px;align-items:center;text-decoration:none" aria-label="내 ${CONFIG.coin} ${s.coins}${CONFIG.unit}">${IC.coin.replace('<svg', '<svg width="22" height="22"')}<span class="coin">${s.coins}</span></a><button id="menuBtn" aria-label="메뉴">${IC.menu}</button></div>`;
+      top.innerHTML = `${logo()}<div class="hpill"><a href="#/coin" style="display:flex;gap:5px;align-items:center;text-decoration:none" aria-label="내 ${CONFIG.coin} ${s.coins}개">${IC.coin.replace('<svg', '<svg width="22" height="22"')}<span class="coin">${s.coins}</span></a><button id="menuBtn" aria-label="메뉴">${IC.menu}</button></div>`;
       $('#menuBtn').onclick = openMenu;
     } else {
       top.className = 'top center';
@@ -281,7 +281,7 @@
       <section class="card hero-card">
         <div class="mascot">${mascot('smile', 'brush')}</div>
         <div class="txt"><h2>내 사주 보기</h2><p class="sub" style="font-size:18px;margin:0">성향, 연애, 궁합, 재물, 대운까지<br>약 2만 자로 풀어주지</p></div>
-        <div class="price-row"><span class="sub">${won(CONFIG.packs[0].price)}으로 전체 풀이</span><b>${CONFIG.coin} 1${CONFIG.unit}</b></div>
+        <div class="price-row"><span class="sub">${won(CONFIG.packs[0].price)}으로 전체 풀이</span><b>${CONFIG.coin} 1개</b></div>
         <a class="btn" href="#/saju" style="text-align:center;text-decoration:none">내 사주 보기</a>
       </section>
 
@@ -413,10 +413,10 @@
         <p>${report.length}장 · 약 ${Math.round(repLen / 1000).toLocaleString()}천 자 · 상담 리포트 구성</p>
       </div>
       <div class="toc">${report.map(c => `<a href="#" data-ch="${c.no}" class="${unlocked || c.no === 1 ? '' : 'lk'}"><span class="no">${c.no}</span>${c.em} ${c.title}${unlocked || c.no === 1 ? '' : ' <i>🔒</i>'}</a>`).join('')}</div>
-      ${unlocked ? '' : `<div class="card line center"><p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 1${CONFIG.unit}이면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `1${CONFIG.unit} 내고 리포트 전체 보기` : `${CONFIG.coin} 사러 가기`}</button></div>`}
+      ${unlocked ? '' : `<div class="card line center"><p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 ${CONFIG.coin} 1개면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `${CONFIG.coin} 1개로 리포트 전체 보기` : `${CONFIG.coin} 사러 가기`}</button></div>`}
       ${report.map(c => { const open = unlocked || c.no === 1; return `<details class="topic chap" id="ch${c.no}" ${c.no === 1 ? 'open' : ''} ${open ? '' : 'data-lock="1"'}>
         <summary><span class="chno">${c.no}장</span><span style="font-size:22px">${c.em}</span>${c.title}<span class="chev">${IC.down}</span></summary>
-        <div class="body ${open ? '' : 'locked'}"><div class="hl">${c.hl}</div>${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${h}</h4>${ps.map(x => `<p>${esc(bum(x))}</p>`).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>1${CONFIG.unit}</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
+        <div class="body ${open ? '' : 'locked'}"><div class="hl">${c.hl}</div>${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${h}</h4>${ps.map(x => `<p>${esc(bum(x))}</p>`).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>${CONFIG.coin} 1개</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
       </details>`; }).join('')}
       ${unlocked ? bumLetter(r, p, nowDy) : ''}
       ${unlocked ? `<details class="topic chap"><summary><span class="chno">부록</span><span style="font-size:22px">🍀</span>나만의 개운법<span class="chev">${IC.down}</span></summary><div class="body"><div class="luck">${Saju.luckGuide(r).map(([em, k, v]) => `<div><span>${em} ${k}</span><b>${v}</b></div>`).join('')}</div></div></details>
@@ -517,7 +517,7 @@
       const box = $('#iljuCard', view); if (!box) return;
       const gz = r.pillars[1].stem.ko + r.pillars[1].branch.ko, hz = r.pillars[1].stem.hz + r.pillars[1].branch.hz;
       box.innerHTML = `<div class="ilju-card"><div class="ic-tag">${esc(p.name)}님의 일주</div><div class="ic-gz">${gz}<small>(${hz})</small></div><div class="ic-title">“${esc(it.t)}”</div><p class="ic-teaser">${esc(bum(it.s))}</p>
-        ${unlocked ? `<a href="#" class="ic-go">일주 원고 전체 보기 →</a>` : `<p class="ic-lock">🔒 성격·장단점·인간관계·일 스타일까지<br>${gz} 일주 원고 전체는 <b>1${CONFIG.unit}</b>을 내면 볼 수 있네</p>`}</div>`;
+        ${unlocked ? `<a href="#" class="ic-go">일주 원고 전체 보기 →</a>` : `<p class="ic-lock">🔒 성격·장단점·인간관계·일 스타일까지<br>${gz} 일주 원고 전체는 <b>${CONFIG.coin} 1개</b>를 내면 볼 수 있네</p>`}</div>`;
       const go = $('.ic-go', box); if (go) go.onclick = e => { e.preventDefault(); const d = $('#ch3', view); d.open = true; d.scrollIntoView({ behavior: 'smooth' }); };
     } catch (e) { }
   }
@@ -571,9 +571,9 @@
     if (s.coins < cost) { toast(`${CONFIG.coin}이 모자라네. 먼저 ${CONFIG.coin}을 사오게`); location.hash = '#/coin'; return; }
     const what = item === 'report' ? '12장 심층 리포트 전체와 요약' : `${name} 풀이 전체와 요약`;
     const days = SRV && SRV.me ? SRV.me.viewDays : 365;
-    modal(`<h3>${name} 열기</h3><p class="sub">${cost}${CONFIG.unit}을 쓰고 ${what}을 여네.<br>남은 ${CONFIG.coin}: ${s.coins}${CONFIG.unit} → ${s.coins - cost}${CONFIG.unit}</p>
+    modal(`<h3>${name} 열기</h3><p class="sub">${CONFIG.coin} ${cost}개를 쓰고 ${what}을 여네.<br>남은 ${CONFIG.coin}: ${s.coins}개 → ${s.coins - cost}개</p>
       <p class="muted" style="font-size:13px;margin:8px 0 0">📅 연 날부터 <b>${days}일 동안</b> 다시 볼 수 있네. 연 뒤에는 쓴 ${CONFIG.coin}을 돌려받을 수 없네. (1장은 지금 무료로 먼저 볼 수 있네)</p>
-      <button class="btn" id="ok" style="margin-top:14px">${cost}${CONFIG.unit} 쓰고 열기</button><button class="btn ghost" id="no" style="margin-top:10px">다음에 하겠네</button>`, m => {
+      <button class="btn" id="ok" style="margin-top:14px">${CONFIG.coin} ${cost}개 쓰고 열기</button><button class="btn ghost" id="no" style="margin-top:10px">다음에 하겠네</button>`, m => {
       $('#no', m).onclick = closeModal;
       $('#ok', m).onclick = async () => {
         $('#ok', m).disabled = true;
@@ -929,7 +929,7 @@
     const locked = (em, t) => `<div class="csec lockd"><h4>${em} ${t} <span class="lk">🔒</span></h4><p>둘 사이 흐름이 여기에 자세히 나오네, 사주로 본 이유까지 알려주네</p></div>`;
     const quote = txt => `<div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${lines(bum(txt))}</div>`;
     const untilLine = srvUntil ? `<p class="view-until">📅 ${new Date(srvUntil).toLocaleDateString('ko-KR')}까지 다시 볼 수 있네</p>` : '';
-    const lock = list => `<div class="card line center"><p style="font-size:18px;margin:0 0 6px"><b>🔒 잠긴 풀이 ${list.length}가지, 마저 볼 텐가?</b></p><p class="muted" style="margin:0 0 6px;font-size:15px">${list.join(' · ')} · 한눈에 요약</p><p class="muted" style="margin:0 0 14px">${cost}${CONFIG.unit}이면 전부 열리네 · 지금 ${s.coins}${CONFIG.unit}</p><button class="btn" id="unlock">${s.coins >= cost ? `${cost}${CONFIG.unit} 내고 전부 보기` : `${CONFIG.coin} 사러 가기`}</button></div>`;
+    const lock = list => `<div class="card line center"><p style="font-size:18px;margin:0 0 6px"><b>🔒 잠긴 풀이 ${list.length}가지, 마저 볼 텐가?</b></p><p class="muted" style="margin:0 0 6px;font-size:15px">${list.join(' · ')} · 한눈에 요약</p><p class="muted" style="margin:0 0 14px">${CONFIG.coin} ${cost}개면 전부 열리네 · 지금 ${s.coins}개</p><button class="btn" id="unlock">${s.coins >= cost ? `${CONFIG.coin} ${cost}개로 전부 보기` : `${CONFIG.coin} 사러 가기`}</button></div>`;
     let body, sum;
     if (broke) {
       const R = Saju.reunion(ra, rb);
@@ -1086,7 +1086,7 @@
       <div class="card"><h3 style="margin:0 0 8px">분야별 흐름</h3>${t.parts.map(x => `<div class="row between today-part"><span><b>${x.k}</b> · ${x.text}</span><span class="stars">${st(x.star)}</span></div>`).join('')}</div>
       <div class="today-lucky"><div><small>행운 색</small><b>${t.color}</b></div><div><small>행운 숫자</small><b>${t.num}</b></div><div><small>좋은 방향</small><b>${t.dir}</b></div></div>
       <p class="muted" style="font-size:12.5px;margin-top:12px">오늘의 운세는 매일 자정에 바뀌네. 재미로 보고, 중요한 결정은 자네가 직접 하게.</p>
-      <button class="btn kshare" id="kshare" style="margin-top:12px">💬 카카오톡으로 오늘 운세 보내기</button>${giftOpen() && !(SRV && SRV.me && SRV.me.gift.shared) ? `<p class="muted center" style="font-size:12.5px;margin:6px 0 0">🎁 1월 한정 · 가입 후 처음 공유하면 1${CONFIG.unit}을 넣어주지</p>` : ''}
+      <button class="btn kshare" id="kshare" style="margin-top:12px">💬 카카오톡으로 오늘 운세 보내기</button>${giftOpen() && !(SRV && SRV.me && SRV.me.gift.shared) ? `<p class="muted center" style="font-size:12.5px;margin:6px 0 0">🎁 1월 한정 · 가입 후 처음 공유하면 엽전 1개를 선물하지</p>` : ''}
       ${CONFIG.lotto ? `<div class="grid2" style="margin-top:12px"><a class="btn dark" href="#/lotto" style="text-align:center;text-decoration:none">🎱 행운 번호 뽑기</a><a class="btn ghost" href="#/result/${p.id}" style="text-align:center;text-decoration:none">내 사주 자세히</a></div>` : `<a class="btn ghost" href="#/result/${p.id}" style="display:block;text-align:center;text-decoration:none;margin-top:12px">내 사주 자세히</a>`}`;
     }
     view.innerHTML = `<div class="page"><div class="speech-wrap"><p class="speech">오늘 하루는\n어떨지 봐주지</p></div><div class="mascot-wrap">${mascot('smile', 'fan')}</div>${body}</div>${footer()}`;
@@ -1110,7 +1110,7 @@
       body = `${s.saved.length > 1 ? whoPicker(s, p.id) : ''}
       <div class="card lotto-card">${rows.length ? rows.map((row, i) => `<div class="lotto-row${fresh && i === rows.length - 1 ? ' pop' : ''}"><span class="lotto-i">${'ABCDE'[i]}</span>${row.map(n => `<span class="ball ${ballCls(n)}">${n}</span>`).join('')}</div>`).join('') : `<p class="center muted" style="margin:18px 0">아래 버튼을 누르면 ${esc(p.name)}의 기운으로 번호 6개를 뽑아주지.</p>`}</div>
       <button class="btn" id="draw" ${lt.n >= MAX ? 'disabled' : ''}>${lt.n >= MAX ? '오늘은 다 뽑았네 · 내일 또 오게' : lt.n ? `한 줄 더 뽑기 (${lt.n}/${MAX})` : '🎱 번호 뽑기'}</button>
-      ${rows.length ? `<div class="grid2" style="margin-top:10px"><button class="btn kshare" id="kshare">💬 카카오톡 공유</button><button class="btn ghost" id="copy">번호 복사하기</button></div>${giftOpen() && !(SRV && SRV.me && SRV.me.gift.shared) ? `<p class="muted center" style="font-size:12.5px;margin:6px 0 0">🎁 1월 한정 · 가입 후 처음 공유하면 1${CONFIG.unit}을 넣어주지</p>` : ''}` : ''}
+      ${rows.length ? `<div class="grid2" style="margin-top:10px"><button class="btn kshare" id="kshare">💬 카카오톡 공유</button><button class="btn ghost" id="copy">번호 복사하기</button></div>${giftOpen() && !(SRV && SRV.me && SRV.me.gift.shared) ? `<p class="muted center" style="font-size:12.5px;margin:6px 0 0">🎁 1월 한정 · 가입 후 처음 공유하면 엽전 1개를 선물하지</p>` : ''}` : ''}
       <p class="muted" style="font-size:12.5px;margin-top:12px">자네 사주에 힘이 되는 오행의 숫자를 조금 더 자주 고를 뿐, <b>당첨과는 아무 상관이 없네.</b> 재미로만 보게. 복권은 만 19세 이상만 살 수 있고, 무리한 구매는 삼가게.</p>`;
     }
     view.innerHTML = `<div class="page"><div class="speech-wrap"><p class="speech">재미로 번호\n한번 뽑아보세</p></div><div class="mascot-wrap">${mascot('wink', 'fan')}</div>${body}</div>${footer()}`;
@@ -1168,7 +1168,7 @@
       ${s.orders.length ? `<p class="muted center" style="font-size:14px;margin-top:14px">구매·사용 내역은 <a href="#/coin">${CONFIG.coin}</a> 화면에서 볼 수 있네</p>` : ''}
     </div>`;
     const kl = $('#kLogin', view); if (kl) kl.onclick = kakaoLogin;
-    const wd = $('#wd', view); if (wd) wd.onclick = () => modal(`<h3>정말 탈퇴할 텐가?</h3><p class="sub">카카오 계정 연결, 남은 ${CONFIG.coin} <b>${store.get().coins}${CONFIG.unit}</b>, 열어본 풀이의 다시 보기 기록이 <b>바로 지워지고 되돌릴 수 없네.</b></p>
+    const wd = $('#wd', view); if (wd) wd.onclick = () => modal(`<h3>정말 탈퇴할 텐가?</h3><p class="sub">카카오 계정 연결, 남은 ${CONFIG.coin} <b>${store.get().coins}개</b>, 열어본 풀이의 다시 보기 기록이 <b>바로 지워지고 되돌릴 수 없네.</b></p>
       <p class="muted" style="font-size:13px">· 안 쓴 ${CONFIG.coin} 환불은 탈퇴 전에 ${esc(CONFIG.biz.email)}로 요청해주게<br>· 결제 기록은 전자상거래법에 따라 5년 보관 후 파기되네 (닉네임 없이)<br>· 이 기기 보관함의 사주는 보관함에서 직접 지울 수 있네</p>
       <button class="btn" id="ok" style="margin-top:12px;background:#b2452f">탈퇴하기</button><button class="btn ghost" id="no" style="margin-top:8px">그만두겠네</button>`, m => {
       $('#no', m).onclick = closeModal;
@@ -1196,24 +1196,24 @@
     view.innerHTML = `<div class="page">
       <div class="bigcoin-wrap"><img class="bigcoin" src="assets/coin/coin.webp" alt="${CONFIG.coin}"></div>
       <h1 class="big-title">${CONFIG.mascot}에게 ${CONFIG.coin} 주기</h1>
-      <p class="big-sub">1${U}으로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
-      <p class="wallet">지금 지갑 ${s.coins}${U}</p>
-      ${gift ? `<div class="gift-ban"><b>🎁 1월 한정 · 가입 선물 ${SRV.cfg.gift.share}${U}</b><span>카카오로 가입하고 친구에게 사주한잔을 공유하면 ${SRV.cfg.gift.share}${U}을 넣어주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : ''}
-      ${packList().length === 1 ? (p => `<div class="pack solo"><img class="cimg" src="assets/coin/c1.webp" alt=""><div class="solo-t"><div class="ct">${CONFIG.coin} 1${U}</div><div class="per">풀이 하나를 여는 데 1${U}</div></div><div class="solo-r"><div class="pr">${won(p.price)}</div><button class="btn small" data-i="0">구매하기</button></div></div><p class="muted center" style="font-size:12.5px;margin:8px 0 0">필요한 만큼 여러 번 살 수 있네 · 산 ${CONFIG.coin}은 ${Math.round(CONFIG.coinDays / 365)}년 동안 쓸 수 있네</p>`)(packList()[0]) : `<div class="grid2">${packList().map((p, i) => {
+      <p class="big-sub">${CONFIG.coin} 1개로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
+      <p class="wallet">지금 지갑 ${s.coins}개</p>
+      ${gift ? `<div class="gift-ban"><b>🎁 1월 한정 · ${CONFIG.coin} ${SRV.cfg.gift.share}개 선물</b><span>카카오로 가입하고 친구에게 사주한잔을 공유하면 ${SRV.cfg.gift.share}개를 넣어주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : ''}
+      ${packList().length === 1 ? (p => `<div class="pack solo"><img class="cimg" src="assets/coin/c1.webp" alt=""><div class="solo-t"><div class="ct">${CONFIG.coin} 1개</div><div class="per">풀이 하나를 여는 데 1개</div></div><div class="solo-r"><div class="pr">${won(p.price)}</div><button class="btn small" data-i="0">구매하기</button></div></div><p class="muted center" style="font-size:12.5px;margin:8px 0 0">필요한 만큼 여러 번 살 수 있네 · 산 ${CONFIG.coin}은 ${Math.round(CONFIG.coinDays / 365)}년 동안 쓸 수 있네</p>`)(packList()[0]) : `<div class="grid2">${packList().map((p, i) => {
         const per = Math.round(p.price / p.n / 10) * 10, dc = Math.round((1 - p.price / (base * p.n)) * 100);
         return `<div class="pack ${p.pop ? 'pop' : ''}">${p.pop ? '<span class="tag badge hand" style="font-size:16px">인기</span>' : ''}
           <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct"><span class="ctl">${CONFIG.coin}</span> ${p.n}개</div><div class="pr">${won(p.price)}</div>
-          <div class="dc">${dc > 0 ? dc + '% 할인' : ''}</div><div class="per">${U}당 ${won(per)}</div>
+          <div class="dc">${dc > 0 ? dc + '% 할인' : ''}</div><div class="per">1개당 ${won(per)}</div>
           <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">구매하기</button></div>`;
       }).join('')}</div>`}
       <h3 class="section-title" style="font-size:26px">${CONFIG.coin}으로 풀어볼 수 있는 메뉴</h3>
-      ${paid.map(([e, t, d, h]) => `<a class="item menu-item" href="${h}" style="text-decoration:none"><span class="mt">${CONFIG.cost.report}${U}</span><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></a>`).join('')}
+      ${paid.map(([e, t, d, h]) => `<a class="item menu-item" href="${h}" style="text-decoration:none"><span class="mt">${CONFIG.cost.report}개</span><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></a>`).join('')}
       <h3 class="section-title" style="font-size:26px">무료 메뉴</h3>
       ${free.map(([e, t, d, h]) => `<a class="item menu-item" href="${h}" style="text-decoration:none"><span class="mt free">무료</span><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></a>`).join('')}
       <details class="fold"><summary>결제 · 이용 안내</summary>
       <ul class="pay-guide">
         <li>${CONFIG.coin}은 카카오페이로 사네. 카카오로 로그인하면 산 ${CONFIG.coin}이 계정에 쌓이네.</li>
-        <li>풀이 1건을 열 때마다 1${U}이 빠지네. 점수·사주표는 무료, 자세한 풀이는 ${CONFIG.coin}을 내면 보여주지.</li>
+        <li>풀이 1건을 열 때마다 ${CONFIG.coin} 1개가 빠지네. 점수·사주표는 무료, 자세한 풀이는 ${CONFIG.coin}을 내면 보여주지.</li>
         <li>연 풀이는 연 날부터 ${SRV && SRV.me ? SRV.me.viewDays : 365}일 동안 다시 볼 수 있네. 남은 ${CONFIG.coin}과 내역은 이 화면과 보관함에서 보게.</li>
         <li>산 ${CONFIG.coin}은 구매일로부터 ${yrs}년 동안 쓸 수 있네. 현금으로 바꾸거나 남에게 줄 수는 없네.</li>
         <li>만 19세 미만은 법정대리인(부모님 등)의 동의를 받은 뒤 결제해주게.</li>
@@ -1284,12 +1284,12 @@
       pos.slice(0, Math.min(n, 5)).forEach(([x, y], i) => { const d = i * .18; lands.push(d + .68); h += `<img class="c" src="assets/coin/coin.webp" alt="" style="left:${x}px;--y:${y}px;animation-delay:${d.toFixed(2)}s">`; });
     }
     const end = Math.max(...lands) + .3;
-    const msg = big ? `${n}${CONFIG.unit}이라니, 두둑하구먼!` : `${CONFIG.coin} ${n}${CONFIG.unit} 받았네!`;
+    const msg = big ? `${n}개라니, 두둑하구먼!` : `${CONFIG.coin} ${n}개 받았네!`;
     const f = document.createElement('div');
     f.className = 'payfx';
     f.innerHTML = `<div class="card" role="dialog" aria-label="결제 완료">${h}
       <div class="msg" style="animation-delay:${end.toFixed(2)}s">${msg}</div>
-      <div class="sub" style="animation-delay:${(end + .2).toFixed(2)}s">지갑 ${coins}${CONFIG.unit} · 고맙네, 잘 쓰겠네</div>
+      <div class="sub" style="animation-delay:${(end + .2).toFixed(2)}s">지갑 ${coins}개 · 고맙네, 잘 쓰겠네</div>
       <button class="btn ok" style="animation-delay:${(end + .4).toFixed(2)}s">풀이 보러 가기</button></div>`;
     document.body.appendChild(f);
     lands.forEach(t => jingle(t));
@@ -1340,7 +1340,7 @@
       <div class="bars14">${d.days.map(x => `<div title="${x.d} ${won(x.rev)}"><i style="height:${Math.round(x.rev / mx * 100)}%"></i><small>${+x.d.slice(8)}</small></div>`).join('')}</div>
       <h3 class="section-title" style="font-size:22px">많이 열린 메뉴</h3>
       ${(() => { const nm = { report: ['🔮', '내 사주 전체 풀이'], couple: ['💑', '커플 궁합'], reunion: ['💞', '재회운'] }; const pr = d.cost || CONFIG.cost; const L = d.menus.filter(x => x.k !== 'reunion' || CONFIG.reunion).sort((a, b) => b.month - a.month || b.total - a.total); const mm = Math.max(1, ...L.map(x => x.month));
-        return `<div class="rank-menu">${L.map((x, i) => `<div><span class="no">${i + 1}</span><span class="nm">${nm[x.k][0]} ${nm[x.k][1]}</span><span class="bar"><i style="width:${Math.round(x.month / mm * 100)}%"></i></span><b>${x.month}회</b><small>${x.month * (pr[x.k] || 1)}${CONFIG.unit} · 누적 ${x.total}회</small></div>`).join('')}</div><p class="muted" style="font-size:12.5px;margin:4px 0 0">${+d.ym.slice(5)}월에 ${CONFIG.coin}을 내고 연 횟수일세.</p>`; })()}
+        return `<div class="rank-menu">${L.map((x, i) => `<div><span class="no">${i + 1}</span><span class="nm">${nm[x.k][0]} ${nm[x.k][1]}</span><span class="bar"><i style="width:${Math.round(x.month / mm * 100)}%"></i></span><b>${x.month}회</b><small>${x.month * (pr[x.k] || 1)}개 · 누적 ${x.total}회</small></div>`).join('')}</div><p class="muted" style="font-size:12.5px;margin:4px 0 0">${+d.ym.slice(5)}월에 ${CONFIG.coin}을 내고 연 횟수일세.</p>`; })()}
       <h3 class="section-title" style="font-size:22px">매출 장부 내려받기</h3>
       <div class="csv-row"><select class="input" id="csvM">${Array.from({ length: 12 }, (_, i) => { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() - i); const v = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; return `<option value="${v}">${t.getFullYear()}년 ${t.getMonth() + 1}월</option>`; }).join('')}<option value="">전체 기간</option></select><a class="btn small" id="csvGo" href="/api/admin/csv?month=${d.ym}" download>📥 엑셀(CSV) 받기</a></div>
       <p class="muted" style="font-size:12.5px;margin:4px 0 0">결제일시·주문번호·상품·금액·결제수단·환불 여부·실매출이 담겨 있네. 엑셀에서 바로 열리네.</p>
@@ -1353,18 +1353,18 @@
       <form id="gr" class="grant"><input class="input" name="to" placeholder="회원번호 (예: k12345)" required><input class="input" name="n" type="number" min="1" max="10" value="1" required><input class="input" name="why" placeholder="사유 (예: 결제 오류 보상)"><button class="btn small">지급</button></form>
       <h3 class="section-title" style="font-size:22px">최근 가입</h3>
       ${d.users.map(u => `<div class="pay-row"><div><b>${esc(u.nick)}</b><small>${esc(u.uid)}</small></div><div class="r"><small>${new Date(u.at).toLocaleString('ko-KR')}</small></div></div>`).join('') || '<p class="muted">아직 없네.</p>'}
-      <p class="notice">「환불」을 누르면 카카오페이 결제를 취소하고 그 결제로 들어간 ${CONFIG.coin}을 회수하네. 일부 쓴 묶음은 쓴 ${CONFIG.unit}을 1${CONFIG.unit} ${won(d.unit || CONFIG.packs[0].price)}으로 빼고 남은 금액만 부분 취소하네.${d.payTest ? ' 🧪 지금은 테스트 CID(TC0ONETIME)라 실제 돈은 오가지 않네.' : ''}</p>
+      <p class="notice">「환불」을 누르면 카카오페이 결제를 취소하고 그 결제로 들어간 ${CONFIG.coin}을 회수하네. 일부 쓴 묶음은 쓴 ${CONFIG.coin}을 1개 ${won(d.unit || CONFIG.packs[0].price)}으로 빼고 남은 금액만 부분 취소하네.${d.payTest ? ' 🧪 지금은 테스트 CID(TC0ONETIME)라 실제 돈은 오가지 않네.' : ''}</p>
     </div>`;
     $('#csvM', view).onchange = e => { $('#csvGo', view).href = '/api/admin/csv?month=' + e.target.value; };
     $$('[data-rf]', view).forEach(b => b.onclick = async () => {
       const id = b.dataset.rf, pl = await api('admin/refund?orderId=' + encodeURIComponent(id));
       if (!pl.ok) return toast(pl.error || '불러오지 못했네');
-      modal(`<h3>환불할까?</h3><p class="sub">주문 ${esc(id)}<br>결제 ${won(pl.paid)} · ${pl.n}${CONFIG.unit} 중 ${pl.used}${CONFIG.unit} 사용</p><p class="row between"><span>환불 금액</span><b style="font-size:22px">${won(pl.amount)}</b></p><p class="muted" style="font-size:13px">${pl.full ? '안 쓴 묶음이라 전액 취소하네.' : `쓴 ${pl.used}${CONFIG.unit}을 빼고 부분 취소하네.`} 회수할 ${CONFIG.coin}: ${pl.take}${CONFIG.unit}</p><input class="input" id="why" placeholder="환불 사유" value="고객 요청"><button class="btn" id="ok" style="margin-top:12px" ${pl.amount > 0 ? '' : 'disabled'}>환불하기</button><button class="btn ghost" id="no" style="margin-top:8px">취소</button>`, m => {
+      modal(`<h3>환불할까?</h3><p class="sub">주문 ${esc(id)}<br>결제 ${won(pl.paid)} · ${pl.n}개 중 ${pl.used}개 사용</p><p class="row between"><span>환불 금액</span><b style="font-size:22px">${won(pl.amount)}</b></p><p class="muted" style="font-size:13px">${pl.full ? '안 쓴 묶음이라 전액 취소하네.' : `쓴 ${pl.used}개를 빼고 부분 취소하네.`} 회수할 ${CONFIG.coin}: ${pl.take}개</p><input class="input" id="why" placeholder="환불 사유" value="고객 요청"><button class="btn" id="ok" style="margin-top:12px" ${pl.amount > 0 ? '' : 'disabled'}>환불하기</button><button class="btn ghost" id="no" style="margin-top:8px">취소</button>`, m => {
         $('#no', m).onclick = closeModal;
-        $('#ok', m).onclick = async () => { $('#ok', m).disabled = true; const r = await api('admin/refund', { orderId: id, reason: $('#why', m).value }); closeModal(); toast(r.ok ? `${won(r.amount)} 환불했네 (${r.take}${CONFIG.unit} 회수)` : r.error || '환불 실패'); pageAdmin(); };
+        $('#ok', m).onclick = async () => { $('#ok', m).disabled = true; const r = await api('admin/refund', { orderId: id, reason: $('#why', m).value }); closeModal(); toast(r.ok ? `${won(r.amount)} 환불했네 (${r.take}개 회수)` : r.error || '환불 실패'); pageAdmin(); };
       });
     });
-    $('#gr', view).onsubmit = async e => { e.preventDefault(); const f = e.target; const r = await api('admin/grant', { to: f.to.value.trim(), n: +f.n.value, reason: f.why.value }); toast(r.ok ? `지급했네 (지금 ${r.coins}${CONFIG.unit})` : r.error || '실패'); if (r.ok) f.reset(); };
+    $('#gr', view).onsubmit = async e => { e.preventDefault(); const f = e.target; const r = await api('admin/grant', { to: f.to.value.trim(), n: +f.n.value, reason: f.why.value }); toast(r.ok ? `지급했네 (지금 ${r.coins}개)` : r.error || '실패'); if (r.ok) f.reset(); };
   }
 
   function pageContact() {
@@ -1409,12 +1409,12 @@
     const docs = {
       terms: ['이용약관', `
         <h3>제1조 (목적)</h3><p>본 약관은 ${b.company}(이하 "회사")가 운영하는 사주 풀이 서비스 ${B}(이하 "서비스")의 이용과 관련하여 회사와 이용자의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.</p>
-        <h3>제2조 (정의)</h3><ol><li>"서비스"란 회사가 제공하는 사주 풀이 콘텐츠와 관계 지도(궁합) 등 관련 기능을 말합니다.</li><li>"이용자"란 본 약관에 따라 서비스를 이용하는 자를 말합니다.</li><li>"${CONFIG.coin}"이란 유료 풀이를 열기 위해 이용자가 카카오페이로 구매하는 서비스 내 이용권을 말합니다. 유료 풀이 1건을 열 때 1${CONFIG.unit}이 사용됩니다.</li><li>"유료 풀이"란 ${CONFIG.coin}을 사용해 여는 콘텐츠(내 사주 전체 풀이, 커플 궁합, 재회운)를 말합니다.</li><li>"콘텐츠"란 서비스가 생성하는 사주 풀이 결과물을 말합니다.</li></ol>
+        <h3>제2조 (정의)</h3><ol><li>"서비스"란 회사가 제공하는 사주 풀이 콘텐츠와 관계 지도(궁합) 등 관련 기능을 말합니다.</li><li>"이용자"란 본 약관에 따라 서비스를 이용하는 자를 말합니다.</li><li>"${CONFIG.coin}"이란 유료 풀이를 열기 위해 이용자가 카카오페이로 구매하는 서비스 내 이용권을 말합니다. 유료 풀이 1건을 열 때 1개가 사용됩니다.</li><li>"유료 풀이"란 ${CONFIG.coin}을 사용해 여는 콘텐츠(내 사주 전체 풀이, 커플 궁합, 재회운)를 말합니다.</li><li>"콘텐츠"란 서비스가 생성하는 사주 풀이 결과물을 말합니다.</li></ol>
         <h3>제3조 (약관의 효력 및 변경)</h3><p>본 약관은 서비스 화면에 게시함으로써 효력이 발생합니다. 회사는 관련 법령을 위배하지 않는 범위에서 약관을 변경할 수 있으며, 변경 시 시행일 7일 전부터(이용자에게 불리한 변경은 30일 전부터) 서비스 내 공지합니다.</p>
         <h3>제4조 (서비스의 제공)</h3><p>회사는 사주 풀이, 신년운세, 관계 지도(궁합 점수), 일일 질문 등의 서비스를 제공합니다. 서비스는 연중무휴 24시간 제공을 원칙으로 하되 점검·장애·천재지변 등으로 일시 중단될 수 있습니다.</p>
         <h3>제5조 (이용자의 의무)</h3><p>이용자는 타인의 개인정보를 도용하거나 동의 없이 입력해서는 안 되며, 콘텐츠를 영리 목적으로 무단 복제·배포하거나 서비스 운영을 방해해서는 안 됩니다.</p>
         <h3>제6조 (미성년자의 이용)</h3><p>만 19세 미만의 미성년자가 유료 풀이를 결제하려면 법정대리인(부모 등)의 동의를 받아야 합니다. 법정대리인의 동의 없이 미성년자가 결제한 경우, 미성년자 본인 또는 법정대리인은 그 결제를 취소할 수 있습니다. 다만 미성년자가 법정대리인의 동의를 받은 것처럼 속이는 등 민법상 취소가 제한되는 경우는 예외로 합니다.</p>
-        <h3>제7조 (${CONFIG.coin}의 구매와 사용)</h3><ol><li>${CONFIG.coin}의 판매 수량과 가격은 「${CONFIG.coin}」 화면에 표시합니다. (${packList().map(p => `${p.n}${CONFIG.unit} ${won(p.price)}`).join(', ')})</li><li>결제는 주식회사 카카오페이의 결제 서비스(카카오페이머니, 카카오페이에 등록한 카드)로 이루어지며, 결제가 승인되면 ${CONFIG.coin}이 이용자 계정에 들어옵니다.</li><li>유료 풀이 1건을 열 때 1${CONFIG.unit}이 사용되며, 연 풀이는 연 날부터 1년 동안 같은 계정에서 다시 볼 수 있습니다.</li><li>구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년입니다. ${CONFIG.coin}은 현금으로 바꾸거나 다른 사람에게 넘길 수 없습니다.</li><li>회사가 이벤트·보상으로 무상 제공한 ${CONFIG.coin}은 환불 대상이 아니며, 구매한 ${CONFIG.coin}보다 먼저 사용됩니다.</li><li>회사는 결제 금액을 서버에서 확인하며, 표시된 금액과 승인 금액이 다르면 그 결제를 자동으로 취소합니다.</li></ol>
+        <h3>제7조 (${CONFIG.coin}의 구매와 사용)</h3><ol><li>${CONFIG.coin}의 판매 수량과 가격은 「${CONFIG.coin}」 화면에 표시합니다. (${packList().map(p => `${p.n}개 ${won(p.price)}`).join(', ')})</li><li>결제는 주식회사 카카오페이의 결제 서비스(카카오페이머니, 카카오페이에 등록한 카드)로 이루어지며, 결제가 승인되면 ${CONFIG.coin}이 이용자 계정에 들어옵니다.</li><li>유료 풀이 1건을 열 때 1개가 사용되며, 연 풀이는 연 날부터 1년 동안 같은 계정에서 다시 볼 수 있습니다.</li><li>구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년입니다. ${CONFIG.coin}은 현금으로 바꾸거나 다른 사람에게 넘길 수 없습니다.</li><li>회사가 이벤트·보상으로 무상 제공한 ${CONFIG.coin}은 환불 대상이 아니며, 구매한 ${CONFIG.coin}보다 먼저 사용됩니다.</li><li>회사는 결제 금액을 서버에서 확인하며, 표시된 금액과 승인 금액이 다르면 그 결제를 자동으로 취소합니다.</li></ol>
         <h3>제8조 (청약철회 및 환불)</h3><ol><li>${CONFIG.coin}을 사용해 연 유료 풀이는 즉시 제공되는 디지털 콘텐츠로, 이용자가 사용 전에 이 사실을 확인한 경우 「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제2항 제5호에 따라 그 풀이에 사용한 ${CONFIG.coin}은 청약철회가 제한됩니다. 회사는 풀이의 첫 장을 무료로 제공하여 내용을 미리 확인할 수 있게 합니다.</li><li>결제 후 오류로 ${CONFIG.coin}이 들어오지 않았거나 풀이가 열리지 않은 경우, 중복 결제된 경우, 풀이가 표시·광고와 다르게 제공된 경우(그 사실을 안 날부터 30일 이내)에는 해당 금액을 전액 환불합니다.</li><li>환불은 원래 결제 수단(카카오페이) 취소로 처리하며, 환불한 만큼의 ${CONFIG.coin}은 회수합니다. 자세한 기준과 신청 방법은 환불 정책에 따릅니다.</li></ol>
         <h3>제9조 (콘텐츠의 성격 및 면책)</h3><p>서비스가 제공하는 사주 풀이는 전통 명리학 기반의 참고·오락 목적 콘텐츠로, 미래의 결과를 보장하거나 예언하지 않으며 의학·법률·재무·진로 등 전문 분야의 조언을 대체하지 않습니다. 회사의 귀책사유로 인한 손해에 대해서는 관계 법령에 따른 책임을 부담합니다.</p>
         <h3>제10조 (저작권)</h3><p>콘텐츠의 저작권은 회사에 귀속되며, 이용자는 본인이 받은 풀이를 비영리 개인적 용도로 활용·공유할 수 있습니다.</p>
@@ -1436,8 +1436,8 @@
         <h3>8. 개인정보 보호책임자</h3><p>책임자: ${b.ceo} (대표) · 이메일: ${b.email}${b.phone ? ` · 전화: ${b.phone}` : ''}</p>
         <h3>9. 변경</h3><p>본 방침이 변경되는 경우 시행일 7일 전부터 공지합니다. 본 방침은 ${b.since}부터 시행합니다.</p>`],
       refund: ['환불 정책', `
-        <p>${B}는 ${CONFIG.coin}을 묶음으로 사서, 보고 싶은 풀이를 열 때마다 1${CONFIG.unit}씩 쓰는 방식입니다. 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 아래 기준으로 환불합니다.</p>
-        <h3>상품과 가격</h3><ul>${packList().map(p => `<li>${p.name} ${p.n}${CONFIG.unit}: ${won(p.price)}</li>`).join('')}</ul><p>내 사주 전체 풀이, 커플 궁합, 재회운은 각각 1${CONFIG.unit}입니다. 구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년이며, 각 풀이의 첫 장(또는 요약·점수)은 무료로 볼 수 있습니다.</p>
+        <p>${B}는 ${CONFIG.coin}을 묶음으로 사서, 보고 싶은 풀이를 열 때마다 1개씩 쓰는 방식입니다. 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 아래 기준으로 환불합니다.</p>
+        <h3>상품과 가격</h3><ul>${packList().map(p => `<li>${p.name} ${p.n}개: ${won(p.price)}</li>`).join('')}</ul><p>내 사주 전체 풀이, 커플 궁합, 재회운은 각각 1개입니다. 구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년이며, 각 풀이의 첫 장(또는 요약·점수)은 무료로 볼 수 있습니다.</p>
         
         
         <h3>전액 환불하는 경우 (기간과 상관없이)</h3><ul><li>결제는 되었으나 오류로 ${CONFIG.coin}이 들어오지 않거나, ${CONFIG.coin}을 썼는데 풀이가 열리지 않은 경우</li><li>같은 묶음이 중복 결제된 경우</li><li>풀이 내용이 화면에 안내한 구성(장 수·항목 등)과 다르게 제공된 경우 (그 사실을 안 날부터 30일 이내)</li><li>만 19세 미만 이용자가 법정대리인 동의 없이 결제하여 취소를 요청한 경우</li></ul>

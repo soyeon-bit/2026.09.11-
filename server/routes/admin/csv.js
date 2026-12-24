@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
   const uid = readSession(req); if (!adminOk(req, uid)) return json(res, 403, { error: 'admin' });
   const month = (new URL(req.url, 'http://x').searchParams.get('month') || '').replace(/[^\d-]/g, '').slice(0, 7);
   const pays = (await db.list('payments', 100000)).filter(p => !month || KST(p.at).startsWith(month));
-  const rows = [['결제일시(한국)', '주문번호', '회원번호', '닉네임', '상품', '닢', '결제금액', '결제수단', '상태', '환불일시', '환불사유', '실매출']];
+  const rows = [['결제일시(한국)', '주문번호', '회원번호', '닉네임', '상품', '엽전 개수', '결제금액', '결제수단', '상태', '환불일시', '환불사유', '실매출']];
   let total = 0;
   for (const p of pays.reverse()) {
     const o = (await db.get('order:' + p.orderId)) || {}, u = (await db.get('user:' + p.uid)) || {};
