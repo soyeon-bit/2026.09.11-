@@ -394,6 +394,7 @@
       <h3 class="section-title"><span class="em">🌿</span>오행 균형</h3>
       ${r.counts.map((c, i) => `<div class="bar"><span class="dot" data-tip="${esc(Saju.EL_DESC[i])}">${Saju.EL[i]}</span><div class="track"><div class="fill" style="width:0;background:${colors[i]}" data-w="${(c / maxC) * 100}"></div></div><span>${c}</span></div>`).join('')}
 
+      ${(() => { const L = Saju.salGwi(r); return `<h3 class="section-title"><span class="em">🔖</span>내 사주 속 살·귀인</h3>${L.length ? `<div class="salgwi">${L.map(x => `<div class="sg"><span class="em">${x.em}</span><div><b>${x.name}<small>${x.hj}</small><span class="tag ${x.kind === '귀인' ? 'gw' : ''}">${x.where}</span></b><p>${x.easy}</p></div></div>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">살(煞)은 나쁜 게 아니라 “강하게 쓰이는 기운”이라는 뜻일세. 자세한 쓰임은 심층 리포트 6장에서 풀어주지.</p>` : `<p class="muted">눈에 띄는 살이나 귀인 없이 고르게 짜인 사주일세. 큰 굴곡 없이 내 힘으로 쌓아가는 타입이지.</p>`}`; })()}
       <h3 class="section-title"><span class="em">⭐</span>용신·기신, 운 좌표</h3>
       <p class="sub"><b class="hand" style="font-size:20px">${r.strength}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_HANJA[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀리네.</p>
       <div class="yk">
@@ -926,7 +927,8 @@
     const broke = c.mode === 'broke', open = SRV ? !!srvUntil : s.unlocked.includes(id), item = broke ? 'reunion' : 'couple', cost = CONFIG.cost[item];
     const pair = `<div class="pair"><div><img src="${tigerOf(c.a)}" alt=""><b>${esc(c.a.name)}</b></div><span class="ht">♥</span><div><img src="${tigerOf(c.b)}" alt=""><b>${esc(c.b.name)}</b></div></div>`;
     const sec = (em, t, body, cls = '') => `<div class="csec ${cls}"><h4>${em} ${t}</h4><p>${bum(body)}</p></div>`;
-    const locked = (em, t) => `<div class="csec lockd"><h4>${em} ${t} <span class="lk">🔒</span></h4><p>둘 사이 흐름이 여기에 자세히 나오네, 사주로 본 이유까지 알려주네</p></div>`;
+    const peekTxt = b => { const t = String(b || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); const cut = Math.min(t.length, Math.max(28, (t.search(/[.!?]\s/) + 1) || 40)); return [t.slice(0, cut), t.slice(cut, cut + 160) || '둘 사이 흐름이 여기에 자세히 나오네, 사주로 본 이유까지 알려주네'] };
+    const locked = (em, t, b) => { const [c1, c2] = peekTxt(b); return `<div class="csec lockd peekd"><h4>${em} ${t} <span class="lk">🔒</span></h4><div class="peek"><p class="clear">${esc(bum(c1))}</p><p class="mosaic">${esc(bum(c2))}</p><span class="lockpill">🔒 ${CONFIG.coin} 1개로 이어 읽기</span></div></div>`; };
     const quote = txt => `<div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${lines(bum(txt))}</div>`;
     const untilLine = srvUntil ? `<p class="view-until">📅 ${new Date(srvUntil).toLocaleDateString('ko-KR')}까지 다시 볼 수 있네</p>` : '';
     const lock = list => `<div class="card line center"><p style="font-size:18px;margin:0 0 6px"><b>🔒 잠긴 풀이 ${list.length}가지, 마저 볼 텐가?</b></p><p class="muted" style="margin:0 0 6px;font-size:15px">${list.join(' · ')} · 한눈에 요약</p><p class="muted" style="margin:0 0 14px">${CONFIG.coin} ${cost}개면 전부 열리네 · 지금 ${s.coins}개</p><button class="btn" id="unlock">${s.coins >= cost ? `${CONFIG.coin} ${cost}개로 전부 보기` : `${CONFIG.coin} 사러 가기`}</button></div>`;
@@ -949,7 +951,7 @@
         ${quote(R.verdict)}
         ${open ? paid.map(x => sec(x[0], x[1], lines(x[2]), x[3] || '')).join('')
           : sec('📅', '연락하기 좋은 달 <span class="free-tag">무료</span>', R.months.length ? `<span class="pill">${R.months[0]}</span> ${R.months.slice(1).map(m => `<span class="pill blur">${m}</span>`).join(' ')}<br>${lines(R.monthFirst)}<br>나머지 좋은 달과 연락하는 요령은 아래에서 풀어주지.` : lines(R.monthsMs))
-            + lock(paid.slice(1).map(x => x[1])) + paid.slice(1).map(x => locked(x[0], x[1])).join('')}`;
+            + lock(paid.slice(1).map(x => x[1])) + paid.slice(1).map(x => locked(x[0], x[1], x[2])).join('')}`;
       sum = [['재회운 점수', R.pct + '점'], ['연락하기 좋은 달', R.months.join(' · ') || '기다림'], ['하지 말 것', R.dont.split(',')[0]], ['범선생 한마디', R.verdict]];
     } else {
       const C = Saju.couple(ra, rb, c.mode);
@@ -958,7 +960,7 @@
         <p class="center" style="font-size:22px;margin:0 0 12px"><b>${C.label}</b></p>
         ${quote(C.sections[0].body)}
         ${open ? rest.map(x => sec(x.em, x.t, lines(x.body))).join('')
-          : sec(rest[0].em, rest[0].t + ' <span class="free-tag">무료</span>', lines(rest[0].body)) + lock(rest.slice(1).map(x => x.t)) + rest.slice(1).map(x => locked(x.em, x.t)).join('')}`;
+          : sec(rest[0].em, rest[0].t + ' <span class="free-tag">무료</span>', lines(rest[0].body)) + lock(rest.slice(1).map(x => x.t)) + rest.slice(1).map(x => locked(x.em, x.t, x.body)).join('')}`;
       sum = [['궁합 점수', `${C.score}점 · ${C.label}`], ['둘에게 좋은 달', C.months.join(' · ') || '하반기'], ['싸움 포인트', C.sections[3].body.split(',')[0]], ['범선생 한마디', C.sections[C.sections.length - 1].body]];
     }
     const summary = open ? `<div class="sumcard" id="sumcard"><div class="sh">📋 한눈에 요약 <span>${M[1]} ${M[3]}</span></div>${sum.map(([k, v]) => `<div class="ir"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';

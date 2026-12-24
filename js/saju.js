@@ -482,6 +482,35 @@
     };
   }
 
+
+  /* ---------- 내 사주 속 살·귀인 (무료 카드) — 쉬운 말 한 줄씩 ---------- */
+  const SG_SAMHAP_SAL = { 2: [3, 8, 10], 6: [3, 8, 10], 10: [3, 8, 10], 8: [9, 2, 4], 0: [9, 2, 4], 4: [9, 2, 4], 5: [6, 11, 1], 9: [6, 11, 1], 1: [6, 11, 1], 11: [0, 5, 7], 3: [0, 5, 7], 7: [0, 5, 7] }; // [도화, 역마, 화개]
+  const SG_CHEONEUL = [[1, 7], [0, 8], [11, 9], [11, 9], [1, 7], [0, 8], [1, 7], [2, 6], [5, 3], [5, 3]];
+  const SG_MUNCHANG = [5, 6, 8, 9, 8, 9, 11, 0, 2, 3];
+  const SG_YANGIN = { 0: 3, 2: 6, 4: 6, 6: 9, 8: 0 };
+  const SG_HONGYEOM = [6, 6, 2, 7, 4, 4, 10, 9, 0, 8];
+  const SG_BAEKHO = ['0-4', '1-7', '2-10', '3-1', '4-4', '8-10', '9-1'];
+  const SG_GOEGANG = ['6-4', '6-10', '8-4', '8-10', '4-10'];
+  const SG_POS_NAME = ['시주', '일주', '월주', '연주'];
+  function salGwi(r) {
+    const P = r.pillars, out = [];
+    const where = idxs => idxs.map(i => SG_POS_NAME[i]).join('·');
+    const findB = targets => P.map((p, i) => (!p.unknown && targets.includes(p.branch.idx)) ? i : -1).filter(i => i >= 0);
+    // 도화·역마·화개는 연지·일지 기준으로, 기준이 된 기둥 자신은 빼고 다른 기둥에서 찾아요
+    const samhap = k => [...new Set([[3, r.yearBranch], [1, r.dayBranch]].flatMap(([bi, b]) => P.map((p, i) => (i !== bi && !p.unknown && p.branch.idx === SG_SAMHAP_SAL[b][k]) ? i : -1).filter(i => i >= 0)))].sort();
+    const add = (em, name, hj, kind, idxs, easy) => { if (idxs.length) out.push({ em, name, hj, kind, where: where(idxs), easy }); };
+    add('🌟', '천을귀인', '天乙貴人', '귀인', findB(SG_CHEONEUL[r.dayStem]), '어려울 때 꼭 누군가 손을 내밀어주는, 사주에서 가장 좋은 귀인이네. 혼자 끙끙대지 말고 도움을 청하면 길이 열리지.');
+    add('📚', '문창귀인', '文昌貴人', '귀인', findB([SG_MUNCHANG[r.dayStem]]), '머리가 좋고 글·말·공부에 재주가 있는 별이네. 배운 것을 남에게 알려주는 일에서 빛나지.');
+    add('🌸', '도화살', '桃花煞', '살', samhap(0), '사람을 끄는 매력의 별이네. 인기·홍보·예술에 유리하고, 이성 인연이 많은 만큼 선을 잘 지키면 복이 되지.');
+    add('🐎', '역마살', '驛馬煞', '살', samhap(1), '한곳에 머물기보다 움직일 때 운이 트이는 별이네. 이사·출장·여행·해외와 인연이 깊지.');
+    add('🎨', '화개살', '華蓋煞', '살', samhap(2), '혼자 깊이 파고드는 예술·종교·학문의 별이네. 겉은 화려해도 속은 고독을 즐기는 편이지.');
+    add('💋', '홍염살', '紅艶煞', '살', findB([SG_HONGYEOM[r.dayStem]]), '은근하게 끌리는 매력의 별이네. 말투와 분위기만으로도 사람 마음을 움직이지.');
+    if (SG_YANGIN[r.dayStem] !== undefined) add('🗡️', '양인살', '羊刃煞', '살', findB([SG_YANGIN[r.dayStem]]), '칼처럼 날카로운 추진력의 별이네. 승부욕과 결단력이 강하니 급한 성격만 다스리면 크게 쓰이지.');
+    const bk = P.map((p, i) => (!p.unknown && SG_BAEKHO.includes(p.stem.idx + '-' + p.branch.idx)) ? i : -1).filter(i => i >= 0);
+    add('🐯', '백호살', '白虎煞', '살', bk, '호랑이처럼 강한 기운의 별이네. 위기에 강하고 카리스마가 있지만, 몸 다치는 일과 급한 결정은 조심하게.');
+    if (SG_GOEGANG.includes(r.dayStem + '-' + r.dayBranch)) add('⚡', '괴강살', '魁罡煞', '살', [1], '우두머리 기질이 강한 별이네. 리더십과 배짱이 크니, 고집만 조금 내려놓으면 큰일을 해내지.');
+    return out;
+  }
   /*@report-start — 여기부터 @report-end까지는 서버에서만 쓰는 1닢 리포트 원고예요. 배포할 때 공개 파일에서는 빠지네 */
   /* ---------- 프리미엄 리포트: 14장 심층 풀이 (상담 리포트 구성) ---------- */
   const UNSEONG = ['장생', '목욕', '관대', '건록', '제왕', '쇠', '병', '사', '묘', '절', '태', '양'];
@@ -1405,7 +1434,7 @@
   }
 
   global.Saju = {
-    TG_EASY, compute, typeOf, manual, headline, topics, premiumReport: typeof premiumReport === 'function' ? premiumReport : null, premiumReportParts, reportLength, luckGuide, compat, couple, reunion, summaryOf, askAnswer, todayLuck, luckyNumbers, relGroup, REL_GROUPS, STEM_EL,
+    TG_EASY, salGwi, compute, typeOf, manual, headline, topics, premiumReport: typeof premiumReport === 'function' ? premiumReport : null, premiumReportParts, reportLength, luckGuide, compat, couple, reunion, summaryOf, askAnswer, todayLuck, luckyNumbers, relGroup, REL_GROUPS, STEM_EL,
     STEMS, STEMS_KO, BRANCHES, BRANCHES_KO, EL, EL_HANJA, EL_NAME, EL_KEY, TG_DESC, PILLAR_DESC, EL_DESC, ANIMALS
   };
 })(typeof window !== 'undefined' ? window : globalThis);

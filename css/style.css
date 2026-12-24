@@ -12,7 +12,7 @@
   --red:#c2574a;
   --red-soft:#f9ecea;
   --dark:#3a2e29;
-  --wood:#6f9b5a; --fire:#d06e60; --earth:#bf9d66; --metal:#a9a9a9; --water:#4f6f96;
+  --wood:#6f9b5a; --fire:#d06e60; --earth:#a9825a; --metal:#d2a93a; --water:#4f6f96;
   --radius:22px;
   --brush:'East Sea Dokdo', 'Nanum Brush Script', cursive;
   --hand:var(--body);
@@ -551,3 +551,19 @@ body{word-break:keep-all;overflow-wrap:break-word}
 /* 보관함 「더보기」 (≡ 메뉴 대신) */
 .more-h{font-size:18px;margin:28px 0 10px}
 @media (max-width:360px){.tabbar .face{width:62px;height:62px;top:-22px;border-width:4px}.tabbar a{font-size:10.5px}.tabbar .hot{left:50%}}
+
+/* 사주풀이: 내 사주 속 살·귀인 */
+.salgwi{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px}
+.salgwi .sg{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.salgwi .sg .em{font-size:26px;line-height:1}
+.salgwi .sg b{font-size:16.5px}.salgwi .sg b small{font-weight:400;color:var(--ink-3,#9a8b7c);font-size:13px;margin-left:4px}
+.salgwi .sg p{margin:3px 0 0;font-size:14.5px;line-height:1.6;color:var(--ink-2)}
+.salgwi .sg .tag{display:inline-block;font-size:11.5px;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:2px;background:#f3ead9;color:#8a6a3a}
+.salgwi .sg .tag.gw{background:#fbeede;color:#b0622c}
+/* 잠긴 풀이: 첫 줄은 보여주고 나머지는 모자이크 */
+.peek{position:relative}
+.peek .clear{margin:0}
+.peek .mosaic{margin:4px 0 0;filter:blur(6px);user-select:none;pointer-events:none;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent);max-height:120px;overflow:hidden}
+.peek .lockpill{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:var(--dark);color:#fff;font-size:13px;border-radius:999px;padding:6px 14px;white-space:nowrap;box-shadow:0 4px 10px #0003}
+.csec.lockd.peekd p{filter:none}
+.body.locked.peekbody{filter:none;user-select:auto;pointer-events:auto}
