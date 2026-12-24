@@ -525,3 +525,15 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .bigcoin{width:96px}
 .bigcoin-wrap::before{width:150px;height:150px}
 .pack .ct .ctl{font-size:.6em}
+
+/* 엽전 묶음 3개 → 한 줄에 셋 */
+.packs.three{grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.packs.three .pack{padding:22px 6px 12px}
+.packs.three .pack .nm{font-size:15px}
+.packs.three .pack .cimg{height:44px}
+.packs.three .pack .ct{font-size:26px}
+.packs.three .pack .ct .ctl{font-size:.62em}
+.packs.three .pack .pr{font-size:22px}
+.packs.three .pack .dc{font-size:15px;min-height:20px}
+.packs.three .pack .per{font-size:12px;margin:4px 0 10px;letter-spacing:-.3px}
+.packs.three .pack .btn{padding:10px 0;font-size:15px}

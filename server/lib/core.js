@@ -21,10 +21,9 @@ function redact(v) {
 const PACKS = [
   { n: 1, price: 4900, name: '맛보기' },
   { n: 3, price: 12900, name: '실속 꾸러미', pop: true },
-  { n: 5, price: 19900, name: '넉넉 꾸러미' },
-  { n: 10, price: 34900, name: '듬뿍 꾸러미' }
+  { n: 5, price: 19900, name: '넉넉 꾸러미' }
 ];
-// 1·3·5·10닢 네 가지를 팔아요. (급할 때 Vercel에 SHOW_PACKS=0 을 넣으면 1닢만 팔아요)
+// 1·3·5개 세 가지를 팔아요. (급할 때 Vercel에 SHOW_PACKS=0 을 넣으면 1개만 팔아요)
 const salePacks = () => (process.env.SHOW_PACKS === '0' ? PACKS.filter(p => p.n === 1) : PACKS);
 const UNIT_PRICE = PACKS[0].price; // 일부 쓴 묶음을 환불할 때 쓴 닢을 이 값으로 빼요
 const COIN_DAYS = 365; // 산 엽전 유효기간(일) — 약관·환불 정책과 같이 바꿔요

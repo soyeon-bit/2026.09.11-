@@ -15,13 +15,12 @@
     packs: [
       { name: '맛보기', n: 1, price: 4900 },
       { name: '실속 꾸러미', n: 3, price: 12900, pop: true },
-      { name: '넉넉 꾸러미', n: 5, price: 19900 },
-      { name: '듬뿍 꾸러미', n: 10, price: 34900 }
+      { name: '넉넉 꾸러미', n: 5, price: 19900 }
     ],
     cost: { report: 1, couple: 1, reunion: 1 }, // 메뉴마다 1닢
     items: { report: '내 사주 전체 풀이', couple: '커플 궁합', reunion: '재회운' },
     coinDays: 365, // 산 엽전 유효기간 (1년)
-    showPacks: true, // 1·3·5·10닢 네 가지 판매
+    showPacks: true, // 1·3·5개 세 가지 판매
     lotto: false, // 행운 번호 뽑기 — 카카오페이 심사 동안 숨김 (서버 모드는 Vercel SHOW_LOTTO=1 이면 보임)
     biz: {
       company: '쏘내추럴', ceo: '허소연', regNo: '467-76-00421', mailOrder: '제 2023-광주동구-0271호',
@@ -1201,7 +1200,7 @@
       <p class="big-sub">${CONFIG.coin} 1개로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
       <p class="wallet">지금 지갑 ${s.coins}개</p>
       ${gift ? `<div class="gift-ban"><b>🎁 1월 한정 · ${CONFIG.coin} ${SRV.cfg.gift.share}개 선물</b><span>카카오로 가입하고 친구에게 범선생을 공유하면 ${SRV.cfg.gift.share}개를 넣어주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : ''}
-      ${packList().length === 1 ? (p => `<div class="pack solo"><img class="cimg" src="assets/coin/c1.webp" alt=""><div class="solo-t"><div class="ct">${CONFIG.coin} 1개</div><div class="per">풀이 하나를 여는 데 1개</div></div><div class="solo-r"><div class="pr">${won(p.price)}</div><button class="btn small" data-i="0">구매하기</button></div></div><p class="muted center" style="font-size:12.5px;margin:8px 0 0">필요한 만큼 여러 번 살 수 있네 · 산 ${CONFIG.coin}은 ${Math.round(CONFIG.coinDays / 365)}년 동안 쓸 수 있네</p>`)(packList()[0]) : `<div class="grid2">${packList().map((p, i) => {
+      ${packList().length === 1 ? (p => `<div class="pack solo"><img class="cimg" src="assets/coin/c1.webp" alt=""><div class="solo-t"><div class="ct">${CONFIG.coin} 1개</div><div class="per">풀이 하나를 여는 데 1개</div></div><div class="solo-r"><div class="pr">${won(p.price)}</div><button class="btn small" data-i="0">구매하기</button></div></div><p class="muted center" style="font-size:12.5px;margin:8px 0 0">필요한 만큼 여러 번 살 수 있네 · 산 ${CONFIG.coin}은 ${Math.round(CONFIG.coinDays / 365)}년 동안 쓸 수 있네</p>`)(packList()[0]) : `<div class="grid2 packs${packList().length === 3 ? ' three' : ''}">${packList().map((p, i) => {
         const per = Math.round(p.price / p.n / 10) * 10, dc = Math.round((1 - p.price / (base * p.n)) * 100);
         return `<div class="pack ${p.pop ? 'pop' : ''}">${p.pop ? '<span class="tag badge hand" style="font-size:16px">인기</span>' : ''}
           <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct"><span class="ctl">${CONFIG.coin}</span> ${p.n}개</div><div class="pr">${won(p.price)}</div>
