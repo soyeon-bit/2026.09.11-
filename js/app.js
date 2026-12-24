@@ -212,7 +212,7 @@
           <input class="input" name="minute" inputmode="numeric" maxlength="2" placeholder="분" value="${p.minute ?? ''}">
           <label class="chip" style="justify-content:center;border-radius:18px"><input type="checkbox" name="notime" ${p.hour === null ? 'checked' : ''} style="accent-color:var(--accent)"> 모름</label>
         </div>
-        <p class="muted" style="font-size:13px;margin:8px 4px 0">시간을 모르면 시주 없이 풀어주지. 정확한 풀이엔 시간이 있으면 좋네.</p>
+        <p class="muted" style="font-size:13px;margin:8px 4px 0">시간을 모르면 시주 없이 풀어주지.</p>
         ${opts.save ? `<label class="check"><input type="checkbox" name="save" ${opts.saveDefault ? 'checked' : ''}> 이 사주 저장하기</label>` : '<div style="height:20px"></div>'}
         <button class="btn" type="submit">${opts.submit || '사주 보러 가기'}</button>
       </form>`;
@@ -316,7 +316,7 @@
     return `<footer class="foot">
       <div class="links"><a href="#/terms">이용약관</a><a href="#/privacy"><b>개인정보처리방침</b></a><a href="#/refund">환불 정책</a><a href="#/contact">문의하기</a></div>
       ${fold ? `<details class="biz"><summary>사업자 정보 · ${b.company}</summary><p>${info}</p></details>` : `<p class="biz">${info}</p>`}
-      <p class="minor">만 19세 미만은 법정대리인(부모님 등)의 동의를 받은 뒤 결제해주게. 동의 없이 한 결제는 취소할 수 있네.</p>
+      <p class="minor">만 19세 미만은 법정대리인(부모님 등)의 동의를 받은 뒤 결제해주게.</p>
       <p style="margin-top:10px">사주 풀이는 전통 명리학 기반의 참고·오락 콘텐츠로, 결과를 보장하지 않네.<br>© ${new Date().getFullYear()} ${CONFIG.brand}</p>
     </footer>`;
   }
@@ -1161,7 +1161,7 @@
     view.innerHTML = `<div class="page">
       <h1 class="big-title">보관함</h1>
       <p class="big-sub">저장한 사주가 이름별로 모여 있네</p>
-      ${s.user ? `<div class="login-card on"><div><b>💛 ${esc(s.user.nick)}님 · 카카오 연결됨</b><span>${SRV ? `☁️ ${CONFIG.coin} · 결제 내역은 계정에 저장<br>🔒 사주 정보(이름·생년월일)는 이 기기에만 있네` : `☁️ 보관함 · 관계 지도 · 궁합 자동 저장 중`}<br>${s.user.syncedAt ? '마지막 저장 ' + agoText(s.user.syncedAt) : '저장 준비 완료'}</span></div><button class="btn ghost small" id="kLogout" style="width:auto;padding:8px 12px">로그아웃</button></div>` : `<div class="login-card"><div><b>카카오로 로그인하면</b><span>${SRV ? `${CONFIG.coin}과 열어본 풀이가 계정에 남네. 폰을 바꿔도 같은 생년월일을 넣으면 열려 있네<br>(사주 정보는 이 기기에만 저장)` : `폰을 바꿔도 보관함 · ${CONFIG.coin} · 관계 지도가 그대로`}</span></div><button class="btn kakao-login" id="kLogin">💛 카카오 로그인</button></div>`}
+      ${s.user ? `<div class="login-card on"><div><b>💛 ${esc(s.user.nick)}님 · 카카오 연결됨</b><span>${SRV ? `☁️ ${CONFIG.coin} · 결제 내역은 계정에 저장<br>🔒 사주 정보(이름·생년월일)는 이 기기에만 있네` : `☁️ 보관함 · 관계 지도 · 궁합 자동 저장 중`}<br>${s.user.syncedAt ? '마지막 저장 ' + agoText(s.user.syncedAt) : '저장 준비 완료'}</span></div><button class="btn ghost small" id="kLogout" style="width:auto;padding:8px 12px">로그아웃</button></div>` : `<div class="login-card"><div><b>카카오로 로그인하면</b><span>${CONFIG.coin}과 열어본 풀이가 계정에 남네.</span></div><button class="btn kakao-login" id="kLogin">카카오 로그인</button></div>`}
       ${s.saved.length ? s.saved.map(p => `<div class="item" data-id="${p.id}"><div class="ic">${p.gender === 'F' ? '👩' : '👨'}</div><div class="t"><b>${esc(p.name)}</b><small>${p.calendar === 'solar' ? '양력' : '음력'} ${p.y}.${p.m}.${p.d}${p.hour !== null ? ` ${p.hour}시` : ''} · ${s.unlocked.includes(p.id) ? '전체 풀이 열림' : '기본 풀이'}</small></div><button class="del btn ghost small" style="width:auto;padding:8px 12px" data-del="${p.id}">삭제</button></div>`).join('')
       : `<div class="empty"><div class="mascot-wrap">${mascot('sleepy', 'zzz')}</div>아직 저장된 사주가 없네.<br><br><a class="btn" href="#/saju" style="text-decoration:none">사주 입력하러 가기</a></div>`}
       ${SRV && SRV.me ? `<button class="withdraw" id="wd">회원 탈퇴</button>` : ''}
