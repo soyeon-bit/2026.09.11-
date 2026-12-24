@@ -29,6 +29,6 @@ module.exports = async (req, res) => {
   await db.set('order:' + orderId, { ...o, status: 'refunded', refundedAt: Date.now(), refundAmount: p.amount, reason: reason || '' }, PAY_KEEP_DAYS * 86400);
   await redis(['INCRBY', 'stat:refund:' + kday(), p.amount]);
   await db.push('orders:' + o.uid, { kind: 'refund', name: o.name + (p.full ? ' 환불' : ' 부분 환불'), n: -p.take, price: -p.amount, orderId, at: Date.now() });
-  await notifyOwner(`↩️ [사주한잔] ${p.amount.toLocaleString('ko-KR')}원 환불 · ${o.name}`, `환불을 처리했어요 (카카오페이 ${p.full ? '전액' : '부분'} 취소).\n\n주문번호: ${orderId}\n회원번호: ${o.uid}\n결제 ${o.amount.toLocaleString('ko-KR')}원 → 환불 ${p.amount.toLocaleString('ko-KR')}원\n회수한 엽전: ${p.take}개${p.used ? ` (이미 쓴 ${p.used}개는 1개 ${UNIT_PRICE.toLocaleString('ko-KR')}원으로 빼고 환불)` : ''}\n사유: ${reason || ''}`);
+  await notifyOwner(`↩️ [범선생] ${p.amount.toLocaleString('ko-KR')}원 환불 · ${o.name}`, `환불을 처리했어요 (카카오페이 ${p.full ? '전액' : '부분'} 취소).\n\n주문번호: ${orderId}\n회원번호: ${o.uid}\n결제 ${o.amount.toLocaleString('ko-KR')}원 → 환불 ${p.amount.toLocaleString('ko-KR')}원\n회수한 엽전: ${p.take}개${p.used ? ` (이미 쓴 ${p.used}개는 1개 ${UNIT_PRICE.toLocaleString('ko-KR')}원으로 빼고 환불)` : ''}\n사유: ${reason || ''}`);
   json(res, 200, { ok: true, ...p });
 };

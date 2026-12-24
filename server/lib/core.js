@@ -193,7 +193,7 @@ async function notifyOwner(subject, text) {
   if (!to || !env('RESEND_API_KEY')) return false;
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env('RESEND_API_KEY'), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.NOTIFY_FROM || '사주한잔 알림 <onboarding@resend.dev>', to: to.split(',').map(x => x.trim()), subject, text }) });
+      body: JSON.stringify({ from: process.env.NOTIFY_FROM || '범선생 알림 <onboarding@resend.dev>', to: to.split(',').map(x => x.trim()), subject, text }) });
     return r.ok;
   } catch (e) { return false; }
 }

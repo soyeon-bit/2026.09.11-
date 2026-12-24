@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
   const csv = '\uFEFF' + rows.map(r => r.map(cell).join(',')).join('\r\n');
   res.statusCode = 200;
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="sajuhanjan_sales_${month || 'all'}.csv"; filename*=UTF-8''${encodeURIComponent(`사주한잔_매출_${month || '전체'}.csv`)}`);
+  res.setHeader('Content-Disposition', `attachment; filename="beomseonsaeng_sales_${month || 'all'}.csv"; filename*=UTF-8''${encodeURIComponent(`범선생_매출_${month || '전체'}.csv`)}`);
   res.setHeader('Cache-Control', 'no-store');
   res.end(csv);
 };

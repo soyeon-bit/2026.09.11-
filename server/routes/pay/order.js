@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
   else {
     try {
       const r = await kakaopay('ready', {
-        partner_order_id: orderId, partner_user_id: uid, item_name: '사주한잔 ' + name, item_code: 'coin' + pack.n,
+        partner_order_id: orderId, partner_user_id: uid, item_name: '범선생 ' + name, item_code: 'coin' + pack.n,
         quantity: 1, total_amount: pack.price, tax_free_amount: 0,
         approval_url: `${base}/api/pay/approve?${q}`, cancel_url: `${base}/api/pay/cancel?${q}`, fail_url: `${base}/api/pay/fail?${q}`
       });

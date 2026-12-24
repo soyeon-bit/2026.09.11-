@@ -12,5 +12,5 @@ module.exports = async (req, res) => {
   }
   const configured = !!OTP_SECRET();
   const secret = configured ? null : b32random(20);
-  json(res, 200, { configured, verified: adminVerified(req, uid), setupSecret: secret, setupUri: secret ? `otpauth://totp/${encodeURIComponent('사주한잔:' + uid)}?secret=${secret}&issuer=${encodeURIComponent('사주한잔')}` : null });
+  json(res, 200, { configured, verified: adminVerified(req, uid), setupSecret: secret, setupUri: secret ? `otpauth://totp/${encodeURIComponent('범선생:' + uid)}?secret=${secret}&issuer=${encodeURIComponent('범선생')}` : null });
 };

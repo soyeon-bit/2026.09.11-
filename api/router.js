@@ -1,4 +1,4 @@
-/* 사주한잔 API 라우터 — Vercel Hobby 요금제는 함수 12개까지라, 모든 /api/* 요청을 이 함수 하나가 받아요.
+/* 범선생 API 라우터 — Vercel Hobby 요금제는 함수 12개까지라, 모든 /api/* 요청을 이 함수 하나가 받아요.
  * vercel.json의 rewrites가 /api/<경로>?… 를 /api/router?__p=<경로>&… 로 넘겨주고,
  * 여기서 server/routes/<경로>.js 처리기를 불러요. 손님이 보는 주소(/api/auth/kakao, /api/pay/approve 등)는 그대로예요.
  * 처리기 목록을 글자 그대로 적어둬야 Vercel이 묶어 올릴 파일을 찾을 수 있어요. */

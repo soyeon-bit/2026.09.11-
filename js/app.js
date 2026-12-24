@@ -3,7 +3,7 @@
 
   /* ===================== 설정 (운영 전 반드시 수정) ===================== */
   const CONFIG = {
-    brand: '사주한잔',
+    brand: '범선생',
     mascot: '범선생',
     reunion: true, // 재회운 메뉴 켜기/끄기 (false면 커플 궁합만)
     coin: '엽전',
@@ -405,7 +405,7 @@
       <div class="grid4">${r.daYun.map(d => `<div class="dy ${d === nowDy ? 'now' : ''}"><small>${d === nowDy ? '지금 ' : ''}${d.start}~${d.end}세</small><b>${d.ko}</b></div>`).join('')}</div>
       <p class="muted" style="font-size:13px">${r.forward ? '순행' : '역행'} · 실제 절기 시각 기준 · 나이는 한국식 세는나이</p>
 
-      ${unlocked ? `<div class="print-cover"><img src="assets/tigers/cut/t1.webp" alt=""><div class="pc-tag">사주한잔 · 상세 사주 리포트</div><h1>${esc(p.name)}님의 사주 공략집</h1><p class="pc-gz">${r.pillars[1].stem.ko}${r.pillars[1].branch.ko}(${r.pillars[1].stem.hz}${r.pillars[1].branch.hz}) 일주 · ${r.strength}</p><p class="pc-d">양력 ${r.solarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ' · 시간 모름'}</p><p class="pc-by">풀이 ${CONFIG.mascot}</p></div>` : ''}
+      ${unlocked ? `<div class="print-cover"><img src="assets/tigers/cut/t1.webp" alt=""><div class="pc-tag">범선생 · 상세 사주 리포트</div><h1>${esc(p.name)}님의 사주 공략집</h1><p class="pc-gz">${r.pillars[1].stem.ko}${r.pillars[1].branch.ko}(${r.pillars[1].stem.hz}${r.pillars[1].branch.hz}) 일주 · ${r.strength}</p><p class="pc-d">양력 ${r.solarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ' · 시간 모름'}</p><p class="pc-by">풀이 ${CONFIG.mascot}</p></div>` : ''}
       ${typeof srvUntilR !== 'undefined' && srvUntilR ? `<p class="view-until">📅 ${new Date(srvUntilR).toLocaleDateString('ko-KR')}까지 다시 볼 수 있네 · PDF로 저장해두면 계속 볼 수 있네</p>` : ''}
       <div class="rep-cover">
         <div class="rc-tag">PREMIUM REPORT</div>
@@ -966,7 +966,7 @@
     const rel = ea === eb ? 0 : ((ea + 1) % 5 === eb || (eb + 1) % 5 === ea) ? 1 : 2;
     const A = esc(c.a.name), B = esc(c.b.name);
     const score = broke ? Saju.reunion(ra, rb).pct + '점' : Saju.couple(ra, rb, c.mode).score + '점';
-    const cover = open ? `<div class="print-cover"><div class="pc-pair"><img src="${tigerOf(c.a)}" alt=""><span>♥</span><img src="${tigerOf(c.b)}" alt=""></div><div class="pc-tag">사주한잔 · ${M[3]} 리포트</div><h1>${A} ♥ ${B}</h1><p class="pc-gz">${M[3]} ${score}</p><p class="pc-d">${M[1]} ${M[2]} · ${new Date().toLocaleDateString('ko-KR')}</p><p class="pc-by">풀이 ${CONFIG.mascot}</p></div>` : '';
+    const cover = open ? `<div class="print-cover"><div class="pc-pair"><img src="${tigerOf(c.a)}" alt=""><span>♥</span><img src="${tigerOf(c.b)}" alt=""></div><div class="pc-tag">범선생 · ${M[3]} 리포트</div><h1>${A} ♥ ${B}</h1><p class="pc-gz">${M[3]} ${score}</p><p class="pc-d">${M[1]} ${M[2]} · ${new Date().toLocaleDateString('ko-KR')}</p><p class="pc-by">풀이 ${CONFIG.mascot}</p></div>` : '';
     const letter = !open ? '' : `<div class="bum-letter"><img src="assets/tigers/cut/t1.webp" alt=""><div class="bl-h">${CONFIG.mascot}의 편지</div>
       <p>${A}님, ${B}님과의 이야기를 여기까지 읽어주었구먼.</p>
       ${broke ? `<p>헤어진 인연을 다시 들여다보는 건 쉽지 않은 일일세. 그만큼 그 사람이 자네에게 큰 사람이었다는 뜻이겠지.</p>
@@ -1057,8 +1057,8 @@
       <p class="muted" style="font-size:13px;margin:6px 0 0">친구가 생일만 넣으면 자기 사주를 바로 볼 수 있네</p>
       <button class="btn ghost" id="no" style="margin-top:14px">닫기</button>`, m => {
       $('#no', m).onclick = closeModal;
-      $('#shMine', m).onclick = async () => { const mine = await mineP; closeModal(); shareOut({ title: `${p.name}님의 사주를 열어보게`, desc: '사주한잔 · 범선생이 풀어주는 내 사주', image: 'assets/tigers/cut/t1.webp', text: `${p.name}${josaIGA(p.name)} 사주를 봤다네! 🔮\n어떤 사람인지 궁금하면 눌러보게.`, url: mine }); };
-      $('#shFriend', m).onclick = () => { closeModal(); shareOut({ title: '범선생이 자네 사주를 봐준다네', desc: '생일만 넣으면 바로 · 사주한잔', image: 'assets/tigers/cut/t3.webp', text: `${CONFIG.mascot}이 사주를 공짜로 봐준다네! 🐯\n생일만 넣으면 자네가 어떤 사람인지 알려주지.`, url: home }); };
+      $('#shMine', m).onclick = async () => { const mine = await mineP; closeModal(); shareOut({ title: `${p.name}님의 사주를 열어보게`, desc: '범선생 · 생일만 넣으면 봐주는 내 사주', image: 'assets/tigers/cut/t1.webp', text: `${p.name}${josaIGA(p.name)} 사주를 봤다네! 🔮\n어떤 사람인지 궁금하면 눌러보게.`, url: mine }); };
+      $('#shFriend', m).onclick = () => { closeModal(); shareOut({ title: '범선생이 자네 사주를 봐준다네', desc: '생일만 넣으면 바로 봐주지 · 사주·궁합·신년운세', image: 'assets/og.jpg', text: `${CONFIG.mascot}이 사주를 공짜로 봐준다네! 🐯\n생일만 넣으면 자네가 어떤 사람인지 알려주지.`, url: home }); };
     });
   }
 
@@ -1091,7 +1091,7 @@
     }
     view.innerHTML = `<div class="page"><div class="speech-wrap"><p class="speech">오늘 하루는\n어떨지 봐주지</p></div><div class="mascot-wrap">${mascot('smile', 'fan')}</div>${body}</div>${footer()}`;
     const w = $('#who', view); if (w) w.onchange = () => { localStorage.setItem('todayWho', w.value); pageToday(); };
-    const ks = $('#kshare', view); if (ks && p) ks.onclick = () => { const t = Saju.todayLuck(Saju.compute(p), d); shareOut({ title: `오늘 운세 ${t.score}점 · 사주한잔`, desc: `${CONFIG.mascot}: ${t.line.split('. ')[0]}.`, image: 'assets/tigers/cut/t3.webp', text: `☀️ ${ds} 오늘의 운세 ${t.score}점\n${CONFIG.mascot}: ${t.line}\n\n자네 운세도 무료로 봐주지 👇`, url: `${location.origin}${location.pathname}#/today` }); };
+    const ks = $('#kshare', view); if (ks && p) ks.onclick = () => { const t = Saju.todayLuck(Saju.compute(p), d); shareOut({ title: `오늘 운세 ${t.score}점 · 범선생`, desc: `${CONFIG.mascot}: ${t.line.split('. ')[0]}.`, image: 'assets/tigers/cut/t3.webp', text: `☀️ ${ds} 오늘의 운세 ${t.score}점\n${CONFIG.mascot}: ${t.line}\n\n자네 운세도 무료로 봐주지 👇`, url: `${location.origin}${location.pathname}#/today` }); };
   }
 
   /* ===================== 행운 번호 뽑기 (무료 · 재미용) ===================== */
@@ -1116,7 +1116,7 @@
     view.innerHTML = `<div class="page"><div class="speech-wrap"><p class="speech">재미로 번호\n한번 뽑아보세</p></div><div class="mascot-wrap">${mascot('wink', 'fan')}</div>${body}</div>${footer()}`;
     const w = $('#who', view); if (w) w.onchange = () => { localStorage.setItem('todayWho', w.value); pageLotto(); };
     const dr = $('#draw', view); if (dr) dr.onclick = () => { lt.n = Math.min(MAX, lt.n + 1); localStorage.setItem('lotto', JSON.stringify(lt)); pageLotto(true); };
-    const ks = $('#kshare', view); if (ks) ks.onclick = () => { const t = $$('.lotto-row', view).map(r => $$('.ball', r).map(b => b.textContent).join(' ')).join('\n'); shareOut({ title: '범선생이 뽑아준 행운 번호 · 사주한잔', desc: '재미로 뽑는 번호 6개 · 자네 것도 뽑아보게', image: 'assets/tigers/cut/t5.webp', text: `🎱 ${CONFIG.mascot}이 뽑아준 오늘의 행운 번호 (재미로만!)\n${t}\n\n자네 사주로도 뽑아보게 👇`, url: `${location.origin}${location.pathname}#/lotto` }); };
+    const ks = $('#kshare', view); if (ks) ks.onclick = () => { const t = $$('.lotto-row', view).map(r => $$('.ball', r).map(b => b.textContent).join(' ')).join('\n'); shareOut({ title: '범선생이 뽑아준 행운 번호', desc: '재미로 뽑는 번호 6개 · 자네 것도 뽑아보게', image: 'assets/tigers/cut/t5.webp', text: `🎱 ${CONFIG.mascot}이 뽑아준 오늘의 행운 번호 (재미로만!)\n${t}\n\n자네 사주로도 뽑아보게 👇`, url: `${location.origin}${location.pathname}#/lotto` }); };
     const cp = $('#copy', view); if (cp) cp.onclick = () => { const t = $$('.lotto-row', view).map(r => $$('.ball', r).map(b => b.textContent).join(' ')).join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('번호를 복사했네'), () => toast(t)); };
   }
 
@@ -1198,7 +1198,7 @@
       <h1 class="big-title">${CONFIG.mascot}에게 ${CONFIG.coin} 주기</h1>
       <p class="big-sub">${CONFIG.coin} 1개로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
       <p class="wallet">지금 지갑 ${s.coins}개</p>
-      ${gift ? `<div class="gift-ban"><b>🎁 1월 한정 · ${CONFIG.coin} ${SRV.cfg.gift.share}개 선물</b><span>카카오로 가입하고 친구에게 사주한잔을 공유하면 ${SRV.cfg.gift.share}개를 넣어주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : ''}
+      ${gift ? `<div class="gift-ban"><b>🎁 1월 한정 · ${CONFIG.coin} ${SRV.cfg.gift.share}개 선물</b><span>카카오로 가입하고 친구에게 범선생을 공유하면 ${SRV.cfg.gift.share}개를 넣어주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : ''}
       ${packList().length === 1 ? (p => `<div class="pack solo"><img class="cimg" src="assets/coin/c1.webp" alt=""><div class="solo-t"><div class="ct">${CONFIG.coin} 1개</div><div class="per">풀이 하나를 여는 데 1개</div></div><div class="solo-r"><div class="pr">${won(p.price)}</div><button class="btn small" data-i="0">구매하기</button></div></div><p class="muted center" style="font-size:12.5px;margin:8px 0 0">필요한 만큼 여러 번 살 수 있네 · 산 ${CONFIG.coin}은 ${Math.round(CONFIG.coinDays / 365)}년 동안 쓸 수 있네</p>`)(packList()[0]) : `<div class="grid2">${packList().map((p, i) => {
         const per = Math.round(p.price / p.n / 10) * 10, dc = Math.round((1 - p.price / (base * p.n)) * 100);
         return `<div class="pack ${p.pop ? 'pop' : ''}">${p.pop ? '<span class="tag badge hand" style="font-size:16px">인기</span>' : ''}
@@ -1222,7 +1222,7 @@
       ${SRV && SRV.me && s.orders.length ? `<details class="fold"><summary>구매 · 사용 내역 (${s.orders.length}건)</summary>${s.orders.map(o => `<div class="row between" style="padding:8px 4px;border-bottom:1px solid var(--line)"><span>${o.date} · ${esc(o.name)}${o.orderId && o.kind === 'pay' ? ` <a class="ord-ask" href="${orderMail(o)}">문의</a>` : ''}</span><b>${o.price ? won(o.price) : (o.n > 0 ? '+' : '') + (o.n || 0) + U}</b></div>`).join('')}<p class="muted" style="font-size:13px;margin-top:8px">결제·환불 문의는 이메일(${esc(CONFIG.biz.email)})로 받네. 「문의」를 누르면 주문번호가 적힌 메일이 열리네.</p></details>` : ''}
     </div>${footer()}`;
     $$('.pack button', view).forEach(b => b.onclick = () => checkout(packList()[+b.dataset.i]));
-    const gg = $('#giftGo', view); if (gg) gg.onclick = () => { if (!SRV.me) return kakaoLogin(); shareOut({ title: '범선생이 자네 사주를 봐준다네', desc: '생일만 넣으면 바로 · 사주한잔', image: 'assets/tigers/cut/t3.webp', text: `${CONFIG.mascot}이 사주를 봐준다네! 🐯\n생일만 넣으면 자네가 어떤 사람인지 알려주지.`, url: `${location.origin}${location.pathname}#/saju` }); };
+    const gg = $('#giftGo', view); if (gg) gg.onclick = () => { if (!SRV.me) return kakaoLogin(); shareOut({ title: '범선생이 자네 사주를 봐준다네', desc: '생일만 넣으면 바로 봐주지 · 사주·궁합·신년운세', image: 'assets/og.jpg', text: `${CONFIG.mascot}이 사주를 봐준다네! 🐯\n생일만 넣으면 자네가 어떤 사람인지 알려주지.`, url: `${location.origin}${location.pathname}#/saju` }); };
   }
 
   /* 엽전 묶음 결제 (카카오페이 단건결제: 준비 → 결제 화면 → 승인) */
@@ -1318,7 +1318,7 @@
       view.innerHTML = `<div class="page admin"><h1 class="big-title" style="font-size:28px">🔐 2단계 인증</h1>
         ${o.configured ? `<p class="big-sub">휴대폰 인증 앱(Google OTP 등)의 6자리를 넣어주게. 12시간 동안 유지되네.</p>
         <form id="otpF" class="otp"><input class="input" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required><button class="btn">확인</button></form>`
-        : `<p class="big-sub">처음 한 번만 설정하면 되네.</p><div class="otp-setup"><p>① 휴대폰에 <b>Google OTP</b>(Google Authenticator) 앱 설치<br>② 앱에서 <b>＋ → 설정 키 입력</b> · 계정 이름 <b>사주한잔</b> · 키:</p><code>${esc(o.setupSecret.replace(/(.{4})/g, '$1 ').trim())}</code><p>③ 같은 키를 Vercel 설정의 <b>ADMIN_TOTP_SECRET</b>에 넣고 Redeploy<br>④ 다시 이 화면에 오면 6자리를 물어보네</p><p class="muted" style="font-size:12.5px">이 키는 새로고침할 때마다 바뀌네. 앱과 Vercel에 <b>같은 키</b>를 넣어야 하네. 키를 남에게 보여주지 말게.</p></div>`}
+        : `<p class="big-sub">처음 한 번만 설정하면 되네.</p><div class="otp-setup"><p>① 휴대폰에 <b>Google OTP</b>(Google Authenticator) 앱 설치<br>② 앱에서 <b>＋ → 설정 키 입력</b> · 계정 이름 <b>범선생</b> · 키:</p><code>${esc(o.setupSecret.replace(/(.{4})/g, '$1 ').trim())}</code><p>③ 같은 키를 Vercel 설정의 <b>ADMIN_TOTP_SECRET</b>에 넣고 Redeploy<br>④ 다시 이 화면에 오면 6자리를 물어보네</p><p class="muted" style="font-size:12.5px">이 키는 새로고침할 때마다 바뀌네. 앱과 Vercel에 <b>같은 키</b>를 넣어야 하네. 키를 남에게 보여주지 말게.</p></div>`}
       </div>`;
       const f = $('#otpF', view); if (f) f.onsubmit = async e => { e.preventDefault(); const r = await api('admin/otp', { code: f.c.value.trim() }); if (r.ok) pageAdmin(); else toast(r.error || '번호가 맞지 않네'); };
       return;
@@ -1436,7 +1436,7 @@
         <h3>8. 개인정보 보호책임자</h3><p>책임자: ${b.ceo} (대표) · 이메일: ${b.email}${b.phone ? ` · 전화: ${b.phone}` : ''}</p>
         <h3>9. 변경</h3><p>본 방침이 변경되는 경우 시행일 7일 전부터 공지합니다. 본 방침은 ${b.since}부터 시행합니다.</p>`],
       refund: ['환불 정책', `
-        <p>${B}는 ${CONFIG.coin}을 묶음으로 사서, 보고 싶은 풀이를 열 때마다 1개씩 쓰는 방식입니다. 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 아래 기준으로 환불합니다.</p>
+        <p>${B}은 ${CONFIG.coin}을 묶음으로 사서, 보고 싶은 풀이를 열 때마다 1개씩 쓰는 방식입니다. 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 아래 기준으로 환불합니다.</p>
         <h3>상품과 가격</h3><ul>${packList().map(p => `<li>${p.name} ${p.n}개: ${won(p.price)}</li>`).join('')}</ul><p>내 사주 전체 풀이, 커플 궁합, 재회운은 각각 1개입니다. 구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년이며, 각 풀이의 첫 장(또는 요약·점수)은 무료로 볼 수 있습니다.</p>
         
         
