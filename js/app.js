@@ -145,18 +145,18 @@
     const s = store.get();
     if (kind === 'main') {
       top.className = 'top';
-      top.innerHTML = `${logo()}<div class="hpill"><a href="#/coin" style="display:flex;gap:5px;align-items:center;text-decoration:none" aria-label="내 ${CONFIG.coin} ${s.coins}개">${IC.coin.replace('<svg', '<svg width="22" height="22"')}<span class="coin">${s.coins}</span></a><button id="menuBtn" aria-label="메뉴">${IC.menu}</button></div>`;
-      $('#menuBtn').onclick = openMenu;
+      top.innerHTML = `${logo()}<div class="hpill"><a href="#/coin" style="display:flex;gap:5px;align-items:center;text-decoration:none" aria-label="내 ${CONFIG.coin} ${s.coins}개">${IC.coin.replace('<svg', '<svg width="22" height="22"')}<span class="coin">${s.coins}</span></a></div>`; // ≡ 메뉴 없음: 메뉴는 하단 바 5칸 + 보관함의 「더보기」로
     } else {
       top.className = 'top center';
       top.innerHTML = `<button class="iconbtn left" aria-label="뒤로" onclick="history.length>1?history.back():location.hash='#/'">${IC.back}</button>${logo()}<a class="iconbtn right" href="#/" aria-label="홈">${IC.home.replace('<svg', '<svg width="26" height="26"')}</a>`;
     }
   }
   function tabbar(active) {
-    // 떠 있는 범선생 바: 홈 · 범선생(사주풀이) · 엽전 — 관계 지도·보관함 등은 ≡ 메뉴에
-    $('#tabbar').innerHTML = `<a href="#/" class="${active === '' ? 'on' : ''}">${IC.home}<span>홈</span></a>`
+    // 떠 있는 범선생 바: 홈 · 관계 지도 · 범선생(사주풀이) · 보관함 · 엽전 (≡ 메뉴 없음)
+    const t = (r, l, ic, hot) => `<a href="#/${r}" class="${active === r ? 'on' : ''}">${hot ? '<span class="hot">HOT</span>' : ''}${ic}<span>${l}</span></a>`;
+    $('#tabbar').innerHTML = t('', '홈', IC.home) + t('rank', '관계 지도', IC.star, true)
       + `<a href="#/saju" class="mid ${active === 'saju' ? 'on' : ''}" aria-label="사주풀이"><i class="face"></i><span>사주풀이</span></a>`
-      + `<a href="#/coin" class="${active === 'coin' ? 'on' : ''}">${IC.coin}<span>${CONFIG.coin}</span></a>`;
+      + t('box', '보관함', IC.box) + t('coin', CONFIG.coin, IC.coin);
   }
 
   function openMenu() {
@@ -1164,6 +1164,9 @@
       ${s.user ? `<div class="login-card on"><div><b>💛 ${esc(s.user.nick)}님 · 카카오 연결됨</b><span>${SRV ? `☁️ ${CONFIG.coin} · 결제 내역은 계정에 저장<br>🔒 사주 정보(이름·생년월일)는 이 기기에만 있네` : `☁️ 보관함 · 관계 지도 · 궁합 자동 저장 중`}<br>${s.user.syncedAt ? '마지막 저장 ' + agoText(s.user.syncedAt) : '저장 준비 완료'}</span></div><button class="btn ghost small" id="kLogout" style="width:auto;padding:8px 12px">로그아웃</button></div>` : `<div class="login-card"><div><b>카카오로 로그인하면</b><span>${CONFIG.coin}과 열어본 풀이가 계정에 남네.</span></div><button class="btn kakao-login" id="kLogin">카카오 로그인</button></div>`}
       ${s.saved.length ? s.saved.map(p => `<div class="item" data-id="${p.id}"><div class="ic">${p.gender === 'F' ? '👩' : '👨'}</div><div class="t"><b>${esc(p.name)}</b><small>${p.calendar === 'solar' ? '양력' : '음력'} ${p.y}.${p.m}.${p.d}${p.hour !== null ? ` ${p.hour}시` : ''} · ${s.unlocked.includes(p.id) ? '전체 풀이 열림' : '기본 풀이'}</small></div><button class="del btn ghost small" style="width:auto;padding:8px 12px" data-del="${p.id}">삭제</button></div>`).join('')
       : `<div class="empty"><div class="mascot-wrap">${mascot('sleepy', 'zzz')}</div>아직 저장된 사주가 없네.<br><br><a class="btn" href="#/saju" style="text-decoration:none">사주 입력하러 가기</a></div>`}
+      <h3 class="more-h">더보기</h3>
+      ${[['#/couple', '💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합'], ['#/today', '☀️', '오늘의 운세'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ...(CONFIG.lotto ? [['#/lotto', '🎱', '행운 번호 뽑기']] : []), ['#/contact', '✉️', '문의하기'], ...(SRV && SRV.me && SRV.me.admin ? [['#/admin', '🛠️', '관리자']] : []), ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
+        .map(([h, e, t]) => `<a class="item" href="${h}" style="text-decoration:none"><div class="ic">${e}</div><div class="t"><b>${t}</b></div>${IC.chev}</a>`).join('')}
       ${SRV && SRV.me ? `<button class="withdraw" id="wd">회원 탈퇴</button>` : ''}
       ${s.orders.length ? `<p class="muted center" style="font-size:14px;margin-top:14px">구매·사용 내역은 <a href="#/coin">${CONFIG.coin}</a> 화면에서 볼 수 있네</p>` : ''}
     </div>`;
@@ -1175,7 +1178,7 @@
       $('#ok', m).onclick = async () => { const r = await api('auth/withdraw', {}); closeModal(); if (r.ok) { await srvRefresh(); toast('탈퇴했네. 그동안 고마웠네'); location.hash = '#/'; } else toast('잠시 뒤 다시 해주게'); };
     });
     const ko = $('#kLogout', view); if (ko) ko.onclick = () => ask(SRV ? `로그아웃할까? ${CONFIG.coin}과 결제 내역은 계정에 남아 있네.` : '로그아웃할까? 저장된 내용은 서버에 남아 있네.', async () => { if (SRV) { await api('auth/logout', {}); await srvRefresh(); } else store.set(s => s.user = null); toast('로그아웃했네'); route(); });
-    $$('.item', view).forEach(el => el.addEventListener('click', e => {
+    $$('.item[data-id]', view).forEach(el => el.addEventListener('click', e => {
       if (e.target.dataset.del) {
         const id = e.target.dataset.del; ask('이 사주를 삭제할까?', () => { store.set(s => { s.saved = s.saved.filter(x => x.id !== id); }); route(); });
         return;
