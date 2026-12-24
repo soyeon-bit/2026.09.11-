@@ -257,7 +257,7 @@
     try { el = Saju.STEM_EL[Saju.compute(p).dayStem]; } catch (e) {}
     return `assets/tigers/face/${TIGER_EL[el]}.webp`;
   }
-  function lines(t) { return String(t).replace(/([.!?,])\s+(?=\S)/g, '$1<br>'); } // 문장 끝과 쉼표 뒤마다 줄바꿈
+  function lines(t) { return String(t).replace(/([.!?])\s+(?=\S)/g, '$1<br>'); } // 문장 끝에서만 줄바꿈 (쉼표로 이어지는 나열·연결은 한 줄로 이어 씀)
   function profileLabel(p) { return `${p.gender === 'F' ? '👩' : '👨'} ${esc(p.name)} <span class="muted">${String(p.y).slice(2)}.${String(p.m).padStart(2, '0')}.${String(p.d).padStart(2, '0')}${p.calendar !== 'solar' ? '(음)' : ''}</span>`; }
   function findProfile(id) { const s = store.get(); return s.saved.find(p => p.id === id) || s.temp[id] || (s.room && s.room.me.id === id ? s.room.me : null); }
 
@@ -414,11 +414,10 @@
         <p>${report.length}장 · 약 ${Math.round(repLen / 1000).toLocaleString()}천 자 · 상담 리포트 구성</p>
       </div>
       <div class="toc">${report.map(c => `<a href="#" data-ch="${c.no}" class="${unlocked || c.no === 1 ? '' : 'lk'}"><span class="no">${c.no}</span>${c.em} ${c.title}${unlocked || c.no === 1 ? '' : ' <i>🔒</i>'}</a>`).join('')}</div>
-      ${unlocked ? '' : `<div class="card line center"><p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 ${CONFIG.coin} 1개면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `${CONFIG.coin} 1개로 리포트 전체 보기` : `${CONFIG.coin} 사러 가기`}</button></div>`}
       ${report.map(c => { const open = unlocked || c.no === 1; return `<details class="topic chap" id="ch${c.no}" ${c.no === 1 ? 'open' : ''} ${open ? '' : 'data-lock="1"'}>
         <summary><span class="chno">${c.no}장</span><span style="font-size:22px">${c.em}</span>${c.title}<span class="chev">${IC.down}</span></summary>
         <div class="body ${open ? '' : 'locked'}"><div class="hl">${c.hl}</div>${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${h}</h4>${ps.map(x => `<p>${esc(bum(x))}</p>`).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>${CONFIG.coin} 1개</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
-      </details>`; }).join('')}
+      </details>${c.no === 1 && !unlocked ? `<div class="card line center">${report[1] ? `<div class="teaser"><small>${report[1].no}장 미리보기 · ${report[1].em} ${esc(report[1].title)}</small><p>${esc(bum(report[1].secs[0][1][0] || ''))}</p></div>` : ''}<p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 ${CONFIG.coin} 1개면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `${CONFIG.coin} 1개로 리포트 전체 보기` : `${CONFIG.coin} 사러 가기`}</button></div>` : ''}`; }).join('')}
       ${unlocked ? bumLetter(r, p, nowDy) : ''}
       ${unlocked ? `<details class="topic chap"><summary><span class="chno">부록</span><span style="font-size:22px">🍀</span>나만의 개운법<span class="chev">${IC.down}</span></summary><div class="body"><div class="luck">${Saju.luckGuide(r).map(([em, k, v]) => `<div><span>${em} ${k}</span><b>${v}</b></div>`).join('')}</div></div></details>
       <button class="btn ghost" id="pdfBtn" style="margin-top:12px">📄 리포트 PDF로 저장</button>` : ''}
@@ -935,22 +934,22 @@
     if (broke) {
       const R = Saju.reunion(ra, rb);
       const paid = [
-        ['📅', '연락하기 좋은 달', R.months.length ? R.months.map(m => `<span class="pill">${m}</span>`).join(' ') : '올해는 기다리는 게 답일세'],
+        ['📅', '연락하기 좋은 달', (R.months.length ? R.months.map(m => `<span class="pill">${m}</span>`).join(' ') + '<br>' : '') + lines(R.monthsMs)],
         ['💭', '그 사람 마음', R.heart],
         ['📖', '사주로 본 헤어진 이유', R.why],
         ['🔍', '두 사람의 오행 관계', R.relMs],
         ['💬', '두 사람의 연애 스타일', R.styleMs],
-        ['🔗', '남아 있는 인연의 끈', R.tie.length ? R.tie.join(' · ') + '이 둘을 아직 잇고 있네' : '사주로 묶인 끈은 가는 편일세, 노력으로 이어야 하는 사이'],
+        ['🔗', '남아 있는 인연의 끈', (R.tie.length ? `<b>${R.tie.join(' · ')}</b>이 둘을 아직 잇고 있네. ` : '') + R.tieMs],
         ['🔁', '다시 만나면 조심할 점', R.again],
-        ['🙅', '하지 말아야 할 것', R.dont, 'warn'],
+        ['🙅', '하지 말아야 할 것', R.dontMs, 'warn'],
         ['🌸', '새 인연이 오는 때', R.newLove]
       ];
       body = `<p class="big-sub" style="margin-top:4px">재회운 점수</p>
         <div class="gauge" style="--p:${R.pct}"><div class="gv"><b>${R.pct}</b><small>점</small></div></div>
         ${quote(R.verdict)}
         ${open ? paid.map(x => sec(x[0], x[1], lines(x[2]), x[3] || '')).join('')
-          : sec('📅', '연락하기 좋은 달 <span class="free-tag">무료</span>', R.months.length ? `<span class="pill">${R.months[0]}</span> ${R.months.slice(1).map(m => `<span class="pill blur">${m}</span>`).join(' ')}` : '올해는 기다리는 게 답일세')
-            + paid.slice(1).map(x => locked(x[0], x[1])).join('') + lock(paid.slice(1).map(x => x[1]))}`;
+          : sec('📅', '연락하기 좋은 달 <span class="free-tag">무료</span>', R.months.length ? `<span class="pill">${R.months[0]}</span> ${R.months.slice(1).map(m => `<span class="pill blur">${m}</span>`).join(' ')}<br>${lines(R.monthFirst)}<br>나머지 좋은 달과 연락하는 요령은 아래에서 풀어주지.` : lines(R.monthsMs))
+            + lock(paid.slice(1).map(x => x[1])) + paid.slice(1).map(x => locked(x[0], x[1])).join('')}`;
       sum = [['재회운 점수', R.pct + '점'], ['연락하기 좋은 달', R.months.join(' · ') || '기다림'], ['하지 말 것', R.dont.split(',')[0]], ['범선생 한마디', R.verdict]];
     } else {
       const C = Saju.couple(ra, rb, c.mode);
@@ -959,7 +958,7 @@
         <p class="center" style="font-size:22px;margin:0 0 12px"><b>${C.label}</b></p>
         ${quote(C.sections[0].body)}
         ${open ? rest.map(x => sec(x.em, x.t, lines(x.body))).join('')
-          : sec(rest[0].em, rest[0].t + ' <span class="free-tag">무료</span>', lines(rest[0].body)) + rest.slice(1).map(x => locked(x.em, x.t)).join('') + lock(rest.slice(1).map(x => x.t))}`;
+          : sec(rest[0].em, rest[0].t + ' <span class="free-tag">무료</span>', lines(rest[0].body)) + lock(rest.slice(1).map(x => x.t)) + rest.slice(1).map(x => locked(x.em, x.t)).join('')}`;
       sum = [['궁합 점수', `${C.score}점 · ${C.label}`], ['둘에게 좋은 달', C.months.join(' · ') || '하반기'], ['싸움 포인트', C.sections[3].body.split(',')[0]], ['범선생 한마디', C.sections[C.sections.length - 1].body]];
     }
     const summary = open ? `<div class="sumcard" id="sumcard"><div class="sh">📋 한눈에 요약 <span>${M[1]} ${M[3]}</span></div>${sum.map(([k, v]) => `<div class="ir"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';
@@ -984,7 +983,7 @@
       ${untilLine}${pair}${body}${summary}${letter}
       ${open ? `<button class="btn ghost" id="cPdf" style="margin-top:12px">📄 ${broke ? "재회운" : "궁합"} 리포트 PDF로 저장</button>` : ''}
       ${broke ? `<a class="btn ghost" href="#/couple" style="text-decoration:none;text-align:center;margin-top:18px">다른 궁합 보기</a>` : `<div class="grid2" style="margin-top:18px"><a class="btn ghost" href="#/couple" style="text-decoration:none;text-align:center">다른 궁합 보기</a><button class="btn kakao" id="cShare">💬 ${esc(c.viewer === 'b' ? c.a.name : c.b.name)}에게 보내기</button></div>`}
-      <p class="notice">사주로 보는 재미·참고용 풀이일세. 중요한 결정은 두 사람의 대화로!</p>
+      ${broke ? `<div class="notice reu-note"><b>📌 재회운에 대해 꼭 알아두게</b>이 풀이는 두 사람의 사주로 본 기운의 흐름을 참고로 풀어준 것일세. 다시 만나는 것을 약속하거나 보장하지 않네. 상대가 연락을 원치 않는다고 분명히 말했다면, 그 뜻을 먼저 존중하게. 그게 자네를 지키는 길이기도 하네.</div>` : '<p class="notice">사주로 보는 재미·참고용 풀이일세. 중요한 결정은 두 사람의 대화로!</p>'}
     </div>`;
     const ub = $('#unlock', view); if (ub) ub.onclick = () => unlockFlow(id, item, { kind: 'couple', mode: c.mode || 'dating', a: pBody(c.a), b: pBody(c.b) });
     const cp = $('#cPdf', view); if (cp) cp.onclick = () => window.print();
