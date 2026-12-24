@@ -518,3 +518,6 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .pack.solo .cimg{height:64px;margin:0}
 .pack.solo .solo-t{flex:1}.pack.solo .ct{font-size:30px;margin:0}.pack.solo .per{margin:2px 0 0}
 .pack.solo .solo-r{text-align:right}.pack.solo .pr{font-size:26px;margin-bottom:6px}
+/* 엽전 화면 위쪽 큰 엽전을 줄여서 구매 카드가 첫 화면에 보이게 */
+.bigcoin{width:96px}
+.bigcoin-wrap::before{width:150px;height:150px}

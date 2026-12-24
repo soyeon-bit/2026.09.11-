@@ -281,7 +281,7 @@
       <section class="card hero-card">
         <div class="mascot">${mascot('smile', 'brush')}</div>
         <div class="txt"><h2>내 사주 보기</h2><p class="sub" style="font-size:18px;margin:0">성향, 연애, 궁합, 재물, 대운까지<br>약 2만 자로 풀어주지</p></div>
-        <div class="price-row"><span class="sub">전체 풀이 1${CONFIG.unit}</span><b>${won(CONFIG.packs[0].price)}</b></div>
+        <div class="price-row"><span class="sub">${won(CONFIG.packs[0].price)}으로 전체 풀이</span><b>${CONFIG.coin} 1${CONFIG.unit}</b></div>
         <a class="btn" href="#/saju" style="text-align:center;text-decoration:none">내 사주 보기</a>
       </section>
 
@@ -1199,7 +1199,7 @@
       <p class="big-sub">1${U}으로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
       <p class="wallet">지금 지갑 ${s.coins}${U}</p>
       ${gift ? `<div class="gift-ban"><b>🎁 1월 한정 · 가입 선물 ${SRV.cfg.gift.share}${U}</b><span>카카오로 가입하고 친구에게 사주한잔을 공유하면 ${SRV.cfg.gift.share}${U}을 넣어주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : ''}
-      ${packList().length === 1 ? (p => `<div class="pack solo"><img class="cimg" src="assets/coin/c1.webp" alt=""><div class="solo-t"><div class="ct">${CONFIG.coin} 1${U}</div><div class="per">풀이 하나를 여는 데 1${U}</div></div><div class="solo-r"><div class="pr">${won(p.price)}</div><button class="btn small" data-i="0">구매하기</button></div></div>`)(packList()[0]) : `<div class="grid2">${packList().map((p, i) => {
+      ${packList().length === 1 ? (p => `<div class="pack solo"><img class="cimg" src="assets/coin/c1.webp" alt=""><div class="solo-t"><div class="ct">${CONFIG.coin} 1${U}</div><div class="per">풀이 하나를 여는 데 1${U}</div></div><div class="solo-r"><div class="pr">${won(p.price)}</div><button class="btn small" data-i="0">구매하기</button></div></div><p class="muted center" style="font-size:12.5px;margin:8px 0 0">필요한 만큼 여러 번 살 수 있네 · 산 ${CONFIG.coin}은 ${Math.round(CONFIG.coinDays / 365)}년 동안 쓸 수 있네</p>`)(packList()[0]) : `<div class="grid2">${packList().map((p, i) => {
         const per = Math.round(p.price / p.n / 10) * 10, dc = Math.round((1 - p.price / (base * p.n)) * 100);
         return `<div class="pack ${p.pop ? 'pop' : ''}">${p.pop ? '<span class="tag badge hand" style="font-size:16px">인기</span>' : ''}
           <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct">${p.n}${U}</div><div class="pr">${won(p.price)}</div>
@@ -1229,7 +1229,7 @@
   /* 엽전 묶음 결제 (카카오페이 단건결제: 준비 → 결제 화면 → 승인) */
   function checkout(pack) {
     if (SRV && !SRV.me) return needLogin(`${CONFIG.coin}을 사려면 카카오로 로그인해주게.`);
-    modal(`<h3>${pack.name} · ${pack.n}${CONFIG.unit}</h3>
+    modal(`<h3>${pack.n === 1 ? `${CONFIG.coin} 1${CONFIG.unit}` : `${pack.name} · ${pack.n}${CONFIG.unit}`}</h3>
       <p class="row between" style="margin:6px 0"><span class="sub">결제 금액</span><b style="font-size:24px">${won(pack.price)}</b></p>
       <div class="agree">
         <label><input type="checkbox" id="all"> 전체 동의</label>
@@ -1248,7 +1248,7 @@
       $('#no', m).onclick = closeModal;
       pay.onclick = async () => {
         pay.disabled = true; pay.textContent = '카카오페이로 가는 중…';
-        if (!SRV) { store.set(s => { s.coins += pack.n; s.orders.unshift({ kind: 'pay', name: `${CONFIG.coin} ${pack.n}${CONFIG.unit} (${pack.name})`, n: pack.n, price: pack.price, date: new Date().toLocaleDateString('ko-KR') }); }); closeModal(); route(); payFx(pack.n); return; }
+        if (!SRV) { store.set(s => { s.coins += pack.n; s.orders.unshift({ kind: 'pay', name: pack.n === 1 ? `${CONFIG.coin} 1${CONFIG.unit}` : `${CONFIG.coin} ${pack.n}${CONFIG.unit} (${pack.name})`, n: pack.n, price: pack.price, date: new Date().toLocaleDateString('ko-KR') }); }); closeModal(); route(); payFx(pack.n); return; }
         const o = await api('pay/order', { n: pack.n, back: '#/coin' });
         if (!o.ok) { pay.disabled = false; pay.textContent = `카카오페이로 ${won(pack.price)} 결제`; if (o.error === 'login') { closeModal(); needLogin('다시 로그인해주게.'); } else toast(o.message || '결제를 시작하지 못했네'); return; }
         location.href = isMobile() ? o.mobile : o.pc;
@@ -1434,7 +1434,7 @@
         <h3>5-1. 외부 AI·광고 도구</h3><p>회사는 사주 풀이에 외부 AI를 사용하지 않으며, 풀이는 미리 작성한 원고와 자체 계산으로 만듭니다. 광고·분석 도구(픽셀, 세션 녹화 등)를 사용하지 않으며, 앞으로 도입하더라도 출생 정보와 풀이 결과는 전송하지 않습니다.</p>
         <h3>6. 정보주체의 권리</h3><p>이용자는 언제든지 개인정보 열람·정정·삭제·처리정지를 요구할 수 있으며, 아래 책임자에게 이메일로 요청하면 지체 없이 조치합니다. 만 19세 미만 이용자의 법정대리인도 같은 권리를 행사할 수 있습니다.</p>
         <h3>7. 안전성 확보 조치</h3><p>전송 구간 암호화(HTTPS), 관리자 2단계 인증, 결제 비밀키의 서버 보관(화면에 노출하지 않음), 접근 권한 최소화, 공유 링크 만료, 개발·시험 시 가상 데이터 사용 등 필요한 조치를 합니다.</p>
-        <h3>8. 개인정보 보호책임자</h3><p>책임자: ${b.ceo} (대표) · 이메일: ${b.email}${b.phone ? ` · 전화: ${b.phone}` : ''}<br>개인정보 관련 문의·열람·정정·삭제 요청은 위 연락처로 보내주시면 지체 없이 답변드립니다.</p>
+        <h3>8. 개인정보 보호책임자</h3><p>책임자: ${b.ceo} (대표) · 이메일: ${b.email}${b.phone ? ` · 전화: ${b.phone}` : ''}</p>
         <h3>9. 변경</h3><p>본 방침이 변경되는 경우 시행일 7일 전부터 공지합니다. 본 방침은 ${b.since}부터 시행합니다.</p>`],
       refund: ['환불 정책', `
         <p>${B}는 ${CONFIG.coin}을 묶음으로 사서, 보고 싶은 풀이를 열 때마다 1${CONFIG.unit}씩 쓰는 방식입니다. 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 아래 기준으로 환불합니다.</p>
