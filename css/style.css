@@ -26,7 +26,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 button{cursor:pointer}
 a{color:inherit}
 
-.app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:96px;box-shadow:0 0 40px rgba(60,40,20,.08)}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:116px;box-shadow:0 0 40px rgba(60,40,20,.08)}
 
 /* header */
 .top{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;position:sticky;top:0;z-index:20;background:rgba(248,245,239,.94);backdrop-filter:blur(8px)}
@@ -217,11 +217,14 @@ textarea.input{min-height:140px;resize:vertical}
 .foot details.biz p{font-size:10.5px;line-height:1.65;color:var(--ink-3);opacity:.85}
 
 /* tab bar */
-.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(248,245,239,.97);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:30;backdrop-filter:blur(8px)}
-.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--ink-2);font-size:13px;position:relative}
-.tabbar a.on{color:var(--accent)}
-.tabbar svg{width:28px;height:28px}
-.tabbar .hot{position:absolute;top:-6px;left:54%;background:var(--red);color:#fff;font-size:10px;font-weight:800;border-radius:8px;padding:1px 6px}
+.tabbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:300px;max-width:calc(100% - 40px);height:64px;background:#2f2722;border-radius:34px;display:flex;justify-content:space-around;align-items:center;z-index:30;box-shadow:0 10px 24px rgba(40,25,15,.35)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:#e9dcc8;font-size:12px;width:72px}
+.tabbar a.on{color:#f0b960}
+.tabbar svg{width:24px;height:24px}
+.tabbar a.mid{position:relative;align-self:stretch;justify-content:flex-end;padding-bottom:6px}
+.tabbar .face{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:76px;height:76px;border-radius:50%;border:5px solid #2f2722;background:#f6e6c8 url(../assets/tigers/cut/t1.webp) no-repeat;background-size:230%;background-position:48% 10%;box-shadow:0 6px 14px rgba(0,0,0,.25);transition:transform .15s}
+.tabbar a.mid:active .face{transform:translateX(-50%) scale(.94)}
+.tabbar a.mid.on .face{border-color:#f0b960}
 
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 20px;border-radius:999px;z-index:120;font-size:15px;animation:fade .2s;white-space:nowrap}
 .answer{margin-top:14px}

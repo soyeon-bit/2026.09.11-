@@ -154,8 +154,10 @@
     }
   }
   function tabbar(active) {
-    const tabs = [['', '홈', IC.home], ['rank', '관계 지도', IC.star, true], ['saju', '사주풀이', IC.ball], ['box', '보관함', IC.box], ['coin', CONFIG.coin, IC.coin]];
-    $('#tabbar').innerHTML = tabs.map(([r, l, ic, hot]) => `<a href="#/${r}" class="${active === r ? 'on' : ''}">${hot ? '<span class="hot">HOT</span>' : ''}${ic}<span>${l}</span></a>`).join('');
+    // 떠 있는 범선생 바: 홈 · 범선생(사주풀이) · 엽전 — 관계 지도·보관함 등은 ≡ 메뉴에
+    $('#tabbar').innerHTML = `<a href="#/" class="${active === '' ? 'on' : ''}">${IC.home}<span>홈</span></a>`
+      + `<a href="#/saju" class="mid ${active === 'saju' ? 'on' : ''}" aria-label="사주풀이"><i class="face"></i><span>사주풀이</span></a>`
+      + `<a href="#/coin" class="${active === 'coin' ? 'on' : ''}">${IC.coin}<span>${CONFIG.coin}</span></a>`;
   }
 
   function openMenu() {
