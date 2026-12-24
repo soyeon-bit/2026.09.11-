@@ -2,7 +2,7 @@
  * - 주문 금액과 카카오페이 승인 금액이 다르면 바로 취소
  * - 같은 주문을 여러 번 승인하지 않도록 잠금 + 상태 확인
  * - 승인되면 엽전을 넣어주고 원래 화면으로 돌려보내요 */
-const { redact, db, redis, kday, COIN_DAYS, kakaopay, notifyOwner, PAY_KEEP_DAYS, redirect, origin, MOCK } = require('../../lib/core');
+const { redact, payAlert, db, redis, kday, COIN_DAYS, kakaopay, notifyOwner, PAY_KEEP_DAYS, redirect, origin, MOCK } = require('../../lib/core');
 const METHOD = { MONEY: '카카오페이머니', CARD: '카드' };
 module.exports = async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -16,12 +16,14 @@ module.exports = async (req, res) => {
   if (!(await db.setnx('lock:' + orderId, Date.now()))) return go(o.back, 'fail=' + encodeURIComponent('결제를 처리하는 중일세. 잠시 뒤 구매 내역을 확인해주게'));
   let d;
   try {
+    if (MOCK && pgToken === 'mock_fail') throw new Error('시험용 승인 실패');
     d = MOCK ? { aid: 'A' + orderId, amount: { total: o.amount + (pgToken === 'mock_mismatch' ? 100 : 0) }, // 시험용: 금액 불일치 흉내
         payment_method_type: 'MONEY', approved_at: new Date().toISOString() }
       : await kakaopay('approve', { tid: o.tid, partner_order_id: orderId, partner_user_id: o.uid, pg_token: pgToken, total_amount: o.amount });
   } catch (e) {
     console.error('[kakaopay approve]', redact(e.message), redact(e.detail || ''));
     await db.set('order:' + orderId, { ...o, status: 'failed', failMsg: redact(e.message), failedAt: Date.now() }, 30 * 86400);
+    await payAlert('approve', { uid: o.uid, name: o.name, amount: o.amount, orderId, error: e.message });
     return go(o.back, 'fail=' + encodeURIComponent('결제 승인이 되지 않았네. 돈은 빠져나가지 않았네'));
   }
   const total = Number(d.amount && d.amount.total);

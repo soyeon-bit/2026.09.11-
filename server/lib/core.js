@@ -186,6 +186,17 @@ async function me(uid) {
   return { uid, nick: u.nick, admin: isAdmin(uid), coins, viewDays: VIEW_DAYS, orders, gift: { open: giftOpen, share: GIFT.share, shared: !!u.sharedGift, until: '2027-01-31' } };
 }
 
+/* 결제 실패 알림: 카카오페이 준비·승인이 실패하면 사장님께 메일 (같은 종류는 30분에 한 번만 — 메일 폭탄 방지) */
+async function payAlert(step, info) {
+  try {
+    const first = (await redis(['SET', 'alert:pay:' + step, String(Date.now()), 'NX', 'EX', 1800])) === 'OK';
+    if (!first) return false;
+    const STEP = { ready: '결제 준비(카카오페이 결제창 열기)', approve: '결제 승인' };
+    const when = new Date(now()).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' });
+    return await notifyOwner(`⚠️ [범선생] ${STEP[step] || step} 실패`,
+      `손님이 결제하려다 ${STEP[step] || step} 단계에서 막혔어요.\n\n시각: ${when}\n상품: ${info.name || ''} (${(info.amount || 0).toLocaleString('ko-KR')}원)\n회원번호: ${info.uid || ''}${info.orderId ? `\n주문번호: ${info.orderId}` : ''}\n오류: ${redact(info.error || '')}\n\n${step === 'approve' ? '돈은 빠져나가지 않았어요 (승인 전 단계).\n' : ''}확인할 것\n1. Vercel → Logs 에서 [kakaopay ${step}] 줄 보기 (키는 *** 로 가려져 있어요)\n2. Vercel 환경변수 KAKAOPAY_SECRET_KEY · KAKAOPAY_CID 확인 → Redeploy\n3. 카카오페이 개발자센터 공지(점검 중인지)\n\n같은 오류는 30분 동안 다시 보내지 않아요.`);
+  } catch (e) { return false; }
+}
 /* 사장님 알림 메일 (Resend): RESEND_API_KEY · NOTIFY_EMAIL을 넣으면 켜져요. 실패해도 결제에는 영향 없어요 */
 async function notifyOwner(subject, text) {
   const to = env('NOTIFY_EMAIL');
@@ -198,4 +209,4 @@ async function notifyOwner(subject, text) {
   } catch (e) { return false; }
 }
 
-module.exports = { env, redact, PACKS, salePacks, giftOn, UNIT_PRICE, COIN_DAYS, COST, MENU_NAME, menuOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };
+module.exports = { env, redact, payAlert, PACKS, salePacks, giftOn, UNIT_PRICE, COIN_DAYS, COST, MENU_NAME, menuOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };
