@@ -1,5 +1,5 @@
 /* 관리자 화면 데이터: 오늘·이번 달 매출, 가입자 수, 최근 결제, 최근 가입자 */
-const { db, redis, kday, now, adminOk, readSession, json, MOCK } = require('../_lib/core');
+const { db, redis, kday, now, adminOk, readSession, json, MOCK } = require('../../lib/core');
 const num = async k => Number(await redis(['GET', k]) || 0);
 module.exports = async (req, res) => {
   const uid = readSession(req); if (!adminOk(req, uid)) return json(res, 403, { error: 'admin' });

@@ -1,7 +1,7 @@
 /* 엽전 쓰고 열기 (서버에서 차감) — 리포트 1닢, 커플 궁합·재회운 2닢
  * 열람 기록에는 이름·생년월일을 남기지 않고 되돌릴 수 없는 열쇠(pHash)만 남겨요. */
-const { db, redis, COST, kday, pHash, viewUntil, readSession, body, json } = require('./_lib/core');
-const { cleanProfile, profileKey } = require('./_lib/engine');
+const { db, redis, COST, kday, pHash, viewUntil, readSession, body, json } = require('../lib/core');
+const { cleanProfile, profileKey } = require('../lib/engine');
 function keyOf(b) {
   if (b.kind === 'report') { const p = cleanProfile(b.p); return p && { raw: 'r:' + profileKey(p), info: { kind: 'report' } }; }
   if (b.kind === 'couple') {

@@ -1,4 +1,4 @@
-const { json, GIFT, MOCK, now, packsNow } = require('./_lib/core');
+const { json, GIFT, MOCK, now, packsNow } = require('../lib/core');
 // 화면이 알아야 하는 공개 설정만 내려줘요 (시크릿 키는 절대 안 내려감)
 module.exports = (req, res) => json(res, 200, {
   server: true,

@@ -1,5 +1,5 @@
 /* 커플 궁합·재회운이 열려 있는지 (열람 기간 안인지) 확인 */
-const { pHash, viewUntil, readSession, body, json } = require('./_lib/core');
+const { pHash, viewUntil, readSession, body, json } = require('../lib/core');
 const { keyOf, isOpen } = require('./unlock');
 module.exports = async (req, res) => {
   const uid = readSession(req); if (!uid) return json(res, 200, { open: false });

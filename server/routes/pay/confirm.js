@@ -1,5 +1,5 @@
 /* 토스 결제 성공 후 돌아오는 곳: 서버가 토스에 직접 승인 요청 → 금액이 맞으면 엽전 충전 */
-const { db, redis, kday, notifyOwner, PAY_KEEP_DAYS, json, redirect, origin, MOCK } = require('../_lib/core');
+const { db, redis, kday, notifyOwner, PAY_KEEP_DAYS, json, redirect, origin, MOCK } = require('../../lib/core');
 module.exports = async (req, res) => {
   const u = new URL(req.url, origin(req));
   const paymentKey = u.searchParams.get('paymentKey'), orderId = u.searchParams.get('orderId'), amount = Number(u.searchParams.get('amount'));

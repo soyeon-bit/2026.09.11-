@@ -1,5 +1,5 @@
 /* 회원가입 선물: 가입 후 친구에게 공유하면 1닢 (2027년 1월까지, 계정당 한 번) */
-const { db, redis, GIFT, now, readSession, json } = require('../_lib/core');
+const { db, redis, GIFT, now, readSession, json } = require('../../lib/core');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return json(res, 405, { error: 'POST만 받네' });
   const uid = readSession(req); if (!uid) return json(res, 401, { error: 'login' });

@@ -2,8 +2,8 @@
   "buildCommand": "node scripts/build.js",
   "outputDirectory": "public",
   "functions": {
-    "api/**/*.js": {
-      "includeFiles": "{js/lunar.js,js/saju.js,data/ilju/*.json}"
+    "api/router.js": {
+      "includeFiles": "{js/lunar.js,js/saju.js,data/ilju/**,server/**}"
     }
   },
   "headers": [
@@ -21,6 +21,12 @@
     {
       "path": "/api/cron/cleanup",
       "schedule": "0 18 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path((?!router$).*)",
+      "destination": "/api/router?__p=:path"
     }
   ]
 }

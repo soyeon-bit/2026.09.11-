@@ -1,5 +1,5 @@
 /* 카카오 로그인: /api/auth/kakao?back=#/coin → 카카오 → 다시 여기로 (code) → 세션 쿠키 → 원래 화면 */
-const { db, redis, GIFT, now, kday, makeSession, setCookie, redirect, origin, MOCK } = require('../_lib/core');
+const { db, redis, GIFT, now, kday, makeSession, setCookie, redirect, origin, MOCK } = require('../../lib/core');
 module.exports = async (req, res) => {
   const u = new URL(req.url, origin(req));
   const cb = origin(req) + '/api/auth/kakao';

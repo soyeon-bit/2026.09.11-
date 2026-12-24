@@ -1,5 +1,5 @@
 /* 관리자 환불: 토스 결제 취소 + 그 결제로 들어간 엽전 회수 (이미 쓴 만큼은 0닢까지만) */
-const { db, redis, kday, notifyOwner, PAY_KEEP_DAYS, adminOk, readSession, body, json, MOCK } = require('../_lib/core');
+const { db, redis, kday, notifyOwner, PAY_KEEP_DAYS, adminOk, readSession, body, json, MOCK } = require('../../lib/core');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return json(res, 405, { error: 'POST만 받네' });
   const uid = readSession(req); if (!adminOk(req, uid)) return json(res, 403, { error: 'admin' });

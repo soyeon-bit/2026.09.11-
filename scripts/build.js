@@ -1,6 +1,6 @@
 /* 배포용 빌드: public/ 폴더를 만들어요.
  * - 1닢 리포트 원고(js/saju.js의 @report-start~@report-end, data/ilju/0~59.json)는 공개 파일에서 빼요.
- *   그 원고는 서버 함수(api/)만 읽어요.
+ *   그 원고는 서버(api/router.js → server/routes/)만 읽어요.
  * - titles.json(일주 별명·한 줄 소개)은 무료 화면에서 쓰니 남겨요. */
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'public');

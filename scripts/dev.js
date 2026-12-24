@@ -1,4 +1,4 @@
-/* 로컬 시험 서버: public/ 정적 파일 + api/ 함수 (Vercel과 같은 모양)
+/* 로컬 시험 서버: public/ 정적 파일 + api/router.js 하나 (server/routes/ 처리기) (Vercel과 같은 모양)
  * MOCK_EXTERNAL=1 이면 카카오·토스를 흉내내서 키 없이 끝까지 눌러볼 수 있어요. */
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), pub = path.join(root, 'public');
@@ -6,9 +6,10 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname.startsWith('/api/')) {
-    const f = path.join(root, url.pathname.replace(/\/$/, '') + '.js');
-    if (!f.startsWith(path.join(root, 'api')) || !fs.existsSync(f) || f.includes('/_lib/')) { res.statusCode = 404; return res.end('{}'); }
-    try { await require(f)(req, res); } catch (e) { console.error(e); res.statusCode = 500; res.end('{"error":"server"}'); }
+    // Vercel과 똑같이: /api/<경로> → rewrites → /api/router?__p=<경로>
+    const p = url.pathname.replace(/^\/api\/?/, '').replace(/\/$/, '');
+    if (p !== 'router') { url.searchParams.set('__p', p); req.url = '/api/router' + url.search; }
+    try { await require(path.join(root, 'api/router.js'))(req, res); } catch (e) { console.error(e); res.statusCode = 500; res.end('{"error":"server"}'); }
     return;
   }
   let p = path.join(pub, decodeURIComponent(url.pathname));

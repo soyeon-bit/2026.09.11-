@@ -1,6 +1,6 @@
 /* 회원 탈퇴: 계정·엽전·열람 기록·내역을 바로 지워요.
  * 결제 기록(order:주문번호, 매출 장부)은 전자상거래법에 따라 5년 보관 후 자동 파기돼요 (닉네임 없이 회원번호만). */
-const { db, redis, readSession, setCookie, json } = require('../_lib/core');
+const { db, redis, readSession, setCookie, json } = require('../../lib/core');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return json(res, 405, { error: 'POST만 받네' });
   const uid = readSession(req); if (!uid) return json(res, 401, { error: 'login' });

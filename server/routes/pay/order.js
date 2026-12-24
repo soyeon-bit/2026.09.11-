@@ -1,6 +1,6 @@
 /* 결제 주문 만들기: 금액은 서버 가격표로 정해요 */
 const crypto = require('crypto');
-const { db, packsNow, readSession, body, json } = require('../_lib/core');
+const { db, packsNow, readSession, body, json } = require('../../lib/core');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return json(res, 405, { error: 'POST만 받네' });
   const uid = readSession(req); if (!uid) return json(res, 401, { error: 'login' });

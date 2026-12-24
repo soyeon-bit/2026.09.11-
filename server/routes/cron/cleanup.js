@@ -2,7 +2,7 @@
  * - 열람 기간(VIEW_DAYS)이 지난 열람 기록 삭제
  * - 5년 지난 결제 기록(매출 장부·회원별 내역) 삭제  (주문 상세 order:* 는 저장할 때 5년 만료를 걸어둬서 저절로 사라져요)
  * - 3년 지난 환불·분쟁 메모는 결제 기록과 함께 정리 */
-const { db, viewUntil, PAY_KEEP_DAYS, json, MOCK } = require('../_lib/core');
+const { db, viewUntil, PAY_KEEP_DAYS, json, MOCK } = require('../../lib/core');
 module.exports = async (req, res) => {
   const ok = MOCK || (process.env.CRON_SECRET && req.headers.authorization === 'Bearer ' + process.env.CRON_SECRET);
   if (!ok) return json(res, 401, { error: 'cron' });

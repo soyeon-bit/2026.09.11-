@@ -1,5 +1,5 @@
 /* 매출 장부 내려받기 (엑셀에서 바로 열리는 CSV) — /api/admin/csv?month=2026-12 (비우면 전체) */
-const { db, adminOk, readSession, json } = require('../_lib/core');
+const { db, adminOk, readSession, json } = require('../../lib/core');
 const KST = t => (t ? new Date(t + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 19) : '');
 // 엑셀 수식으로 읽히는 값(=, +, -, @로 시작)은 앞에 '를 붙여 막아요
 const cell = v => {

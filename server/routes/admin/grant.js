@@ -1,5 +1,5 @@
 /* 관리자 엽전 지급: 오류 보상 등 (회원번호 + 닢 수 + 사유) */
-const { db, redis, adminOk, readSession, body, json } = require('../_lib/core');
+const { db, redis, adminOk, readSession, body, json } = require('../../lib/core');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return json(res, 405, { error: 'POST만 받네' });
   const uid = readSession(req); if (!adminOk(req, uid)) return json(res, 403, { error: 'admin' });
