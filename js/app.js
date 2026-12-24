@@ -275,7 +275,7 @@
       ${(() => { const t = first ? Saju.todayLuck(Saju.compute(first), new Date()) : null; return `<section class="card hero-card today-hero">
         <span class="tag">매일 무료</span>
         <div class="mascot" style="top:40px">${mascot('smile', 'fan')}</div>
-        <div class="txt"><h2 style="margin-top:12px">오늘의 운세</h2>${t ? `<p class="today-mini"><b>${t.score}</b>점 <span>${esc(first.name)} · ${new Date().getMonth() + 1}월 ${new Date().getDate()}일</span></p><p class="sub" style="font-size:16px;margin:0">${esc(t.line.split('. ')[0])}.</p>` : `<p class="sub" style="font-size:17px;margin:0">오늘 일진으로 보는 하루 흐름,<br>자정마다 바뀌네</p>`}</div>
+        <div class="txt"><h2 style="margin-top:12px">오늘의 운세</h2>${t ? `<p class="today-mini"><b>${t.score}</b>점 <span>${esc(first.name)} · ${new Date().getMonth() + 1}월 ${new Date().getDate()}일</span></p><p class="sub" style="font-size:16px;margin:0">${esc(t.line.split('. ')[0])}.</p>` : `<p class="sub" style="font-size:17px;margin:0">오늘 내 사주로 보는 하루 흐름,<br>자정마다 바뀌네</p>`}</div>
         ${CONFIG.lotto ? `<div class="grid2" style="margin-top:18px"><a class="btn" href="#/today" style="text-align:center;text-decoration:none">☀️ 오늘 운세 보기</a><a class="btn dark" href="#/lotto" style="text-align:center;text-decoration:none">🎱 행운 번호</a></div>` : `<a class="btn" href="#/today" style="display:block;text-align:center;text-decoration:none;margin-top:18px">☀️ 오늘 운세 보기</a>`}
       </section>`; })()}
 
@@ -395,10 +395,10 @@
       ${r.counts.map((c, i) => `<div class="bar"><span class="dot" data-tip="${esc(Saju.EL_DESC[i])}">${Saju.EL[i]}</span><div class="track"><div class="fill" style="width:0;background:${colors[i]}" data-w="${(c / maxC) * 100}"></div></div><span>${c}</span></div>`).join('')}
 
       <h3 class="section-title"><span class="em">⭐</span>용신·기신, 운 좌표</h3>
-      <p class="sub"><b class="hand" style="font-size:20px">${r.strength}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_NAME[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀리네.</p>
+      <p class="sub"><b class="hand" style="font-size:20px">${r.strength}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_HANJA[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀리네.</p>
       <div class="yk">
-        <div class="box good"><h4>⊕ 용신 (도움)</h4><div class="v">${r.yong.map(i => `${Saju.EL[i]}(${Saju.EL_NAME[i]})`).join(' / ')}</div><p>이 오행 운이 들어오면 잘 풀리는 시기일세.</p></div>
-        <div class="box bad"><h4>⊖ 기신 (조심)</h4><div class="v">${r.gi.map(i => `${Saju.EL[i]}(${Saju.EL_NAME[i]})`).join(' / ')}</div><p>이 오행 운이 강할 때는 한 발 물러서게.</p></div>
+        <div class="box good"><h4>⊕ 용신 (도움)</h4><div class="v">${r.yong.map(i => `${Saju.EL[i]}(${Saju.EL_HANJA[i]})`).join(' / ')}</div><p>이 오행 운이 들어오면 잘 풀리는 시기일세.</p></div>
+        <div class="box bad"><h4>⊖ 기신 (조심)</h4><div class="v">${r.gi.map(i => `${Saju.EL[i]}(${Saju.EL_HANJA[i]})`).join(' / ')}</div><p>이 오행 운이 강할 때는 한 발 물러서게.</p></div>
       </div>
 
       <h3 class="section-title"><span class="em">🛤️</span>대운, 10년 단위 흐름</h3>
@@ -1078,10 +1078,10 @@
       const t = Saju.todayLuck(Saju.compute(p), d), st = n => '★'.repeat(n) + '☆'.repeat(5 - n);
       body = `${s.saved.length > 1 ? whoPicker(s, p.id) : ''}
       <div class="card today-card">
-        <p class="muted" style="margin:0">${ds} · ${t.gz}일</p>
+        <p class="muted" style="margin:0">${ds}</p>
         <div class="today-score"><b>${t.score}</b><span>점</span></div>
         <p class="speech-in">${esc(p.name)}, ${t.line}</p>
-        <p class="muted" style="font-size:13px;margin:6px 0 0">오늘은 자네에게 「${t.tg}」의 기운이 들어오는 날이라네.</p>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">오늘은 자네에게 ${Saju.TG_EASY[t.tg] || '차분하게 흐름을 지켜보기 좋은'} 날이라네.</p>
       </div>
       <div class="card"><h3 style="margin:0 0 8px">분야별 흐름</h3>${t.parts.map(x => `<div class="row between today-part"><span><b>${x.k}</b> · ${x.text}</span><span class="stars">${st(x.star)}</span></div>`).join('')}</div>
       <div class="today-lucky"><div><small>행운 색</small><b>${t.color}</b></div><div><small>행운 숫자</small><b>${t.num}</b></div><div><small>좋은 방향</small><b>${t.dir}</b></div></div>
@@ -1195,7 +1195,7 @@
     const gift = giftOpen() && !(SRV.me && SRV.me.gift.shared);
     const yrs = Math.round(CONFIG.coinDays / 365);
     const paid = [['🔮', CONFIG.items.report, '12장 · 약 2만 자로 자세히 풀어주지 (신년운세 포함)', '#/saju'], ['💑', CONFIG.items.couple, '연인이든 썸이든 두 사람 사주를 나란히', '#/couple'], ...(CONFIG.reunion ? [['💞', CONFIG.items.reunion, '다시 이어질 흐름을 점수로 · 위로 편지', '#/couple']] : [])];
-    const free = [['☀️', '오늘의 운세', '오늘 일진으로 보는 하루 흐름 · 매일 바뀌네', '#/today'], ...(CONFIG.lotto ? [['🎱', '행운 번호 뽑기', '재미로 뽑는 번호 6개 · 하루 5줄', '#/lotto']] : []), ['⭐', '관계 지도', '내 사람들을 사주로 자리 매겨 보는 지도', '#/rank'], ['🐯', `${CONFIG.mascot}에게 물어보기`, '궁금한 거 하나, 하루 1번', '#/ask'], ['📊', '궁합 점수 · 사주표', '점수와 차트는 누구나 무료', '#/saju']];
+    const free = [['☀️', '오늘의 운세', '내 사주로 보는 오늘 하루 흐름 · 매일 바뀌네', '#/today'], ...(CONFIG.lotto ? [['🎱', '행운 번호 뽑기', '재미로 뽑는 번호 6개 · 하루 5줄', '#/lotto']] : []), ['⭐', '관계 지도', '내 사람들을 사주로 자리 매겨 보는 지도', '#/rank'], ['🐯', `${CONFIG.mascot}에게 물어보기`, '궁금한 거 하나, 하루 1번', '#/ask'], ['📊', '궁합 점수 · 사주표', '점수와 차트는 누구나 무료', '#/saju']];
     view.innerHTML = `<div class="page">
       <div class="bigcoin-wrap"><img class="bigcoin" src="assets/coin/coin.webp" alt="${CONFIG.coin}"></div>
       <h1 class="big-title">${CONFIG.mascot}에게 ${CONFIG.coin} 주기</h1>
