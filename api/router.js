@@ -39,6 +39,6 @@ module.exports = async (req, res) => {
   req.url = '/api/' + p + (u.search || '');
   if (req.query && typeof req.query === 'object') { delete req.query.__p; if (req.query.path === p) delete req.query.path; }
   try { await load()(req, res); }
-  catch (e) { console.error('[api]', p, e); if (!res.headersSent) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json; charset=utf-8'); } res.end('{"error":"server"}'); }
+  catch (e) { let msg; try { msg = require('../server/lib/core').redact(e); } catch (x) { msg = '오류 내용을 가리지 못해 숨겼어요'; } console.error('[api]', p, msg); if (!res.headersSent) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json; charset=utf-8'); } res.end('{"error":"server"}'); }
 };
 module.exports.ROUTES = ROUTES;

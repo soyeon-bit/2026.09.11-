@@ -1,7 +1,7 @@
 /* 결제 준비 (카카오페이 단건결제 ready): 엽전 묶음 하나 사기
  * POST { n: 1|3|5|10, back } → 금액은 서버 가격표(PACKS)로 정하고, 카카오페이 결제 화면 주소를 돌려줘요. */
 const crypto = require('crypto');
-const { db, salePacks, KPAY, kakaopay, origin, readSession, body, json, MOCK } = require('../../lib/core');
+const { redact, db, salePacks, KPAY, kakaopay, origin, readSession, body, json, MOCK } = require('../../lib/core');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return json(res, 405, { error: 'POST만 받네' });
   const uid = readSession(req); if (!uid) return json(res, 401, { error: 'login' });
@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
         approval_url: `${base}/api/pay/approve?${q}`, cancel_url: `${base}/api/pay/cancel?${q}`, fail_url: `${base}/api/pay/fail?${q}`
       });
       tid = r.tid; pc = r.next_redirect_pc_url; mobile = r.next_redirect_mobile_url;
-    } catch (e) { console.error('[kakaopay ready]', e.message, e.detail); return json(res, 502, { error: 'pay', message: '카카오페이 연결이 잠시 어렵네. 조금 뒤 다시 해주게.' }); }
+    } catch (e) { console.error('[kakaopay ready]', redact(e.message), redact(e.detail || '')); return json(res, 502, { error: 'pay', message: '카카오페이 연결이 잠시 어렵네. 조금 뒤 다시 해주게.' }); }
   }
   // 결제 준비는 15분 안에 끝내야 해서, 결제 안 한 주문은 하루 뒤 사라져요
   await db.set('order:' + orderId, { uid, n: pack.n, name, amount: pack.price, tid, back, status: 'ready', at: Date.now() }, 86400);

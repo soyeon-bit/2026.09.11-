@@ -1,6 +1,22 @@
 /* 서버 공통: 저장소(Upstash Redis REST 또는 개발용 메모리), 세션 쿠키, 요청/응답 도우미 */
 const crypto = require('crypto');
 
+/* Vercel 환경변수: 복사·붙여넣기로 앞뒤에 들어간 공백·줄바꿈을 지우고 읽어요.
+ * (SESSION_SECRET은 일부러 그대로 읽어요 — 바꾸면 지금 로그인한 사람들이 로그아웃돼요) */
+const TRIM_ENV = ['KAKAOPAY_SECRET_KEY', 'KAKAOPAY_CID', 'KAKAO_REST_KEY', 'KAKAO_JS_KEY', 'KAKAO_CLIENT_SECRET', 'ADMIN_TOTP_SECRET', 'RESEND_API_KEY', 'NOTIFY_EMAIL'];
+const env = name => String(process.env[name] || '').trim();
+/* 로그 가리기: 키 값이 오류 메시지에 섞여도 Vercel 로그에는 [이름]만 남게 해요 */
+const SECRET_ENV = [...TRIM_ENV.filter(n => n !== 'NOTIFY_EMAIL' && n !== 'KAKAOPAY_CID' && n !== 'KAKAO_JS_KEY'), 'SESSION_SECRET', 'CRON_SECRET', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN'];
+function redact(v) {
+  let s = typeof v === 'string' ? v : v instanceof Error ? (v.stack || v.message) : (() => { try { return JSON.stringify(v); } catch (e) { return String(v); } })();
+  if (s === undefined) return '';
+  for (const n of SECRET_ENV) {
+    const raw = process.env[n]; if (!raw) continue;
+    for (const x of new Set([raw, raw.trim()])) if (x.length >= 6) s = s.split(x).join('[' + n + ']');
+  }
+  return s.replace(/(SECRET_KEY|Bearer|KakaoAK)\s+[^\s"',)]+/gi, '$1 ***').replace(/\b(DEV|PRD)[0-9A-F]{16,}\b/gi, '***');
+}
+
 /* 엽전 묶음 (가격은 서버가 정해요 — 화면 값은 보여주기용). 카카오페이로 묶음 하나씩 결제 */
 const PACKS = [
   { n: 1, price: 4900, name: '맛보기' },
@@ -23,17 +39,20 @@ const now = () => (MOCK_ && process.env.FAKE_NOW ? Date.parse(process.env.FAKE_N
  * KAKAOPAY_SECRET_KEY: 카카오페이 개발자센터의 Secret key (테스트는 dev 키, 심사 후 운영 키)
  * KAKAOPAY_CID: 가맹점 코드 (테스트 TC0ONETIME → 심사 후 발급받은 CID) */
 const KPAY = {
-  cid: () => process.env.KAKAOPAY_CID || 'TC0ONETIME',
-  test: () => (process.env.KAKAOPAY_CID || 'TC0ONETIME') === 'TC0ONETIME',
-  ready: () => MOCK_ || !!process.env.KAKAOPAY_SECRET_KEY
+  cid: () => env('KAKAOPAY_CID') || 'TC0ONETIME',
+  test: () => (env('KAKAOPAY_CID') || 'TC0ONETIME') === 'TC0ONETIME',
+  ready: () => MOCK_ || !!env('KAKAOPAY_SECRET_KEY')
 };
 async function kakaopay(path, data) {
-  const r = await fetch('https://open-api.kakaopay.com/online/v1/payment/' + path, {
-    method: 'POST', headers: { Authorization: 'SECRET_KEY ' + process.env.KAKAOPAY_SECRET_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ cid: KPAY.cid(), ...data })
-  });
+  let r;
+  try {
+    r = await fetch('https://open-api.kakaopay.com/online/v1/payment/' + path, {
+      method: 'POST', headers: { Authorization: 'SECRET_KEY ' + env('KAKAOPAY_SECRET_KEY'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cid: KPAY.cid(), ...data })
+    });
+  } catch (e) { throw new Error(redact('카카오페이 연결 실패: ' + (e && e.message))); } // 오류 문구에 키가 섞여도 가려서 던져요
   let j = {}; try { j = await r.json(); } catch (e) {}
-  if (!r.ok) { const err = new Error(j.error_message || j.msg || ('kakaopay ' + r.status)); err.detail = j; throw err; }
+  if (!r.ok) { const err = new Error(redact(j.error_message || j.msg || ('kakaopay ' + r.status))); err.detail = JSON.parse(redact(j) || '{}'); throw err; }
   return j;
 }
 /* 관리자: Vercel 설정의 ADMIN_UIDS에 회원번호(k로 시작)를 쉼표로 넣어요 */
@@ -135,7 +154,7 @@ function totp(secret, t = Date.now(), step = 0) {
   const h = crypto.createHmac('sha1', b32decode(secret)).update(c).digest(), o = h[h.length - 1] & 15;
   return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0');
 }
-const OTP_SECRET = () => process.env.ADMIN_TOTP_SECRET || (MOCK_ ? 'JBSWY3DPEHPK3PXP' : '');
+const OTP_SECRET = () => env('ADMIN_TOTP_SECRET').replace(/\s+/g, '') || (MOCK_ ? 'JBSWY3DPEHPK3PXP' : '');
 const otpOk = code => { const s = OTP_SECRET(); return !!s && /^\d{6}$/.test(String(code)) && [-1, 0, 1].some(k => totp(s, Date.now(), k) === String(code)); };
 function adminSession(uid) { const v = Buffer.from(JSON.stringify({ uid, exp: Date.now() + 12 * 3600e3 })).toString('base64url'); return v + '.' + sign(v + ':admin'); }
 function adminVerified(req, uid) {
@@ -169,14 +188,14 @@ async function me(uid) {
 
 /* 사장님 알림 메일 (Resend): RESEND_API_KEY · NOTIFY_EMAIL을 넣으면 켜져요. 실패해도 결제에는 영향 없어요 */
 async function notifyOwner(subject, text) {
-  const to = process.env.NOTIFY_EMAIL;
+  const to = env('NOTIFY_EMAIL');
   if (MOCK_) { await db.push('notify:log', { subject, text, at: Date.now() }); return true; }
-  if (!to || !process.env.RESEND_API_KEY) return false;
+  if (!to || !env('RESEND_API_KEY')) return false;
   try {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env('RESEND_API_KEY'), 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: process.env.NOTIFY_FROM || '사주한잔 알림 <onboarding@resend.dev>', to: to.split(',').map(x => x.trim()), subject, text }) });
     return r.ok;
   } catch (e) { return false; }
 }
 
-module.exports = { PACKS, salePacks, giftOn, UNIT_PRICE, COIN_DAYS, COST, MENU_NAME, menuOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };
+module.exports = { env, redact, PACKS, salePacks, giftOn, UNIT_PRICE, COIN_DAYS, COST, MENU_NAME, menuOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };

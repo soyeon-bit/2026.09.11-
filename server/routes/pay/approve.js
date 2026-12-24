@@ -2,7 +2,7 @@
  * - 주문 금액과 카카오페이 승인 금액이 다르면 바로 취소
  * - 같은 주문을 여러 번 승인하지 않도록 잠금 + 상태 확인
  * - 승인되면 엽전을 넣어주고 원래 화면으로 돌려보내요 */
-const { db, redis, kday, COIN_DAYS, kakaopay, notifyOwner, PAY_KEEP_DAYS, redirect, origin, MOCK } = require('../../lib/core');
+const { redact, db, redis, kday, COIN_DAYS, kakaopay, notifyOwner, PAY_KEEP_DAYS, redirect, origin, MOCK } = require('../../lib/core');
 const METHOD = { MONEY: '카카오페이머니', CARD: '카드' };
 module.exports = async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -20,13 +20,13 @@ module.exports = async (req, res) => {
         payment_method_type: 'MONEY', approved_at: new Date().toISOString() }
       : await kakaopay('approve', { tid: o.tid, partner_order_id: orderId, partner_user_id: o.uid, pg_token: pgToken, total_amount: o.amount });
   } catch (e) {
-    console.error('[kakaopay approve]', e.message, e.detail);
-    await db.set('order:' + orderId, { ...o, status: 'failed', failMsg: e.message, failedAt: Date.now() }, 30 * 86400);
+    console.error('[kakaopay approve]', redact(e.message), redact(e.detail || ''));
+    await db.set('order:' + orderId, { ...o, status: 'failed', failMsg: redact(e.message), failedAt: Date.now() }, 30 * 86400);
     return go(o.back, 'fail=' + encodeURIComponent('결제 승인이 되지 않았네. 돈은 빠져나가지 않았네'));
   }
   const total = Number(d.amount && d.amount.total);
   if (total !== o.amount) { // 금액이 다르면 바로 취소
-    if (!MOCK) { try { await kakaopay('cancel', { tid: o.tid, cancel_amount: total, cancel_tax_free_amount: 0 }); } catch (e) { console.error('[kakaopay cancel-mismatch]', e.message); } }
+    if (!MOCK) { try { await kakaopay('cancel', { tid: o.tid, cancel_amount: total, cancel_tax_free_amount: 0 }); } catch (e) { console.error('[kakaopay cancel-mismatch]', redact(e.message)); } }
     await db.set('order:' + orderId, { ...o, status: 'mismatch', got: total, failedAt: Date.now() }, PAY_KEEP_DAYS * 86400);
     await notifyOwner('⚠️ [사주한잔] 결제 금액 불일치로 자동 취소', `주문번호: ${orderId}\n주문 금액: ${o.amount}원\n승인 금액: ${total}원\n자동으로 취소했어요. 카카오페이 가맹점 관리자에서 취소됐는지 확인해주세요.`);
     return go(o.back, 'fail=' + encodeURIComponent('결제 금액이 맞지 않아 취소했네'));

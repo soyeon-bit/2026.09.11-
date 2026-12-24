@@ -1,5 +1,5 @@
 /* 카카오 로그인: /api/auth/kakao?back=#/saju → 카카오 → 다시 여기로 (code) → 세션 쿠키 → 원래 화면 */
-const { db, redis, GIFT, giftOn, now, kday, makeSession, setCookie, redirect, origin, MOCK, SECRET_OK } = require('../../lib/core');
+const { env, db, redis, GIFT, giftOn, now, kday, makeSession, setCookie, redirect, origin, MOCK, SECRET_OK } = require('../../lib/core');
 module.exports = async (req, res) => {
   const u = new URL(req.url, origin(req));
   const cb = origin(req) + '/api/auth/kakao';
@@ -7,11 +7,11 @@ module.exports = async (req, res) => {
   const back = (s => (/^#\/[\w\/-]*$/.test(s) ? s : '#/'))(decodeURIComponent(u.searchParams.get('state') || u.searchParams.get('back') || '#/'));
   const sep = back.includes('?') ? '&' : '?';
   // 키나 비밀키가 아직 없으면 카카오 오류 화면 대신 사이트에서 '준비 중'을 보여줘요
-  if (!MOCK && (!process.env.KAKAO_REST_KEY || !SECRET_OK)) return redirect(res, origin(req) + '/' + back + sep + 'login=unavailable');
+  if (!MOCK && (!env('KAKAO_REST_KEY') || !SECRET_OK)) return redirect(res, origin(req) + '/' + back + sep + 'login=unavailable');
   if (!code) {
     if (u.searchParams.get('error')) return redirect(res, origin(req) + '/' + back);
     if (MOCK) return redirect(res, `${cb}?code=mock&state=${encodeURIComponent(back)}`);
-    const q = new URLSearchParams({ client_id: process.env.KAKAO_REST_KEY, redirect_uri: cb, response_type: 'code', state: back });
+    const q = new URLSearchParams({ client_id: env('KAKAO_REST_KEY'), redirect_uri: cb, response_type: 'code', state: back });
     return redirect(res, 'https://kauth.kakao.com/oauth/authorize?' + q);
   }
   let kid, nick;
@@ -19,7 +19,7 @@ module.exports = async (req, res) => {
     if (MOCK) { kid = 'mock1'; nick = '테스트손님'; }
     else {
       const t = await fetch('https://kauth.kakao.com/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' },
-        body: new URLSearchParams({ grant_type: 'authorization_code', client_id: process.env.KAKAO_REST_KEY, redirect_uri: cb, code, ...(process.env.KAKAO_CLIENT_SECRET ? { client_secret: process.env.KAKAO_CLIENT_SECRET } : {}) }) }).then(r => r.json());
+        body: new URLSearchParams({ grant_type: 'authorization_code', client_id: env('KAKAO_REST_KEY'), redirect_uri: cb, code, ...(env('KAKAO_CLIENT_SECRET') ? { client_secret: env('KAKAO_CLIENT_SECRET') } : {}) }) }).then(r => r.json());
       if (!t.access_token) throw new Error('token');
       const p = await fetch('https://kapi.kakao.com/v2/user/me', { headers: { Authorization: 'Bearer ' + t.access_token } }).then(r => r.json());
       if (!p.id) throw new Error('profile');
