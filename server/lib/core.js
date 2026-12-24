@@ -8,6 +8,8 @@ const PACKS = [
   { n: 5, price: 19900, name: '넉넉 꾸러미' },
   { n: 10, price: 34900, name: '듬뿍 꾸러미' }
 ];
+// 카카오페이 심사 동안은 1닢만 팔아요. Vercel에 SHOW_PACKS=1 을 넣으면 3·5·10닢 묶음도 보이고 팔려요.
+const salePacks = () => (process.env.SHOW_PACKS === '1' ? PACKS : PACKS.filter(p => p.n === 1));
 const UNIT_PRICE = PACKS[0].price; // 일부 쓴 묶음을 환불할 때 쓴 닢을 이 값으로 빼요
 const COIN_DAYS = 365; // 산 엽전 유효기간(일) — 약관·환불 정책과 같이 바꿔요
 /* 메뉴마다 1닢 */
@@ -175,4 +177,4 @@ async function notifyOwner(subject, text) {
   } catch (e) { return false; }
 }
 
-module.exports = { PACKS, UNIT_PRICE, COIN_DAYS, COST, MENU_NAME, menuOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };
+module.exports = { PACKS, salePacks, UNIT_PRICE, COIN_DAYS, COST, MENU_NAME, menuOf, KPAY, kakaopay, SECRET_OK, VIEW_DAYS, PAY_KEEP_DAYS, pHash, viewUntil, b32random, totp, otpOk, OTP_SECRET, adminSession, adminVerified, adminOk, notifyOwner, now, isAdmin, kday, GIFT, db, redis, makeSession, readSession, setCookie, body, json, redirect, origin, MOCK, me };

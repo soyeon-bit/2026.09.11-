@@ -1,13 +1,13 @@
 /* 결제 준비 (카카오페이 단건결제 ready): 엽전 묶음 하나 사기
  * POST { n: 1|3|5|10, back } → 금액은 서버 가격표(PACKS)로 정하고, 카카오페이 결제 화면 주소를 돌려줘요. */
 const crypto = require('crypto');
-const { db, PACKS, KPAY, kakaopay, origin, readSession, body, json, MOCK } = require('../../lib/core');
+const { db, salePacks, KPAY, kakaopay, origin, readSession, body, json, MOCK } = require('../../lib/core');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return json(res, 405, { error: 'POST만 받네' });
   const uid = readSession(req); if (!uid) return json(res, 401, { error: 'login' });
   if (!KPAY.ready()) return json(res, 503, { error: 'pay-setup', message: '결제 준비 중일세. 잠시 뒤 다시 와주게.' });
   const b = await body(req);
-  const pack = PACKS.find(p => p.n === Number(b.n)); if (!pack) return json(res, 400, { error: 'pack' });
+  const pack = salePacks().find(p => p.n === Number(b.n)); if (!pack) return json(res, 400, { error: 'pack' });
   const back = /^#\/[\w\/.-]{0,80}$/.test(String(b.back || '')) ? b.back : '#/coin';
   const orderId = 'sh' + Date.now().toString(36) + crypto.randomBytes(5).toString('hex');
   const base = origin(req), q = 'orderId=' + orderId, name = `엽전 ${pack.n}닢 (${pack.name})`;

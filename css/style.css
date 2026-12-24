@@ -514,3 +514,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .hpill .coin{font-size:17px;font-weight:700;color:var(--ink);min-width:10px}
 .hpill button{background:none;border:0;padding:2px;display:flex}
 .foot details.biz{margin-top:2px}
+.pack.solo{display:flex;align-items:center;gap:14px;text-align:left;padding:18px 18px;border:2px solid var(--accent);background:#f7ede0}
+.pack.solo .cimg{height:64px;margin:0}
+.pack.solo .solo-t{flex:1}.pack.solo .ct{font-size:30px;margin:0}.pack.solo .per{margin:2px 0 0}
+.pack.solo .solo-r{text-align:right}.pack.solo .pr{font-size:26px;margin-bottom:6px}

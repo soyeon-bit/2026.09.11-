@@ -21,6 +21,7 @@
     cost: { report: 1, couple: 1, reunion: 1 }, // 메뉴마다 1닢
     items: { report: '내 사주 전체 풀이', couple: '커플 궁합', reunion: '재회운' },
     coinDays: 365, // 산 엽전 유효기간 (1년)
+    showPacks: false, // 3·5·10닢 묶음 — 카카오페이 심사 동안 숨김 (서버 모드는 Vercel SHOW_PACKS=1 이면 보임)
     lotto: false, // 행운 번호 뽑기 — 카카오페이 심사 동안 숨김 (서버 모드는 Vercel SHOW_LOTTO=1 이면 보임)
     biz: {
       company: '쏘내추럴', ceo: '허소연', regNo: '467-76-00421', mailOrder: '제 2023-광주동구-0271호',
@@ -1184,6 +1185,7 @@
   }
 
   /* ===================== 엽전 (묶음 구매 · 메뉴마다 1닢) ===================== */
+  const packList = () => CONFIG.showPacks ? CONFIG.packs : CONFIG.packs.filter(p => p.n === 1);
   function pageCoin() {
     header('sub'); tabbar('coin');
     const s = store.get(), base = CONFIG.packs[0].price, U = CONFIG.unit;
@@ -1197,13 +1199,13 @@
       <p class="big-sub">1${U}으로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
       <p class="wallet">지금 지갑 ${s.coins}${U}</p>
       ${gift ? `<div class="gift-ban"><b>🎁 1월 한정 · 가입 선물 ${SRV.cfg.gift.share}${U}</b><span>카카오로 가입하고 친구에게 사주한잔을 공유하면 ${SRV.cfg.gift.share}${U}을 넣어주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : ''}
-      <div class="grid2">${CONFIG.packs.map((p, i) => {
+      ${packList().length === 1 ? (p => `<div class="pack solo"><img class="cimg" src="assets/coin/c1.webp" alt=""><div class="solo-t"><div class="ct">${CONFIG.coin} 1${U}</div><div class="per">풀이 하나를 여는 데 1${U}</div></div><div class="solo-r"><div class="pr">${won(p.price)}</div><button class="btn small" data-i="0">구매하기</button></div></div>`)(packList()[0]) : `<div class="grid2">${packList().map((p, i) => {
         const per = Math.round(p.price / p.n / 10) * 10, dc = Math.round((1 - p.price / (base * p.n)) * 100);
         return `<div class="pack ${p.pop ? 'pop' : ''}">${p.pop ? '<span class="tag badge hand" style="font-size:16px">인기</span>' : ''}
           <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct">${p.n}${U}</div><div class="pr">${won(p.price)}</div>
           <div class="dc">${dc > 0 ? dc + '% 할인' : ''}</div><div class="per">${U}당 ${won(per)}</div>
           <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">구매하기</button></div>`;
-      }).join('')}</div>
+      }).join('')}</div>`}
       <h3 class="section-title" style="font-size:26px">${CONFIG.coin}으로 풀어볼 수 있는 메뉴</h3>
       ${paid.map(([e, t, d, h]) => `<a class="item menu-item" href="${h}" style="text-decoration:none"><span class="mt">${CONFIG.cost.report}${U}</span><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></a>`).join('')}
       <h3 class="section-title" style="font-size:26px">무료 메뉴</h3>
@@ -1214,13 +1216,13 @@
         <li>풀이 1건을 열 때마다 1${U}이 빠지네. 점수·사주표는 무료, 자세한 풀이는 ${CONFIG.coin}을 내면 보여주지.</li>
         <li>연 풀이는 연 날부터 ${SRV && SRV.me ? SRV.me.viewDays : 365}일 동안 다시 볼 수 있네. 남은 ${CONFIG.coin}과 내역은 이 화면과 보관함에서 보게.</li>
         <li>산 ${CONFIG.coin}은 구매일로부터 ${yrs}년 동안 쓸 수 있네. 현금으로 바꾸거나 남에게 줄 수는 없네.</li>
-        <li>구매 후 7일 안에 하나도 안 쓴 묶음은 전액, 일부 쓴 묶음은 쓴 ${CONFIG.coin}을 1${U} ${won(base)}으로 빼고 돌려주네. 풀이를 연 뒤에는 그 ${U}을 돌려받을 수 없네.</li>
+        ${packList().length > 1 ? `<li>구매 후 7일 안에 하나도 안 쓴 묶음은 전액, 일부 쓴 묶음은 쓴 ${CONFIG.coin}을 1${U} ${won(base)}으로 빼고 돌려주네. 풀이를 연 뒤에는 그 ${U}을 돌려받을 수 없네.</li>` : `<li>구매 후 7일 안에 쓰지 않은 ${CONFIG.coin}은 전액 돌려주네. 풀이를 연 뒤에는 그 ${U}을 돌려받을 수 없네.</li>`}
         <li>만 19세 미만은 법정대리인(부모님 등)의 동의를 받은 뒤 결제해주게.</li>
       </ul>
       <p class="muted" style="font-size:12px;margin:0">자세한 기준은 <a href="#/refund">환불 정책</a>에서 보게.</p></details>
       ${SRV && SRV.me && s.orders.length ? `<details class="fold"><summary>구매 · 사용 내역 (${s.orders.length}건)</summary>${s.orders.map(o => `<div class="row between" style="padding:8px 4px;border-bottom:1px solid var(--line)"><span>${o.date} · ${esc(o.name)}${o.orderId && o.kind === 'pay' ? ` <a class="ord-ask" href="${orderMail(o)}">문의</a>` : ''}</span><b>${o.price ? won(o.price) : (o.n > 0 ? '+' : '') + (o.n || 0) + U}</b></div>`).join('')}<p class="muted" style="font-size:13px;margin-top:8px">결제·환불 문의는 이메일(${esc(CONFIG.biz.email)})로 받네. 「문의」를 누르면 주문번호가 적힌 메일이 열리네.</p></details>` : ''}
     </div>${footer()}`;
-    $$('.pack button', view).forEach(b => b.onclick = () => checkout(CONFIG.packs[+b.dataset.i]));
+    $$('.pack button', view).forEach(b => b.onclick = () => checkout(packList()[+b.dataset.i]));
     const gg = $('#giftGo', view); if (gg) gg.onclick = () => { if (!SRV.me) return kakaoLogin(); shareOut({ title: '범선생이 자네 사주를 봐준다네', desc: '생일만 넣으면 바로 · 사주한잔', image: 'assets/tigers/cut/t3.webp', text: `${CONFIG.mascot}이 사주를 봐준다네! 🐯\n생일만 넣으면 자네가 어떤 사람인지 알려주지.`, url: `${location.origin}${location.pathname}#/saju` }); };
   }
 
@@ -1413,7 +1415,7 @@
         <h3>제4조 (서비스의 제공)</h3><p>회사는 사주 풀이, 신년운세, 관계 지도(궁합 점수), 일일 질문 등의 서비스를 제공합니다. 서비스는 연중무휴 24시간 제공을 원칙으로 하되 점검·장애·천재지변 등으로 일시 중단될 수 있습니다.</p>
         <h3>제5조 (이용자의 의무)</h3><p>이용자는 타인의 개인정보를 도용하거나 동의 없이 입력해서는 안 되며, 콘텐츠를 영리 목적으로 무단 복제·배포하거나 서비스 운영을 방해해서는 안 됩니다.</p>
         <h3>제6조 (미성년자의 이용)</h3><p>만 19세 미만의 미성년자가 유료 풀이를 결제하려면 법정대리인(부모 등)의 동의를 받아야 합니다. 법정대리인의 동의 없이 미성년자가 결제한 경우, 미성년자 본인 또는 법정대리인은 그 결제를 취소할 수 있습니다. 다만 미성년자가 법정대리인의 동의를 받은 것처럼 속이는 등 민법상 취소가 제한되는 경우는 예외로 합니다.</p>
-        <h3>제7조 (${CONFIG.coin}의 구매와 사용)</h3><ol><li>${CONFIG.coin}은 묶음으로 판매하며, 묶음별 수량과 가격은 「${CONFIG.coin}」 화면에 표시합니다. (${CONFIG.packs.map(p => `${p.n}${CONFIG.unit} ${won(p.price)}`).join(', ')})</li><li>결제는 주식회사 카카오페이의 결제 서비스(카카오페이머니, 카카오페이에 등록한 카드)로 이루어지며, 결제가 승인되면 ${CONFIG.coin}이 이용자 계정에 들어옵니다.</li><li>유료 풀이 1건을 열 때 1${CONFIG.unit}이 사용되며, 연 풀이는 연 날부터 1년 동안 같은 계정에서 다시 볼 수 있습니다.</li><li>구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년입니다. ${CONFIG.coin}은 현금으로 바꾸거나 다른 사람에게 넘길 수 없습니다.</li><li>회사가 이벤트·보상으로 무상 제공한 ${CONFIG.coin}은 환불 대상이 아니며, 구매한 ${CONFIG.coin}보다 먼저 사용됩니다.</li><li>회사는 결제 금액을 서버에서 확인하며, 표시된 금액과 승인 금액이 다르면 그 결제를 자동으로 취소합니다.</li></ol>
+        <h3>제7조 (${CONFIG.coin}의 구매와 사용)</h3><ol><li>${CONFIG.coin}의 판매 수량과 가격은 「${CONFIG.coin}」 화면에 표시합니다. (${packList().map(p => `${p.n}${CONFIG.unit} ${won(p.price)}`).join(', ')})</li><li>결제는 주식회사 카카오페이의 결제 서비스(카카오페이머니, 카카오페이에 등록한 카드)로 이루어지며, 결제가 승인되면 ${CONFIG.coin}이 이용자 계정에 들어옵니다.</li><li>유료 풀이 1건을 열 때 1${CONFIG.unit}이 사용되며, 연 풀이는 연 날부터 1년 동안 같은 계정에서 다시 볼 수 있습니다.</li><li>구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년입니다. ${CONFIG.coin}은 현금으로 바꾸거나 다른 사람에게 넘길 수 없습니다.</li><li>회사가 이벤트·보상으로 무상 제공한 ${CONFIG.coin}은 환불 대상이 아니며, 구매한 ${CONFIG.coin}보다 먼저 사용됩니다.</li><li>회사는 결제 금액을 서버에서 확인하며, 표시된 금액과 승인 금액이 다르면 그 결제를 자동으로 취소합니다.</li></ol>
         <h3>제8조 (청약철회 및 환불)</h3><ol><li>이용자는 ${CONFIG.coin}을 구매한 날부터 7일 이내에 청약철회를 할 수 있습니다. 묶음을 하나도 사용하지 않았다면 전액, 일부를 사용했다면 사용한 ${CONFIG.coin}을 1${CONFIG.unit} 정가(${won(CONFIG.packs[0].price)})로 계산해 뺀 금액을 환불합니다.</li><li>${CONFIG.coin}을 사용해 연 유료 풀이는 즉시 제공되는 디지털 콘텐츠로, 이용자가 사용 전에 이 사실을 확인한 경우 「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제2항 제5호에 따라 그 풀이에 사용한 ${CONFIG.coin}은 청약철회가 제한됩니다. 회사는 풀이의 첫 장을 무료로 제공하여 내용을 미리 확인할 수 있게 합니다.</li><li>결제 후 오류로 ${CONFIG.coin}이 들어오지 않았거나 풀이가 열리지 않은 경우, 중복 결제된 경우, 풀이가 표시·광고와 다르게 제공된 경우(그 사실을 안 날부터 30일 이내)에는 해당 금액을 전액 환불합니다.</li><li>7일이 지난 뒤에도 사용하지 않은 구매 ${CONFIG.coin}은 이용자가 요청하면 유효기간 안에서 남은 ${CONFIG.coin}을 1${CONFIG.unit} 정가로 계산한 금액(결제 금액을 넘지 않음)에서 10%를 뺀 금액을 환불합니다.</li><li>환불은 원래 결제 수단(카카오페이) 취소로 처리하며, 환불한 만큼의 ${CONFIG.coin}은 회수합니다. 자세한 기준과 신청 방법은 환불 정책에 따릅니다.</li></ol>
         <h3>제9조 (콘텐츠의 성격 및 면책)</h3><p>서비스가 제공하는 사주 풀이는 전통 명리학 기반의 참고·오락 목적 콘텐츠로, 미래의 결과를 보장하거나 예언하지 않으며 의학·법률·재무·진로 등 전문 분야의 조언을 대체하지 않습니다. 회사의 귀책사유로 인한 손해에 대해서는 관계 법령에 따른 책임을 부담합니다.</p>
         <h3>제10조 (저작권)</h3><p>콘텐츠의 저작권은 회사에 귀속되며, 이용자는 본인이 받은 풀이를 비영리 개인적 용도로 활용·공유할 수 있습니다.</p>
@@ -1436,8 +1438,8 @@
         <h3>9. 변경</h3><p>본 방침이 변경되는 경우 시행일 7일 전부터 공지합니다. 본 방침은 ${b.since}부터 시행합니다.</p>`],
       refund: ['환불 정책', `
         <p>${B}는 ${CONFIG.coin}을 묶음으로 사서, 보고 싶은 풀이를 열 때마다 1${CONFIG.unit}씩 쓰는 방식입니다. 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 아래 기준으로 환불합니다.</p>
-        <h3>1. 상품과 가격</h3><ul>${CONFIG.packs.map(p => `<li>${p.name} ${p.n}${CONFIG.unit}: ${won(p.price)}</li>`).join('')}</ul><p>내 사주 전체 풀이, 커플 궁합, 재회운은 각각 1${CONFIG.unit}입니다. 구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년이며, 각 풀이의 첫 장(또는 요약·점수)은 무료로 볼 수 있습니다.</p>
-        <h3>2. 구매 후 7일 이내</h3><ul><li>하나도 사용하지 않은 묶음: 전액 환불</li><li>일부 사용한 묶음: 사용한 ${CONFIG.coin}을 1${CONFIG.unit} 정가(${won(CONFIG.packs[0].price)})로 계산해 뺀 금액 환불<br><span style="font-size:13px">예) 실속 꾸러미 3${CONFIG.unit} ${won(CONFIG.packs[1] ? CONFIG.packs[1].price : 0)} 중 1${CONFIG.unit} 사용 → ${won(Math.max(0, (CONFIG.packs[1] ? CONFIG.packs[1].price : 0) - CONFIG.packs[0].price))} 환불</span></li></ul>
+        <h3>1. 상품과 가격</h3><ul>${packList().map(p => `<li>${p.name} ${p.n}${CONFIG.unit}: ${won(p.price)}</li>`).join('')}</ul><p>내 사주 전체 풀이, 커플 궁합, 재회운은 각각 1${CONFIG.unit}입니다. 구매한 ${CONFIG.coin}의 유효기간은 구매일로부터 ${Math.round(CONFIG.coinDays / 365)}년이며, 각 풀이의 첫 장(또는 요약·점수)은 무료로 볼 수 있습니다.</p>
+        <h3>2. 구매 후 7일 이내</h3><ul><li>하나도 사용하지 않은 묶음: 전액 환불</li><li>일부 사용한 묶음: 사용한 ${CONFIG.coin}을 1${CONFIG.unit} 정가(${won(CONFIG.packs[0].price)})로 계산해 뺀 금액 환불${packList()[1] ? `<br><span style="font-size:13px">예) ${packList()[1].name} ${packList()[1].n}${CONFIG.unit} ${won(packList()[1].price)} 중 1${CONFIG.unit} 사용 → ${won(packList()[1].price - CONFIG.packs[0].price)} 환불</span>` : ''}</li></ul>
         <h3>3. 7일이 지난 뒤</h3><p>유효기간 안의 사용하지 않은 구매 ${CONFIG.coin}은 남은 ${CONFIG.coin}을 1${CONFIG.unit} 정가로 계산한 금액(결제 금액을 넘지 않음)에서 10%를 뺀 금액을 환불합니다.</p>
         <h3>전액 환불하는 경우 (기간과 상관없이)</h3><ul><li>결제는 되었으나 오류로 ${CONFIG.coin}이 들어오지 않거나, ${CONFIG.coin}을 썼는데 풀이가 열리지 않은 경우</li><li>같은 묶음이 중복 결제된 경우</li><li>풀이 내용이 화면에 안내한 구성(장 수·항목 등)과 다르게 제공된 경우 (그 사실을 안 날부터 30일 이내)</li><li>만 19세 미만 이용자가 법정대리인 동의 없이 결제하여 취소를 요청한 경우</li></ul>
         <h3>환불이 제한되는 경우</h3><ul><li>이미 ${CONFIG.coin}을 사용해 연 풀이 (그 풀이에 쓴 ${CONFIG.coin})</li><li>이용자가 생년월일·성별 등을 잘못 입력하여 생긴 결과</li><li>풀이 내용에 대한 주관적 만족도를 이유로 한 요청</li><li>이벤트·보상으로 무상 제공된 ${CONFIG.coin}</li></ul>
@@ -1485,7 +1487,7 @@
       const r = await fetch('/api/config', { credentials: 'same-origin' });
       const cfg = r.ok && (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
       if (cfg && cfg.server) { SRV = { cfg, me: null }; if (cfg.kakaoJsKey) CONFIG.kakao.jsKey = cfg.kakaoJsKey; if (cfg.email) CONFIG.biz.email = cfg.email;
-        CONFIG.lotto = !!cfg.lotto; if (cfg.packs) CONFIG.packs = cfg.packs; if (cfg.cost) CONFIG.cost = cfg.cost; if (cfg.coinDays) CONFIG.coinDays = cfg.coinDays; if (cfg.phone) CONFIG.biz.phone = cfg.phone; await srvRefresh(); }
+        CONFIG.lotto = !!cfg.lotto; CONFIG.showPacks = true; /* 서버가 보일 묶음만 내려줌 */ if (cfg.packs) CONFIG.packs = cfg.packs; if (cfg.cost) CONFIG.cost = cfg.cost; if (cfg.coinDays) CONFIG.coinDays = cfg.coinDays; if (cfg.phone) CONFIG.biz.phone = cfg.phone; await srvRefresh(); }
     } catch (e) { /* 서버 없음 → 데모 모드 */ }
     route();
   })();
