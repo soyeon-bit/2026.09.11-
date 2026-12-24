@@ -19,8 +19,8 @@
       { name: '듬뿍 꾸러미', n: 10, price: 34900 }
     ],
     biz: {
-      company: '[상호명]', ceo: '[대표자명]', regNo: '[사업자등록번호]', mailOrder: '[통신판매업 신고번호]',
-      address: '[사업장 주소(시·구까지만)]', email: 'contact@example.com', since: '2027년 1월 1일'
+      company: '쏘내추럴', ceo: '허소연', regNo: '467-76-00421', mailOrder: '제 2023-광주동구-0271호',
+      address: '전남광주특별시 동구 경양로 234 (그랜드센트럴)', email: 'sajuhanjan.help@gmail.com', since: '2027년 1월 1일'
     }
   };
 
@@ -57,6 +57,51 @@
   const won = n => n.toLocaleString('ko-KR') + '원';
   const uid = () => Math.random().toString(36).slice(2, 10);
   const view = $('#view');
+
+  /* ===================== 서버 모드 (Vercel 배포) =====================
+     /api/config가 응답하면 서버 모드: 로그인은 카카오, 결제는 토스페이먼츠(카카오페이 포함),
+     엽전·열람 기록·1닢 리포트 원고는 모두 서버가 가지고 있네. 응답이 없으면 지금처럼 데모 모드. */
+  let SRV = null;
+  const repCache = {};
+  const pKey = p => { const cal = ['solar', 'lunar', 'leap'].includes(p.calendar) ? p.calendar : 'solar', noH = p.hour === '' || p.hour == null;
+    return [cal, +p.y, +p.m, +p.d, noH ? '' : +p.hour, noH ? 0 : (+p.minute || 0), p.gender === 'M' ? 'M' : 'F'].join('-'); };
+  const pBody = p => ({ name: p.name, gender: p.gender, calendar: p.calendar, y: p.y, m: p.m, d: p.d, hour: p.hour, minute: p.minute });
+  const coupleKey = c => `c:${c.mode || 'dating'}:${pKey(c.a)}|${pKey(c.b)}`;
+  async function api(path, body) {
+    const r = await fetch('/api/' + path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let j = {}; try { j = await r.json(); } catch (e) {}
+    return { ok: r.ok, status: r.status, ...j };
+  }
+  async function srvRefresh() {
+    if (!SRV) return;
+    const { user } = await api('me');
+    SRV.me = user || null;
+    store.set(s => {
+      s.user = user ? { nick: user.nick, server: true } : null;
+      s.coins = user ? user.coins : 0;
+      s.orders = user ? user.orders.filter(o => o.kind !== 'use').map(o => ({ name: o.name, price: o.price, n: o.n, orderId: o.orderId || '', date: new Date(o.at).toLocaleDateString('ko-KR') })) : [];
+    });
+  }
+  const cpCache = {};
+  function needLogin(why) {
+    modal(`<h3>🐯 잠깐, 자네 누군가?</h3><p class="sub">${why}<br>${CONFIG.coin}과 열어본 풀이가 계정에 안전하게 남는다네.</p>
+      <button class="kakao" id="kgo" style="margin-top:14px">💬 카카오로 3초 만에 시작하기</button>
+      <p class="muted center" style="font-size:12.5px;margin:10px 0 0">닉네임만 받네. 전화번호·친구 목록은 받지 않네.</p>
+      <button class="btn ghost" id="no" style="margin-top:10px">다음에 하겠네</button>`, m => {
+      $('#no', m).onclick = closeModal; $('#kgo', m).onclick = () => { closeModal(); kakaoLogin(); };
+    });
+  }
+  function loadToss() {
+    if (window.TossPayments) return Promise.resolve(window.TossPayments);
+    return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://js.tosspayments.com/v2/standard'; sc.onload = () => res(window.TossPayments); sc.onerror = rej; document.head.appendChild(sc); });
+  }
+  /* 회원가입 선물: 2027년 1월까지, 가입 후 친구에게 공유하면 1닢 (계정당 한 번, 서버가 확인) */
+  const giftOpen = () => !!(SRV && SRV.cfg.gift.open && SRV.cfg.gift.share > 0);
+  async function claimShareGift() {
+    if (!giftOpen() || !SRV.me || SRV.me.gift.shared) return;
+    const r = await api('gift/share', {});
+    if (r.ok && r.n) { await srvRefresh(); toast(`공유 선물 ${r.n}${CONFIG.unit}을 넣어줬네!`); payFx(r.n); }
+  }
 
   function toast(msg) {
     $$('.toast').forEach(x => x.remove());
@@ -114,12 +159,12 @@
     modal(`
       <h3>메뉴</h3>
       <div style="margin:14px 0">${s.user ? `<div class="item" style="cursor:default"><div class="ic">🙂</div><div class="t"><b>${esc(s.user.nick)}님</b><small>카카오 연결됨 · ☁️ 자동 저장 중</small></div><button class="btn ghost small" style="width:auto" id="logout">로그아웃</button></div>` : `<button class="kakao" id="kakaoLogin">💬 카카오로 시작하기</button>`}</div>
-      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '관계 지도'], ['#/couple', '💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합'], ['#/login', '💛', '카카오 로그인'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
+      ${[['#/saju', '🔮', '사주풀이'], ['#/rank', '⭐', '관계 지도'], ['#/couple', '💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합'], ['#/login', '💛', '카카오 로그인'], ['#/ask', '🐯', `${CONFIG.mascot}에게 물어보기`], ['#/box', '🗂️', '보관함'], ['#/coin', '🪙', `${CONFIG.coin} 충전`], ['#/contact', '✉️', '문의하기'], ...(SRV && SRV.me && SRV.me.admin ? [['#/admin', '🛠️', '관리자']] : []), ['#/terms', '📄', '이용약관'], ['#/privacy', '🔒', '개인정보처리방침'], ['#/refund', '↩️', '환불 정책']]
         .map(([h, e, t]) => `<a class="item" href="${h}" style="text-decoration:none"><div class="ic">${e}</div><div class="t"><b>${t}</b></div>${IC.chev}</a>`).join('')}
     `, m => {
       $$('a', m).forEach(a => a.addEventListener('click', closeModal));
       const k = $('#kakaoLogin', m); if (k) k.onclick = () => { closeModal(); kakaoLogin(); };
-      const lo = $('#logout', m); if (lo) lo.onclick = () => { store.set(s => s.user = null); closeModal(); toast('로그아웃했네'); route(); };
+      const lo = $('#logout', m); if (lo) lo.onclick = async () => { if (SRV) { await api('auth/logout', {}); await srvRefresh(); } else store.set(s => s.user = null); closeModal(); toast('로그아웃했네'); route(); };
     });
   }
 
@@ -258,8 +303,8 @@
     const b = CONFIG.biz;
     return `<footer class="foot">
       <div class="links"><a href="#/terms">이용약관</a><a href="#/privacy"><b>개인정보처리방침</b></a><a href="#/refund">환불 정책</a><a href="#/contact">문의하기</a></div>
-      <details><summary>사업자 정보</summary>
-        <p>상호 ${b.company} · 대표 ${b.ceo}<br>사업자등록번호 ${b.regNo}<br>통신판매업 ${b.mailOrder}<br>${b.address}<br>${b.email}</p>
+      <details class="biz"><summary>사업자 정보</summary>
+        <p>상호 ${b.company} · 대표 ${b.ceo} · 사업자등록번호 ${b.regNo}<br>통신판매업신고 ${b.mailOrder}<br>주소 ${b.address}<br>이메일 ${b.email}</p>
       </details>
       <p style="margin-top:10px">사주 풀이는 전통 명리학 기반의 참고·오락 콘텐츠일세.<br>© ${new Date().getFullYear()} ${CONFIG.brand}</p>
     </footer>`;
@@ -293,14 +338,26 @@
     if (!p) { view.innerHTML = `<div class="page empty">사주를 찾을 수 없네.<br><br><a class="btn" href="#/saju">새로 입력하기</a></div>`; return; }
     const r = Saju.compute(p);
     const s = store.get();
-    const unlocked = s.unlocked.includes(id);
+    let unlocked = s.unlocked.includes(id);
+    let report, srvIlju = null;
+    if (SRV) {
+      const ck = pKey(p) + (SRV.me ? '@' + SRV.me.uid : '');
+      const got = repCache[ck];
+      if (!got) {
+        view.innerHTML = `<div class="page empty">${CONFIG.mascot}이 사주를 펼치는 중일세…</div>`;
+        const want = location.hash;
+        api('report', { p: pBody(p) }).then(j => { if (!j.ok || !j.chapters) { view.innerHTML = `<div class="page empty">잠시 뒤 다시 열어주게.</div>`; return; } repCache[ck] = j; if (location.hash === want) pageResult(id); });
+        return;
+      }
+      unlocked = got.open; report = got.chapters; srvIlju = got.ilju || null; var srvUntilR = got.until || null;
+    }
     const hl = Saju.headline(r);
     const type = Saju.typeOf(r);
     const colors = ['var(--wood)', 'var(--fire)', 'var(--earth)', 'var(--metal)', 'var(--water)'];
     const maxC = Math.max(4, ...r.counts);
     const nowDy = r.daYun.find(d => r.age >= d.start && r.age <= d.end);
-    const report = Saju.premiumReport(r, p.name);
-    const repLen = Saju.reportLength(report);
+    if (!report) report = Saju.premiumReport(r, p.name);
+    const repLen = SRV ? repCache[pKey(p) + (SRV.me ? '@' + SRV.me.uid : '')].len : Saju.reportLength(report);
 
     const shared = id.startsWith('share-');
     view.innerHTML = `<div class="page">
@@ -338,6 +395,7 @@
       <p class="muted" style="font-size:13px">${r.forward ? '순행' : '역행'} · 실제 절기 시각 기준 · 나이는 한국식 세는나이</p>
 
       ${unlocked ? `<div class="print-cover"><img src="assets/tigers/cut/t1.webp" alt=""><div class="pc-tag">사주한잔 · 상세 사주 리포트</div><h1>${esc(p.name)}님의 사주 공략집</h1><p class="pc-gz">${r.pillars[1].stem.ko}${r.pillars[1].branch.ko}(${r.pillars[1].stem.hz}${r.pillars[1].branch.hz}) 일주 · ${r.strength}</p><p class="pc-d">양력 ${r.solarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ' · 시간 모름'}</p><p class="pc-by">풀이 ${CONFIG.mascot}</p></div>` : ''}
+      ${typeof srvUntilR !== 'undefined' && srvUntilR ? `<p class="view-until">📅 ${new Date(srvUntilR).toLocaleDateString('ko-KR')}까지 다시 볼 수 있네 · PDF로 저장해두면 계속 볼 수 있네</p>` : ''}
       <div class="rep-cover">
         <div class="rc-tag">PREMIUM REPORT</div>
         <h3>${esc(p.name)}님 사주 심층 리포트</h3>
@@ -362,8 +420,8 @@
 
     requestAnimationFrame(() => $$('.fill', view).forEach(f => f.style.width = f.dataset.w + '%'));
     bindTips(view);
-    $$('details[data-lock]', view).forEach(d => d.addEventListener('toggle', () => { if (d.open) { d.open = false; unlockFlow(id); } }));
-    const ub = $('#unlock'); if (ub) ub.onclick = () => unlockFlow(id);
+    $$('details[data-lock]', view).forEach(d => d.addEventListener('toggle', () => { if (d.open) { d.open = false; unlockFlow(id, 1, { kind: 'report', p: pBody(p) }); } }));
+    const ub = $('#unlock'); if (ub) ub.onclick = () => unlockFlow(id, 1, { kind: 'report', p: pBody(p) });
     iljuCard(r, p, unlocked);
     $('#saveBtn').onclick = () => {
       store.set(s => { if (!s.saved.some(x => x.id === id)) { s.saved.unshift({ ...p }); delete s.temp[id]; } });
@@ -371,8 +429,8 @@
     };
     $('#shareBtn').onclick = () => sajuShareSheet(p);
     const sv = $('#sumSave', view); if (sv) sv.onclick = () => saveSummaryImage(r, p);
-    if (unlocked) loadIlju(r, view, p.name);
-    $$('.toc a', view).forEach(a => a.onclick = e => { e.preventDefault(); const d = $('#ch' + a.dataset.ch, view); if (a.classList.contains('lk')) { unlockFlow(id); return; } d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    if (unlocked) loadIlju(r, view, p.name, srvIlju);
+    $$('.toc a', view).forEach(a => a.onclick = e => { e.preventDefault(); const d = $('#ch' + a.dataset.ch, view); if (a.classList.contains('lk')) { unlockFlow(id, 1, { kind: 'report', p: pBody(p) }); return; } d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     const pb = $('#pdfBtn', view); if (pb) pb.onclick = () => { $$('details.chap', view).forEach(d => d.open = true); setTimeout(() => window.print(), 300); };
   }
 
@@ -418,12 +476,13 @@
     ], 3);
     return { season, strength, daeun };
   }
-  async function loadIlju(r, root, name) {
+  async function loadIlju(r, root, name, given) {
     const s = r.pillars[1].stem.idx, b = r.pillars[1].branch.idx;
     let i = 0; while (i < 60 && !(i % 10 === s && i % 12 === b)) i++;
     try {
-      const res = await fetch(`data/ilju/${i}.json`); if (!res.ok) return;
-      const d = await res.json(), box = $('#ch3 .body', root); if (!box) return;
+      let d = given;
+      if (!d) { if (SRV) return; const res = await fetch(`data/ilju/${i}.json`); if (!res.ok) return; d = await res.json(); }
+      const box = $('#ch3 .body', root); if (!box) return;
       const inp = r.input, seed = ((+inp.y) * 372 + (+inp.m) * 31 + (+inp.d) + (inp.hour == null || inp.hour === '' ? 0 : +inp.hour) * 7 + (inp.gender === 'M' ? 3 : 0)) & 4095;
       const L = personalLines(r, name, seed);
       const me = t => `<p class="me-line"><b>📌 ${esc(name)}님만의 포인트</b><br>${esc(t)}</p>`;
@@ -493,8 +552,25 @@
     return `<div class="cell ${elClass(x.el)}"><span class="el">${Saju.EL[x.el]}</span><div class="hz">${x.hz}</div><div class="ko"><span class="dot" data-tip="${esc(Saju.EL_DESC[x.el])}">${x.ko}</span></div><div class="tg"><span class="dot" data-tip="${esc(Saju.TG_DESC[x.tg] || '')}">${x.tg}</span></div></div>`;
   }
 
-  function unlockFlow(id, cost = 1) {
+  function unlockFlow(id, cost = 1, payload) {
     const s = store.get();
+    if (SRV) {
+      if (!SRV.me) return needLogin('풀이를 열려면 카카오로 로그인해주게.');
+      if (s.coins < cost) { toast(`${CONFIG.coin}이 부족하네`); location.hash = '#/coin'; return; }
+      modal(`<h3>전체 풀이 열기</h3><p class="sub">${cost}${CONFIG.unit}을 쓰고 ${payload.kind === 'couple' ? '궁합 풀이와 요약을' : '심층 리포트 전체와 요약을'} 모두 여네.<br>남은 ${CONFIG.coin}: ${s.coins}${CONFIG.unit} → ${s.coins - cost}${CONFIG.unit}</p>
+        <p class="muted" style="font-size:13px;margin:8px 0 0">📅 연 날부터 <b>${SRV.me.viewDays}일 동안</b> 이 계정에서 다시 볼 수 있네. 기간이 끝나면 열람 기록은 자동으로 지워지네. (PDF로 저장해두면 계속 볼 수 있네)</p>
+        <button class="btn" id="ok" style="margin-top:14px">${cost}${CONFIG.unit} 쓰고 열기</button><button class="btn ghost" id="no" style="margin-top:10px">다음에 하겠네</button>`, m => {
+        $('#no', m).onclick = closeModal;
+        $('#ok', m).onclick = async () => {
+          $('#ok', m).disabled = true;
+          const r = await api('unlock', payload);
+          if (!r.ok) { closeModal(); if (r.error === 'coins') { toast(`${CONFIG.coin}이 부족하네`); location.hash = '#/coin'; } else if (r.error === 'login') needLogin('다시 로그인해주게.'); else toast('잠시 뒤 다시 시도해주게'); return; }
+          Object.keys(repCache).forEach(k => delete repCache[k]); Object.keys(cpCache).forEach(k => delete cpCache[k]);
+          await srvRefresh(); closeModal(); toast('전체 풀이가 열렸네!'); route();
+        };
+      });
+      return;
+    }
     if (s.coins < cost) { toast(`${CONFIG.coin}이 부족하네`); location.hash = '#/coin'; return; }
     modal(`<h3>전체 풀이 열기</h3><p class="sub">${cost}${CONFIG.unit}을 쓰고 ${String(id).startsWith('c') ? '궁합 풀이와 요약을' : '심층 리포트 전체와 요약을'} 모두 여네.<br>남은 ${CONFIG.coin}: ${s.coins}${CONFIG.unit} → ${s.coins - cost}${CONFIG.unit}</p>
       <button class="btn" id="ok" style="margin-top:14px">${cost}${CONFIG.unit} 쓰고 열기</button><button class="btn ghost" id="no" style="margin-top:10px">다음에 하겠네</button>`, m => {
@@ -529,7 +605,20 @@
     try { const a = JSON.parse(decodeURIComponent(escape(atob(str)))); return { name: a[0], gender: a[1], calendar: a[2], y: a[3], m: a[4], d: a[5], hour: a[6], minute: a[7] }; } catch (e) { return null; }
   }
   function josaIGA(w) { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'; }
-  function inviteLink(me) { return `${location.origin}${location.pathname}#/join/${encodeProfile(me)}`; }
+  /* 서버 모드: 링크 주소에 이름·생년월일을 넣지 않고 7일 뒤 사라지는 열쇠(t.xxxx)만 넣네 */
+  async function linkCode(p) {
+    if (!SRV) return encodeProfile(p);
+    const r = await api('link', { p: pBody(p) });
+    if (!r.ok || !r.t) { toast('링크를 만들지 못했네. 잠시 뒤 다시 해주게'); throw new Error('link'); }
+    return 't.' + r.t;
+  }
+  async function readCode(code) {
+    code = String(code || '');
+    if (code.startsWith('t.')) { const r = await api('link?t=' + encodeURIComponent(code.slice(2))); return r.ok && r.p ? r.p : null; }
+    return decodeProfile(code);
+  }
+  const expiredPage = what => { view.innerHTML = `<div class="page empty">${what} 링크가 만료됐거나 올바르지 않네.<br><span class="muted" style="font-size:14px">개인정보 보호를 위해 링크는 7일 뒤 사라지네.<br>보낸 사람에게 새 링크를 부탁해보게.</span><br><br><a class="btn" href="#/saju" style="text-decoration:none">내 사주 보기</a></div>`; };
+  async function inviteLink(me) { return `${location.origin}${location.pathname}#/join/${await linkCode(me)}`; }
   function copyText(t, msg) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(msg), () => prompt('아래 내용을 복사하게', t)); }
   function copyLink(url) {
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('링크를 복사했네'), () => prompt('아래 링크를 복사하게', url));
@@ -656,7 +745,7 @@
     $$('.rank .del', view).forEach(b => b.onclick = () => { store.set(s => s.room.people = s.room.people.filter(p => p.id !== b.dataset.id)); route(); });
     $$('.rank', view).forEach(el => el.addEventListener('click', e => { if (!e.target.closest('.del')) showCompat(me, byId(el.dataset.pid)); }));
     $('#addP').onclick = addPerson;
-    $('#invite').onclick = () => copyLink(inviteLink(me));
+    $('#invite').onclick = async () => copyLink(await inviteLink(me));
     $('#resetRoom').onclick = () => ask('지금 지도를 지우고 새로 만들까?', () => { store.set(s => s.room = null); route(); });
   }
 
@@ -691,7 +780,7 @@
       g.font = '56px "East Sea Dokdo", cursive'; g.fillStyle = '#3b2b25'; g.fillText(CONFIG.brand, W / 2, 1270);
       const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
       const file = new File([blob], `${me.name}_관계지도.png`, { type: 'image/png' });
-      const link = inviteLink(me);
+      const link = await inviteLink(me);
       const text = `${me.name}${josaIGA(me.name)} 자네를 관계 지도에 불렀다네! 🐯\n생일만 넣으면 둘의 궁합이랑 자네 자리를 알려주지.\n${link}`;
       if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: `${me.name}의 관계 지도`, text });
@@ -715,10 +804,10 @@
       <button class="btn" id="cl" style="margin-top:14px">닫기</button>`, m => $('#cl', m).onclick = closeModal);
   }
 
-  function pageJoin(code) {
+  async function pageJoin(code) {
     header('sub'); tabbar('rank');
-    const host = decodeProfile(code);
-    if (!host) { view.innerHTML = `<div class="page empty">초대 링크가 올바르지 않네.</div>`; return; }
+    const host = await readCode(code);
+    if (!host) return expiredPage('초대');
     view.innerHTML = `<div class="page">
       <div class="speech-wrap"><p class="speech">${esc(host.name)}님이\n자네를 관계 지도에 초대했다네</p></div>
       <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
@@ -739,14 +828,15 @@
         <p class="muted" style="font-size:13px;margin:6px 0 0">${esc(host.name)}님이 이 링크를 누르면 지도에 내 호랑이가 들어가네</p>
         <a class="btn ghost" href="#/rank" style="text-decoration:none;margin-top:10px">나도 관계 지도 만들기</a>
       </div>`;
-      const back = `${location.origin}${location.pathname}#/add/${encodeProfile(data)}`;
+      $('#sendBack', view).onclick = async () => {
+      const back = `${location.origin}${location.pathname}#/add/${await linkCode(data)}`;
       const text = `${host.name}, 나 들어왔어! 🐯 우리 궁합 ${c.score}점이래.\n이 링크 누르면 네 관계 지도에 내 자리가 생겨.\n${back}`;
-      $('#sendBack', view).onclick = () => navigator.share ? navigator.share({ title: '내 자리 보내기', text, url: back }).catch(() => {}) : copyText(text, '링크를 복사했네. 카톡에 붙여넣어 보내주게!');
+      return navigator.share ? navigator.share({ title: '내 자리 보내기', text, url: back }).catch(() => {}) : copyText(text, '링크를 복사했네. 카톡에 붙여넣어 보내주게!'); };
     });
   }
 
-  function pageAdd(code) {
-    const p = decodeProfile(code);
+  async function pageAdd(code) {
+    const p = await readCode(code);
     if (!p) { location.hash = '#/rank'; return; }
     const s0 = store.get();
     if (!s0.room) {
@@ -760,9 +850,10 @@
     location.hash = '#/rank';
   }
 
-  function pageShare(code) {
-    const p = decodeProfile(code);
-    if (!p) { location.hash = '#/'; return; }
+  async function pageShare(code) {
+    header('sub'); tabbar('saju');
+    const p = await readCode(code);
+    if (!p) return expiredPage('공유');
     const id = 'share-' + code.slice(0, 16);
     store.set(s => s.temp[id] = { id, ...p });
     pageResult(id);
@@ -808,11 +899,18 @@
     if (!c) { location.hash = '#/couple'; return; }
     const ra = Saju.compute(c.a), rb = Saju.compute(c.b);
     const M = COUPLE_MODES.find(m => m[0] === c.mode) || COUPLE_MODES[0];
-    const broke = c.mode === 'broke', open = s.unlocked.includes(id), cost = COUPLE_COST;
+    let srvUntil = null;
+    if (SRV && SRV.me) {
+      const ck = coupleKey(c) + '@' + SRV.me.uid;
+      if (!(ck in cpCache)) { const want = location.hash; api('check', { kind: 'couple', mode: c.mode || 'dating', a: pBody(c.a), b: pBody(c.b) }).then(r => { cpCache[ck] = r.open ? r.until : 0; if (location.hash === want) coupleResult(id); }); view.innerHTML = `<div class="page empty">${CONFIG.mascot}이 두 사람 사주를 펼치는 중일세…</div>`; return; }
+      srvUntil = cpCache[ck] || null;
+    }
+    const broke = c.mode === 'broke', open = SRV ? !!srvUntil : s.unlocked.includes(id), cost = COUPLE_COST;
     const pair = `<div class="pair"><div><img src="${tigerOf(c.a)}" alt=""><b>${esc(c.a.name)}</b></div><span class="ht">♥</span><div><img src="${tigerOf(c.b)}" alt=""><b>${esc(c.b.name)}</b></div></div>`;
     const sec = (em, t, body, cls = '') => `<div class="csec ${cls}"><h4>${em} ${t}</h4><p>${bum(body)}</p></div>`;
     const locked = (em, t) => `<div class="csec lockd"><h4>${em} ${t} <span class="lk">🔒</span></h4><p>둘 사이 흐름이 여기에 자세히 나오네, 사주로 본 이유까지 알려주네</p></div>`;
     const quote = txt => `<div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${lines(bum(txt))}</div>`;
+    const untilLine = srvUntil ? `<p class="view-until">📅 ${new Date(srvUntil).toLocaleDateString('ko-KR')}까지 다시 볼 수 있네</p>` : '';
     const lock = list => `<div class="card line center"><p style="font-size:18px;margin:0 0 6px"><b>🔒 잠긴 풀이 ${list.length}가지, 마저 볼 텐가?</b></p><p class="muted" style="margin:0 0 6px;font-size:15px">${list.join(' · ')} · 한눈에 요약</p><p class="muted" style="margin:0 0 14px">${cost}${CONFIG.unit}이면 전부 열리네 · 지금 ${s.coins}${CONFIG.unit}</p><button class="btn" id="unlock">${s.coins >= cost ? `${cost}${CONFIG.unit} 내고 전부 보기` : `${CONFIG.coin} 충전하러 가기`}</button></div>`;
     let body, sum;
     if (broke) {
@@ -864,25 +962,25 @@
       ${cover}
       <h1 class="big-title voice">${M[3]}일세</h1>
       <p class="center" style="margin:-6px 0 4px"><span class="mode-tag">${M[1]} ${M[2]}</span></p>
-      ${pair}${body}${summary}${letter}
+      ${untilLine}${pair}${body}${summary}${letter}
       ${open ? `<button class="btn ghost" id="cPdf" style="margin-top:12px">📄 ${broke ? "재회운" : "궁합"} 리포트 PDF로 저장</button>` : ''}
       ${broke ? `<a class="btn ghost" href="#/couple" style="text-decoration:none;text-align:center;margin-top:18px">다른 궁합 보기</a>` : `<div class="grid2" style="margin-top:18px"><a class="btn ghost" href="#/couple" style="text-decoration:none;text-align:center">다른 궁합 보기</a><button class="btn kakao" id="cShare">💬 ${esc(c.viewer === 'b' ? c.a.name : c.b.name)}에게 보내기</button></div>`}
       <p class="notice">사주로 보는 재미·참고용 풀이일세. 중요한 결정은 두 사람의 대화로!</p>
     </div>`;
-    const ub = $('#unlock', view); if (ub) ub.onclick = () => unlockFlow(id, cost);
+    const ub = $('#unlock', view); if (ub) ub.onclick = () => unlockFlow(id, cost, { kind: 'couple', mode: c.mode || 'dating', a: pBody(c.a), b: pBody(c.b) });
     const cp = $('#cPdf', view); if (cp) cp.onclick = () => window.print();
-    const cs = $('#cShare', view); if (cs) cs.onclick = () => {
-      const link = `${location.origin}${location.pathname}#/cjoin/${c.mode}.${encodeProfile(c.viewer === 'b' ? c.b : c.a)}`;
+    const cs = $('#cShare', view); if (cs) cs.onclick = async () => {
+      const link = `${location.origin}${location.pathname}#/cjoin/${c.mode}.${await linkCode(c.viewer === 'b' ? c.b : c.a)}`;
       const nm = c.viewer === 'b' ? c.b.name : c.a.name;
       shareOut({ title: '우리 궁합', text: `${nm}${josaIGA(nm)} 자네와의 궁합을 물어봤다네! 💑\n생일만 넣으면 둘의 궁합 점수를 알려주지.`, url: link });
     };
   }
 
-  function pageCJoin(arg) {
+  async function pageCJoin(arg) {
     header('sub'); tabbar('');
-    const [mode, code] = String(arg).split('.');
-    const host = decodeProfile(code || '');
-    if (!host) { location.hash = '#/couple'; return; }
+    const a = String(arg), i = a.indexOf('.'), mode = a.slice(0, i), code = a.slice(i + 1);
+    const host = await readCode(code);
+    if (!host) return expiredPage('궁합 초대');
     view.innerHTML = `<div class="page">
       <div class="speech-wrap"><p class="speech">${esc(host.name)}님이\n자네와의 궁합을 궁금해한다네</p></div>
       <div class="pair"><div><img src="${tigerOf(host)}" alt=""><b>${esc(host.name)}</b></div><span class="ht">♥</span><div><img src="assets/tigers/face/t1.webp" alt="" style="filter:grayscale(1) opacity(.45)"><b>나는?</b></div></div>
@@ -907,7 +1005,11 @@
       sc.onerror = () => res(null); document.head.appendChild(sc);
     });
   }
-  async function shareOut({ title, text, url, image, desc }) {
+  async function shareOut(o) {
+    await shareOut0(o);
+    claimShareGift();
+  }
+  async function shareOut0({ title, text, url, image, desc }) {
     const K = await kakaoReady();
     if (K) { try {
       if (image) K.Share.sendDefault({ objectType: 'feed', content: { title, description: desc || text.split('\n')[0], imageUrl: new URL(image, location.href).href, link: { mobileWebUrl: url, webUrl: url } }, buttons: [{ title: '바로 보기', link: { mobileWebUrl: url, webUrl: url } }] });
@@ -918,6 +1020,7 @@
     copyText(full, '복사했네. 카톡에 붙여넣어 보내주게!');
   }
   function kakaoLogin() {
+    if (SRV && SRV.cfg.kakaoLogin) { location.href = '/api/auth/kakao?back=' + encodeURIComponent(location.hash.split('?')[0] || '#/'); return; }
     if (!CONFIG.kakao.jsKey) {
       modal(`<h3>카카오 로그인 준비 중일세</h3><p class="sub">곧 카카오로 3초 만에 로그인할 수 있네.<br>로그인하면 보관함 · ${CONFIG.coin} · 관계 지도가<br>폰을 바꿔도 그대로 남네.</p><button class="btn" id="no" style="margin-top:14px">알겠네</button>`, m => { $('#no', m).onclick = closeModal; });
       return;
@@ -927,16 +1030,16 @@
 
   /* 사주 공유: 내 사주 보여주기 / 친구도 보게 하기 */
   function sajuShareSheet(p) {
-    const mine = `${location.origin}${location.pathname}#/share/${encodeProfile(p)}`;
+    const mineP = linkCode(p).then(c => `${location.origin}${location.pathname}#/share/${c}`);
     const home = `${location.origin}${location.pathname}#/saju`;
     modal(`<h3>💬 사주 공유하기</h3><p class="sub">어떤 링크를 보낼까?</p>
       <button class="btn kakao" id="shMine" style="margin-top:10px">🔮 내 사주 보여주기</button>
-      <p class="muted" style="font-size:13px;margin:6px 0 0">친구가 링크를 열면 ${esc(p.name)}님 사주표와 성향을 볼 수 있네</p>
+      <p class="muted" style="font-size:13px;margin:6px 0 0">친구가 링크를 열면 ${esc(p.name)}님 사주표와 성향을 볼 수 있네${SRV ? '<br>🔒 링크에는 생년월일이 들어가지 않고, 7일 뒤 사라지네' : ''}</p>
       <button class="btn" id="shFriend" style="margin-top:14px">🐯 친구도 사주 보게 하기</button>
       <p class="muted" style="font-size:13px;margin:6px 0 0">친구가 생일만 넣으면 자기 사주를 바로 볼 수 있네</p>
       <button class="btn ghost" id="no" style="margin-top:14px">닫기</button>`, m => {
       $('#no', m).onclick = closeModal;
-      $('#shMine', m).onclick = () => { closeModal(); shareOut({ title: `${p.name}님의 사주를 열어보게`, desc: '사주한잔 · 범선생이 풀어주는 내 사주', image: 'assets/tigers/cut/t1.webp', text: `${p.name}${josaIGA(p.name)} 사주를 봤다네! 🔮\n어떤 사람인지 궁금하면 눌러보게.`, url: mine }); };
+      $('#shMine', m).onclick = async () => { const mine = await mineP; closeModal(); shareOut({ title: `${p.name}님의 사주를 열어보게`, desc: '사주한잔 · 범선생이 풀어주는 내 사주', image: 'assets/tigers/cut/t1.webp', text: `${p.name}${josaIGA(p.name)} 사주를 봤다네! 🔮\n어떤 사람인지 궁금하면 눌러보게.`, url: mine }); };
       $('#shFriend', m).onclick = () => { closeModal(); shareOut({ title: '범선생이 자네 사주를 봐준다네', desc: '생일만 넣으면 바로 · 사주한잔', image: 'assets/tigers/cut/t3.webp', text: `${CONFIG.mascot}이 사주를 공짜로 봐준다네! 🐯\n생일만 넣으면 자네가 어떤 사람인지 알려주지.`, url: home }); };
     });
   }
@@ -983,13 +1086,20 @@
     view.innerHTML = `<div class="page">
       <h1 class="big-title">보관함</h1>
       <p class="big-sub">저장한 사주가 이름별로 모여 있네</p>
-      ${s.user ? `<div class="login-card on"><div><b>💛 ${esc(s.user.nick)}님 · 카카오 연결됨</b><span>☁️ 보관함 · ${CONFIG.coin} · 관계 지도 · 궁합 자동 저장 중<br>${s.user.syncedAt ? '마지막 저장 ' + agoText(s.user.syncedAt) : '저장 준비 완료'}</span></div><button class="btn ghost small" id="kLogout" style="width:auto;padding:8px 12px">로그아웃</button></div>` : `<div class="login-card"><div><b>카카오로 로그인하면</b><span>폰을 바꿔도 보관함 · ${CONFIG.coin} · 관계 지도가 그대로</span></div><button class="btn kakao-login" id="kLogin">💛 카카오 로그인</button></div>`}
+      ${s.user ? `<div class="login-card on"><div><b>💛 ${esc(s.user.nick)}님 · 카카오 연결됨</b><span>${SRV ? `☁️ ${CONFIG.coin} · 결제 내역은 계정에 저장<br>🔒 사주 정보(이름·생년월일)는 이 기기에만 있네` : `☁️ 보관함 · ${CONFIG.coin} · 관계 지도 · 궁합 자동 저장 중`}<br>${s.user.syncedAt ? '마지막 저장 ' + agoText(s.user.syncedAt) : '저장 준비 완료'}</span></div><button class="btn ghost small" id="kLogout" style="width:auto;padding:8px 12px">로그아웃</button></div>` : `<div class="login-card"><div><b>카카오로 로그인하면</b><span>폰을 바꿔도 보관함 · ${CONFIG.coin} · 관계 지도가 그대로</span></div><button class="btn kakao-login" id="kLogin">💛 카카오 로그인</button></div>`}
       ${s.saved.length ? s.saved.map(p => `<div class="item" data-id="${p.id}"><div class="ic">${p.gender === 'F' ? '👩' : '👨'}</div><div class="t"><b>${esc(p.name)}</b><small>${p.calendar === 'solar' ? '양력' : '음력'} ${p.y}.${p.m}.${p.d}${p.hour !== null ? ` ${p.hour}시` : ''} · ${s.unlocked.includes(p.id) ? '전체 풀이 열림' : '기본 풀이'}</small></div><button class="del btn ghost small" style="width:auto;padding:8px 12px" data-del="${p.id}">삭제</button></div>`).join('')
       : `<div class="empty"><div class="mascot-wrap">${mascot('sleepy', 'zzz')}</div>아직 저장된 사주가 없네.<br><br><a class="btn" href="#/saju" style="text-decoration:none">사주 입력하러 가기</a></div>`}
-      ${s.orders.length ? `<h3 class="section-title" style="font-size:24px">충전 내역</h3>${s.orders.map(o => `<div class="row between" style="padding:8px 4px;border-bottom:1px solid var(--line)"><span>${o.date} · ${o.name}</span><b>${won(o.price)}</b></div>`).join('')}` : ''}
+      ${SRV && SRV.me ? `<button class="withdraw" id="wd">회원 탈퇴</button>` : ''}
+      ${s.orders.length ? `<h3 class="section-title" style="font-size:24px">충전 내역</h3>${s.orders.map(o => `<div class="row between" style="padding:8px 4px;border-bottom:1px solid var(--line)"><span>${o.date} · ${o.name}${o.orderId ? ` <a class="ord-ask" href="${orderMail(o)}">문의</a>` : ''}</span><b>${won(o.price)}</b></div>`).join('')}${SRV && SRV.me ? `<p class="muted" style="font-size:13px;margin-top:8px">결제·환불 문의는 이메일(${esc(CONFIG.biz.email)})로 받네. 「문의」를 누르면 주문번호가 적힌 메일이 열리네.</p>` : ''}` : ''}
     </div>`;
     const kl = $('#kLogin', view); if (kl) kl.onclick = kakaoLogin;
-    const ko = $('#kLogout', view); if (ko) ko.onclick = () => ask('로그아웃할까? 저장된 내용은 서버에 남아 있네.', () => { store.set(s => s.user = null); toast('로그아웃했네'); route(); });
+    const wd = $('#wd', view); if (wd) wd.onclick = () => modal(`<h3>정말 탈퇴할 텐가?</h3><p class="sub">카카오 계정 연결, 남은 ${CONFIG.coin} <b>${store.get().coins}${CONFIG.unit}</b>, 열람 기록이 <b>바로 지워지고 되돌릴 수 없네.</b></p>
+      <p class="muted" style="font-size:13px">· 쓰지 않은 ${CONFIG.coin} 환불은 탈퇴 전에 ${esc(CONFIG.biz.email)}로 요청해주게<br>· 결제 기록은 전자상거래법에 따라 5년 보관 후 파기되네 (닉네임 없이)<br>· 이 기기 보관함의 사주는 보관함에서 직접 지울 수 있네</p>
+      <button class="btn" id="ok" style="margin-top:12px;background:#b2452f">탈퇴하기</button><button class="btn ghost" id="no" style="margin-top:8px">그만두겠네</button>`, m => {
+      $('#no', m).onclick = closeModal;
+      $('#ok', m).onclick = async () => { const r = await api('auth/withdraw', {}); closeModal(); if (r.ok) { await srvRefresh(); toast('탈퇴했네. 그동안 고마웠네'); location.hash = '#/'; } else toast('잠시 뒤 다시 해주게'); };
+    });
+    const ko = $('#kLogout', view); if (ko) ko.onclick = () => ask(SRV ? `로그아웃할까? ${CONFIG.coin}과 결제 내역은 계정에 남아 있네.` : '로그아웃할까? 저장된 내용은 서버에 남아 있네.', async () => { if (SRV) { await api('auth/logout', {}); await srvRefresh(); } else store.set(s => s.user = null); toast('로그아웃했네'); route(); });
     $$('.item', view).forEach(el => el.addEventListener('click', e => {
       if (e.target.dataset.del) {
         const id = e.target.dataset.del; ask('이 사주를 삭제할까?', () => { store.set(s => { s.saved = s.saved.filter(x => x.id !== id); }); route(); });
@@ -1008,23 +1118,29 @@
       <h1 class="big-title">${CONFIG.mascot}에게 ${CONFIG.coin} 주기</h1>
       <p class="big-sub">${CONFIG.unit} 하나로 풀이 한 번. 어떤 메뉴든 자유롭게.</p>
       <p class="wallet">지금 지갑 ${store.get().coins}${CONFIG.unit}</p>
+      ${giftOpen() && !(SRV.me && SRV.me.gift.shared) ? `<div class="gift-ban"><b>🎁 1월 한정 · 가입 선물 ${SRV.cfg.gift.share}${CONFIG.unit}</b><span>카카오로 가입하고 친구에게 사주한잔을 공유하면 ${SRV.cfg.gift.share}${CONFIG.unit}을 넣어주지 (2027년 1월 31일까지 · 한 번만)</span><button class="btn small" id="giftGo">${SRV.me ? '친구에게 공유하고 받기' : '카카오로 가입하기'}</button></div>` : CONFIG.packs.filter(p => p.was).map(p => { const u = new Date(p.until); return `<div class="gift-ban ev"><b>🎉 ${p.event} · ${p.name} ${p.n}${CONFIG.unit}</b><span><s>${won(p.was)}</s> → <b>${won(p.price)}</b> (${CONFIG.unit}당 ${won(Math.round(p.price / p.n / 10) * 10)}) · ${u.getMonth() + 1}월 ${u.getDate()}일까지</span></div>`; }).join('')}
       <div class="grid2">${CONFIG.packs.map((p, i) => {
         const per = Math.round(p.price / p.n / 10) * 10;
         const dc = Math.round((1 - p.price / (base * p.n)) * 100);
         return `<div class="pack ${p.pop ? 'pop' : ''}">${p.pop ? '<span class="tag badge hand" style="font-size:16px">인기</span>' : ''}
-          <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct">${p.n}${CONFIG.unit}</div><div class="pr">${won(p.price)}</div>
+          <div class="nm">${p.name}</div><img class="cimg${p.n >= 10 ? ' pouch' : ''}" src="assets/coin/c${p.n}.webp" alt="" loading="lazy"><div class="ct">${p.n}${CONFIG.unit}</div>${p.was ? `<div class="was"><s>${won(p.was)}</s> <span>${p.event}</span></div>` : ''}<div class="pr">${won(p.price)}</div>
           <div class="dc">${dc > 0 ? dc + '% 할인' : ''}</div><div class="per">${CONFIG.unit}당 ${won(per)}</div>
           <button class="btn small ${p.pop ? '' : 'dark'}" data-i="${i}">구매하기</button></div>`;
       }).join('')}</div>
       <h3 class="section-title" style="font-size:26px">${CONFIG.coin}으로 풀어볼 수 있는 메뉴</h3>
       ${[['🔮', '내 사주 전체 풀이', '12장 · 약 2만 자 · 대운 · 궁합 · 재물 · 개운법'], ['🎊', '신년운세', '전체 풀이에 포함'], ['💑', CONFIG.reunion ? '커플 궁합 · 재회운' : '커플 궁합', `2${CONFIG.unit}`], ['⭐', '관계 지도', '무료'], ['🐯', `${CONFIG.mascot}에게 질문`, '하루 1회 무료']]
         .map(([e, t, d]) => `<div class="item" style="cursor:default"><div class="ic">${e}</div><div class="t"><b>${t}</b><small>${d}</small></div></div>`).join('')}
-      <p class="notice">충전한 ${CONFIG.coin}은 이 기기/계정에 보관되네.</p>
+      <p class="notice">충전한 ${CONFIG.coin}은 ${SRV ? '카카오 계정에 보관되네. 폰을 바꿔도 그대로일세.' : '이 기기/계정에 보관되네.'}</p>
     </div>`;
     $$('.pack button', view).forEach(b => b.onclick = () => checkout(CONFIG.packs[+b.dataset.i]));
+    const gg = $('#giftGo', view); if (gg) gg.onclick = () => { if (!SRV.me) return kakaoLogin(); shareOut({ title: '범선생이 자네 사주를 봐준다네', desc: '생일만 넣으면 바로 · 사주한잔', image: 'assets/tigers/cut/t3.webp', text: `${CONFIG.mascot}이 사주를 공짜로 봐준다네! 🐯\n생일만 넣으면 자네가 어떤 사람인지 알려주지.`, url: `${location.origin}${location.pathname}#/saju` }); };
+    const q = new URLSearchParams(location.hash.split('?')[1] || '');
+    if (q.get('paid')) { history.replaceState(null, '', '#/coin'); srvRefresh().then(() => { $('.wallet', view).textContent = `지금 지갑 ${store.get().coins}${CONFIG.unit}`; header('sub'); payFx(+q.get('paid')); }); }
+    else if (q.get('fail')) { history.replaceState(null, '', '#/coin'); toast(q.get('fail')); }
   }
 
   function checkout(pack) {
+    if (SRV && !SRV.me) return needLogin(`${CONFIG.coin}을 충전하려면 카카오로 로그인해주게.`);
     modal(`<h3>${pack.name} · ${pack.n}${CONFIG.unit}</h3>
       <p class="row between" style="margin:6px 0"><span class="sub">결제 금액</span><b style="font-size:22px">${won(pack.price)}</b></p>
       <div class="agree">
@@ -1035,11 +1151,30 @@
       </div>
       <p class="muted" style="font-size:13px">디지털 콘텐츠 특성상 풀이를 연 뒤에는 청약철회가 제한될 수 있네.</p>
       <button class="btn" id="pay" disabled style="background:#fee500;color:#191600">카카오페이로 결제하기</button>
-      <p class="notice">⚠️ 데모 모드: 실제 결제 없이 ${CONFIG.coin}이 충전되네.<br>운영 시 카카오페이 결제 API(서버) 연동이 필요하네.</p>`, m => {
+      ${SRV ? `<button class="btn ghost" id="pay2" disabled style="margin-top:8px">카드 · 네이버페이 · 토스페이로 결제</button>${SRV.cfg.testPay ? '<p class="notice">🧪 테스트 결제 중일세. 실제로 돈이 나가지 않네.</p>' : ''}` : `<p class="notice">⚠️ 데모 모드: 실제 결제 없이 ${CONFIG.coin}이 충전되네.<br>운영 시 카카오페이 결제 API(서버) 연동이 필요하네.</p>`}`, m => {
       const all = $('#all', m), ags = $$('.ag', m), pay = $('#pay', m);
-      const sync = () => { pay.disabled = !ags.every(a => a.checked); all.checked = ags.every(a => a.checked); };
+      const pay2 = $('#pay2', m);
+      const sync = () => { pay.disabled = !ags.every(a => a.checked); if (pay2) pay2.disabled = pay.disabled; all.checked = ags.every(a => a.checked); };
       all.onchange = () => { ags.forEach(a => a.checked = all.checked); sync(); };
       ags.forEach(a => a.onchange = sync);
+      if (SRV) {
+        const go = async easy => {
+          pay.disabled = pay2.disabled = true;
+          try {
+            const o = await api('pay/order', { n: pack.n });
+            if (!o.ok) { pay.disabled = pay2.disabled = false; return o.error === 'login' ? (closeModal(), needLogin('다시 로그인해주게.')) : toast('주문을 만들지 못했네'); }
+            if (SRV.cfg.mock) { location.href = `/api/pay/confirm?paymentKey=mock_${o.orderId}&orderId=${o.orderId}&amount=${o.amount}`; return; }
+            const TP = await loadToss();
+            const payment = TP(SRV.cfg.tossClientKey).payment({ customerKey: o.customerKey });
+            const base = location.origin;
+            await payment.requestPayment({ method: 'CARD', amount: { currency: 'KRW', value: o.amount }, orderId: o.orderId, orderName: o.orderName,
+              successUrl: base + '/api/pay/confirm', failUrl: base + '/#/coin?fail=' + encodeURIComponent('결제를 취소했네'),
+              card: easy ? { flowMode: 'DIRECT', easyPay: 'KAKAOPAY' } : { flowMode: 'DEFAULT' } });
+          } catch (e) { pay.disabled = pay2.disabled = false; if (e && e.code !== 'USER_CANCEL') toast('결제창을 열지 못했네'); }
+        };
+        pay.onclick = () => go(true); pay2.onclick = () => go(false);
+        return;
+      }
       pay.onclick = () => {
         store.set(s => { s.coins += pack.n; s.orders.unshift({ name: pack.name, price: pack.price, n: pack.n, date: new Date().toLocaleDateString('ko-KR') }); });
         closeModal(); route(); payFx(pack.n);
@@ -1093,6 +1228,71 @@
   }
 
   /* ===================== 문의 ===================== */
+  function orderMail(o) {
+    const body = `주문번호: ${o.orderId}\n회원번호: ${SRV && SRV.me ? SRV.me.uid : ''}\n결제일: ${o.date}\n상품: ${o.name} (${won(o.price)})\n\n문의 내용 (환불이면 사유도 적어주게):\n`;
+    return `mailto:${CONFIG.biz.email}?subject=${encodeURIComponent(`[${CONFIG.brand}] 결제 문의 ${o.orderId}`)}&body=${encodeURIComponent(body)}`;
+  }
+
+  /* ===================== 관리자 (ADMIN_UIDS에 넣은 회원만) ===================== */
+  async function pageAdmin() {
+    header('sub'); tabbar('');
+    if (!SRV) { view.innerHTML = `<div class="page empty">관리자 화면은 실제 서버(Vercel)에서만 열리네.</div>`; return; }
+    if (!SRV.me) { view.innerHTML = `<div class="page empty">먼저 카카오로 로그인해주게.<br><br><button class="kakao" id="kgo">💬 카카오 로그인</button></div>`; $('#kgo', view).onclick = kakaoLogin; return; }
+    if (!SRV.me.admin) { view.innerHTML = `<div class="page empty">관리자만 볼 수 있네.<br><br><span class="muted">자네 회원번호: <b>${esc(SRV.me.uid)}</b><br>Vercel 설정의 ADMIN_UIDS에 이 번호를 넣으면 관리자가 되네.</span></div>`; return; }
+    view.innerHTML = `<div class="page empty">장부를 펼치는 중일세…</div>`;
+    const o = await api('admin/otp');
+    if (!o.verified) {
+      view.innerHTML = `<div class="page admin"><h1 class="big-title" style="font-size:28px">🔐 2단계 인증</h1>
+        ${o.configured ? `<p class="big-sub">휴대폰 인증 앱(Google OTP 등)의 6자리를 넣어주게. 12시간 동안 유지되네.</p>
+        <form id="otpF" class="otp"><input class="input" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required><button class="btn">확인</button></form>`
+        : `<p class="big-sub">처음 한 번만 설정하면 되네.</p><div class="otp-setup"><p>① 휴대폰에 <b>Google OTP</b>(Google Authenticator) 앱 설치<br>② 앱에서 <b>＋ → 설정 키 입력</b> · 계정 이름 <b>사주한잔</b> · 키:</p><code>${esc(o.setupSecret.replace(/(.{4})/g, '$1 ').trim())}</code><p>③ 같은 키를 Vercel 설정의 <b>ADMIN_TOTP_SECRET</b>에 넣고 Redeploy<br>④ 다시 이 화면에 오면 6자리를 물어보네</p><p class="muted" style="font-size:12.5px">이 키는 새로고침할 때마다 바뀌네. 앱과 Vercel에 <b>같은 키</b>를 넣어야 하네. 키를 남에게 보여주지 말게.</p></div>`}
+      </div>`;
+      const f = $('#otpF', view); if (f) f.onsubmit = async e => { e.preventDefault(); const r = await api('admin/otp', { code: f.c.value.trim() }); if (r.ok) pageAdmin(); else toast(r.error || '번호가 맞지 않네'); };
+      return;
+    }
+    const d = await api('admin/stats');
+    if (!d.ok) { view.innerHTML = `<div class="page empty">불러오지 못했네.</div>`; return; }
+    const mx = Math.max(1, ...d.days.map(x => x.rev));
+    const st = { paid: '<span class="st ok">결제</span>', refunded: '<span class="st rf">환불</span>' };
+    view.innerHTML = `<div class="page admin">
+      <h1 class="big-title" style="font-size:30px">🛠️ 사장님 장부</h1>
+      <p class="big-sub">회원번호 ${esc(SRV.me.uid)} · ${new Date().toLocaleString('ko-KR')}</p>
+      <div class="kpi">
+        <div><small>오늘 매출</small><b>${won(d.today.rev - d.today.refund)}</b><span>${d.today.cnt}건${d.today.refund ? ` · 환불 ${won(d.today.refund)}` : ''}</span></div>
+        <div><small>이번 달 매출</small><b>${won(d.month.rev - d.month.refund)}</b><span>${d.month.cnt}건${d.month.refund ? ` · 환불 ${won(d.month.refund)}` : ''}</span></div>
+        <div><small>오늘 가입</small><b>${d.today.signup}명</b><span>이번 달 ${d.month.signup}명</span></div>
+        <div><small>전체 회원</small><b>${d.signupTotal}명</b><span>카카오 가입</span></div>
+      </div>
+      <h3 class="section-title" style="font-size:22px">최근 14일 매출</h3>
+      <div class="bars14">${d.days.map(x => `<div title="${x.d} ${won(x.rev)}"><i style="height:${Math.round(x.rev / mx * 100)}%"></i><small>${+x.d.slice(8)}</small></div>`).join('')}</div>
+      <h3 class="section-title" style="font-size:22px">많이 열린 메뉴</h3>
+      ${(() => { const nm = { report: ['🔮', '상세 리포트', 1], couple: ['💑', '커플 궁합', 2], reunion: ['💞', '재회운', 2] }; const L = d.menus.filter(x => x.k !== 'reunion' || CONFIG.reunion).sort((a, b) => b.month - a.month || b.total - a.total); const mm = Math.max(1, ...L.map(x => x.month));
+        return `<div class="rank-menu">${L.map((x, i) => `<div><span class="no">${i + 1}</span><span class="nm">${nm[x.k][0]} ${nm[x.k][1]}</span><span class="bar"><i style="width:${Math.round(x.month / mm * 100)}%"></i></span><b>${x.month}회</b><small>${x.month * nm[x.k][2]}${CONFIG.unit} · 누적 ${x.total}회</small></div>`).join('')}</div><p class="muted" style="font-size:12.5px;margin:4px 0 0">${+d.ym.slice(5)}월에 ${CONFIG.coin}을 내고 연 횟수일세.</p>`; })()}
+      <h3 class="section-title" style="font-size:22px">매출 장부 내려받기</h3>
+      <div class="csv-row"><select class="input" id="csvM">${Array.from({ length: 12 }, (_, i) => { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() - i); const v = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; return `<option value="${v}">${t.getFullYear()}년 ${t.getMonth() + 1}월</option>`; }).join('')}<option value="">전체 기간</option></select><a class="btn small" id="csvGo" href="/api/admin/csv?month=${d.ym}" download>📥 엑셀(CSV) 받기</a></div>
+      <p class="muted" style="font-size:12.5px;margin:4px 0 0">결제일시·주문번호·상품·금액·결제수단·환불 여부·실매출이 담겨 있네. 엑셀에서 바로 열리네.</p>
+      <h3 class="section-title" style="font-size:22px">결제 알림 메일</h3>
+      <div class="notify ${d.notify ? 'on' : ''}">${d.notify === 'test' ? '🧪 테스트 모드 · 메일 대신 아래에 기록하네' : d.notify ? '✅ 결제·환불이 생기면 사장님 이메일로 바로 알려주네' : '⏸️ 꺼져 있네 · Vercel 설정에 NOTIFY_EMAIL과 RESEND_API_KEY를 넣으면 켜지네'}</div>
+      ${(d.notifyLog || []).map(n => `<div class="mail-prev"><b>${esc(n.subject)}</b><pre>${esc(n.text)}</pre></div>`).join('')}
+      <h3 class="section-title" style="font-size:22px">최근 결제</h3>
+      ${d.payments.length ? d.payments.map(p => `<div class="pay-row"><div><b>${esc(p.nick || p.uid)}</b> · ${esc(p.name)}<small>${new Date(p.at).toLocaleString('ko-KR')} · ${esc(p.orderId)} · ${esc(p.uid)}</small></div><div class="r"><b>${won(p.amount)}</b>${st[p.status] || p.status}${p.status === 'paid' ? `<button class="btn ghost small" data-rf="${esc(p.orderId)}">환불</button>` : ''}</div></div>`).join('') : '<p class="muted">아직 결제가 없네.</p>'}
+      <h3 class="section-title" style="font-size:22px">엽전 지급 (오류 보상)</h3>
+      <form id="gr" class="grant"><input class="input" name="to" placeholder="회원번호 (예: k12345)" required><input class="input" name="n" type="number" min="1" max="100" value="1" required><input class="input" name="why" placeholder="사유 (예: 결제 오류 보상)"><button class="btn small">지급</button></form>
+      <h3 class="section-title" style="font-size:22px">최근 가입</h3>
+      ${d.users.map(u => `<div class="pay-row"><div><b>${esc(u.nick)}</b><small>${esc(u.uid)}</small></div><div class="r"><small>${new Date(u.at).toLocaleString('ko-KR')}</small></div></div>`).join('') || '<p class="muted">아직 없네.</p>'}
+      <p class="notice">환불하면 토스 결제가 취소되고, 그 결제로 들어간 ${CONFIG.coin}을 회수하네. 이미 쓴 ${CONFIG.coin}은 0${CONFIG.unit}까지만 회수되네.</p>
+    </div>`;
+    $('#csvM', view).onchange = e => { $('#csvGo', view).href = '/api/admin/csv?month=' + e.target.value; };
+    $$('[data-rf]', view).forEach(b => b.onclick = () => {
+      const id = b.dataset.rf;
+      modal(`<h3>환불할까?</h3><p class="sub">주문 ${esc(id)}<br>토스 결제를 취소하고 ${CONFIG.coin}을 회수하네.</p><input class="input" id="why" placeholder="환불 사유 (고객에게 안내돼요)" value="고객 요청"><button class="btn" id="ok" style="margin-top:12px">환불하기</button><button class="btn ghost" id="no" style="margin-top:8px">취소</button>`, m => {
+        $('#no', m).onclick = closeModal;
+        $('#ok', m).onclick = async () => { $('#ok', m).disabled = true; const r = await api('admin/refund', { orderId: id, reason: $('#why', m).value }); closeModal(); toast(r.ok ? `환불했네${r.short ? ` (이미 쓴 ${r.short}${CONFIG.unit}은 회수 못 했네)` : ''}` : r.error || '환불 실패'); pageAdmin(); };
+      });
+    });
+    $('#gr', view).onsubmit = async e => { e.preventDefault(); const f = e.target; const r = await api('admin/grant', { to: f.to.value.trim(), n: +f.n.value, reason: f.why.value }); toast(r.ok ? `지급했네 (지금 ${r.coins}${CONFIG.unit})` : r.error || '실패'); if (r.ok) f.reset(); };
+  }
+
   function pageContact() {
     header('sub'); tabbar('');
     const cats = [
@@ -1120,7 +1320,7 @@
         $('#cf', m).onsubmit = ev => {
           ev.preventDefault();
           const f = ev.target;
-          const body = `문의 유형: ${t}\n회신 이메일: ${f.email.value}\n\n${f.msg.value}`;
+          const body = `문의 유형: ${t}\n회신 이메일: ${f.email.value}${SRV && SRV.me ? `\n회원번호: ${SRV.me.uid}` : ''}\n\n${f.msg.value}`;
           location.href = `mailto:${CONFIG.biz.email}?subject=${encodeURIComponent(`[${CONFIG.brand}] ${t}`)}&body=${encodeURIComponent(body)}`;
           closeModal(); toast('메일 앱으로 연결하겠네');
         };
@@ -1143,19 +1343,21 @@
         <h3>제7조 (콘텐츠의 성격 및 면책)</h3><p>서비스가 제공하는 사주 풀이는 전통 명리학 기반의 참고·오락 목적 콘텐츠이며, 의학·법률·재무·진로 등 전문 분야의 조언을 대체하지 않습니다. 회사의 귀책사유로 인한 손해에 대해서는 관계 법령에 따른 책임을 부담합니다.</p>
         <h3>제8조 (저작권)</h3><p>콘텐츠의 저작권은 회사에 귀속되며, 이용자는 본인이 받은 풀이를 비영리 개인적 용도로 활용·공유할 수 있습니다.</p>
         <h3>제9조 (분쟁 해결)</h3><p>본 약관에 명시되지 않은 사항은 관련 법령 및 일반 상관례에 따릅니다.</p>
-        <h3>제10조 (사업자 정보)</h3><p>상호 ${b.company} · 대표자 ${b.ceo} · 사업자등록번호 ${b.regNo} · 통신판매업신고 ${b.mailOrder} · 이메일 ${b.email}</p>
+        <h3>제10조 (사업자 정보)</h3><p>상호 ${b.company} · 대표자 ${b.ceo} · 사업자등록번호 ${b.regNo} · 통신판매업신고 ${b.mailOrder} · 주소 ${b.address} · 이메일 ${b.email}</p>
         <p>부칙. 본 약관은 ${b.since}부터 시행합니다.</p>`],
       privacy: ['개인정보처리방침', `
         <p>${b.company}(이하 "회사")는 「개인정보 보호법」을 준수하며 이용자의 개인정보를 안전하게 처리하기 위해 다음과 같이 개인정보처리방침을 수립·공개합니다.</p>
-        <h3>1. 수집 항목 및 방법</h3><ul><li>필수: 이름(또는 별명), 성별, 생년월일, 양력/음력 구분</li><li>선택: 출생 시각</li><li>카카오 로그인 시: 카카오 회원번호, 프로필 닉네임</li><li>결제 시: 결제 금액, 결제 일시, 주문번호 (결제 수단 정보는 결제대행사가 직접 처리)</li><li>자동 수집: 접속 로그, 쿠키, 서비스 이용 기록</li></ul>
+        <h3>1. 수집 항목 및 방법</h3><ul><li>필수: 이름(또는 별명), 성별, 생년월일, 양력/음력 구분</li><li>선택: 출생 시각</li><li>카카오 로그인 시: 카카오 회원번호, 프로필 닉네임</li><li>사주 입력 정보(이름·생년월일시)는 이용자 기기에 저장되며, 회사 서버에는 저장하지 않습니다. 유료 풀이를 열 때 계산을 위해 서버로 전송되지만 저장하지 않고, 다시 보기 확인용으로 원래 값을 알아볼 수 없게 변환한 값만 보관합니다.</li><li>결제 시: 결제 금액, 결제 일시, 주문번호 (결제 수단 정보는 결제대행사가 직접 처리)</li><li>자동 수집: 접속 로그, 쿠키, 서비스 이용 기록</li></ul>
         <p>관계 지도에 다른 사람의 정보를 입력하는 경우 그 사람의 동의를 받은 뒤 입력해주세요.</p>
         <h3>2. 이용 목적</h3><ul><li>사주 풀이 및 궁합 콘텐츠 생성·제공</li><li>유료 서비스 결제 처리 및 환불</li><li>고객 문의 응대, 서비스 개선 및 통계</li></ul>
-        <h3>3. 보유 및 이용 기간</h3><ul><li>계약·청약철회 기록, 대금 결제 기록: 5년 (전자상거래법)</li><li>소비자 불만·분쟁 처리 기록: 3년 (전자상거래법)</li><li>접속 로그: 3개월 (통신비밀보호법)</li><li>사주 입력 정보: 이용자가 삭제하거나 탈퇴하면 지체 없이 파기</li></ul>
+        <h3>3. 보유 및 이용 기간</h3><ul><li>계약·청약철회 기록, 대금 결제 기록: 5년 (전자상거래법)</li><li>소비자 불만·분쟁 처리 기록: 3년 (전자상거래법)</li><li>접속 로그: 3개월 (통신비밀보호법)</li><li>사주 입력 정보: 서버에 저장하지 않음 (이용자 기기 보관함에서 직접 삭제)</li><li>유료 풀이 열람 기록(변환값): 연 날부터 1년, 기간이 끝나면 자동 파기</li><li>공유·초대 링크: 만든 날부터 7일 뒤 자동 파기</li><li>회원 정보(회원번호·닉네임·${CONFIG.coin}): 탈퇴 시 즉시 파기</li></ul>
+        <p>보유 기간이 끝난 정보는 매일 자동으로 파기합니다.</p>
         <h3>4. 제3자 제공</h3><p>회사는 이용자의 동의, 법령상 요구, 결제 처리에 필요한 최소 정보 제공 외에는 개인정보를 외부에 제공하지 않습니다.</p>
-        <h3>5. 처리 위탁</h3><table><tr><th>수탁업체</th><th>위탁 업무</th></tr><tr><td>[호스팅 업체]</td><td>웹 호스팅 및 인프라</td></tr><tr><td>카카오페이 주식회사</td><td>결제 처리</td></tr><tr><td>[분석 도구]</td><td>이용 통계 분석</td></tr></table>
+        <h3>5. 처리 위탁</h3><table><tr><th>수탁업체</th><th>위탁 업무</th></tr><tr><td>주식회사 토스페이먼츠</td><td>결제 처리 (카드·카카오페이 등)</td></tr><tr><td>주식회사 카카오</td><td>카카오 로그인</td></tr><tr><td>Vercel Inc. (미국)</td><td>웹 호스팅 및 서버 운영</td></tr><tr><td>Upstash, Inc. (미국)</td><td>회원·엽전·결제 기록 저장</td></tr><tr><td>Resend, Inc. (미국)</td><td>운영자 결제 알림 메일 발송</td></tr></table><p style="font-size:13px">미국 업체에는 서비스 운영에 필요한 범위(카카오 회원번호, 닉네임, 주문·결제 기록, 7일짜리 공유 링크 정보)만 인터넷 전송으로 보관·처리되며, 회원 탈퇴 또는 보유 기간이 끝나면 지체 없이 삭제합니다.</p>
+        <h3>5-1. 외부 AI·광고 도구</h3><p>회사는 사주 풀이에 외부 AI를 사용하지 않으며, 풀이는 미리 작성한 원고와 자체 계산으로 만듭니다. 광고·분석 도구(픽셀, 세션 녹화 등)를 사용하지 않으며, 앞으로 도입하더라도 출생 정보와 풀이 결과는 전송하지 않습니다.</p>
         <h3>6. 정보주체의 권리</h3><p>이용자는 언제든지 개인정보 열람·정정·삭제·처리정지를 요구할 수 있으며, 아래 책임자에게 이메일로 요청하면 지체 없이 조치합니다.</p>
-        <h3>7. 안전성 확보 조치</h3><p>전송 구간 암호화(HTTPS), 접근 권한 최소화, 접근 기록 관리 등 필요한 조치를 합니다.</p>
-        <h3>8. 개인정보 보호책임자</h3><p>책임자: ${b.ceo} · 이메일: ${b.email}</p>
+        <h3>7. 안전성 확보 조치</h3><p>전송 구간 암호화(HTTPS), 관리자 2단계 인증, 접근 권한 최소화, 공유 링크 만료, 개발·시험 시 가상 데이터 사용 등 필요한 조치를 합니다.</p>
+        <h3>8. 개인정보 보호책임자</h3><p>책임자: ${b.ceo} (대표) · 이메일: ${b.email}<br>개인정보 관련 문의·열람·정정·삭제 요청은 위 이메일로 보내주시면 지체 없이 답변드립니다.</p>
         <h3>9. 변경</h3><p>본 방침이 변경되는 경우 시행일 7일 전부터 공지합니다. 본 방침은 ${b.since}부터 시행합니다.</p>`],
       refund: ['환불 정책', `
         <p>${B}는 즉시 생성되는 디지털 콘텐츠 서비스로, 전자상거래법 제17조 제2항에 따라 청약철회가 제한될 수 있습니다. 다만 회사는 이용자 보호를 위해 다음 기준을 운영합니다.</p>
@@ -1172,7 +1374,7 @@
   /* ===================== 라우터 ===================== */
   function route() {
     closeModal(); hideTip();
-    const h = location.hash.replace(/^#\/?/, '');
+    const h = location.hash.replace(/^#\/?/, '').split('?')[0];
     const [p, arg] = h.split('/');
     window.scrollTo(0, 0);
     switch (p) {
@@ -1190,10 +1392,19 @@
       case 'box': return pageBox();
       case 'coin': return pageCoin();
       case 'contact': return pageContact();
+      case 'admin': return pageAdmin();
       case 'terms': case 'privacy': case 'refund': return legal(p);
       default: location.hash = '#/';
     }
   }
   window.addEventListener('hashchange', route);
-  route();
+  (async () => {
+    try {
+      const r = await fetch('/api/config', { credentials: 'same-origin' });
+      const cfg = r.ok && (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
+      if (cfg && cfg.server) { SRV = { cfg, me: null }; if (cfg.kakaoJsKey) CONFIG.kakao.jsKey = cfg.kakaoJsKey; if (cfg.email) CONFIG.biz.email = cfg.email;
+        if (cfg.packs) CONFIG.packs = CONFIG.packs.map(p => { const q = cfg.packs.find(x => x.n === p.n); return q ? { ...p, price: q.price, was: q.was, event: q.event, until: q.until } : p; }); await srvRefresh(); }
+    } catch (e) { /* 서버 없음 → 데모 모드 */ }
+    route();
+  })();
 })();

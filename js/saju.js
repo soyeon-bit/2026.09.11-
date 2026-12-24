@@ -482,6 +482,7 @@
     };
   }
 
+  /*@report-start — 여기부터 @report-end까지는 서버에서만 쓰는 1닢 리포트 원고예요. 배포할 때 공개 파일에서는 빠지네 */
   /* ---------- 프리미엄 리포트: 14장 심층 풀이 (상담 리포트 구성) ---------- */
   const UNSEONG = ['장생', '목욕', '관대', '건록', '제왕', '쇠', '병', '사', '묘', '절', '태', '양'];
   const UNSEONG_HJ = ['長生', '沐浴', '冠帶', '建祿', '帝旺', '衰', '病', '死', '墓', '絶', '胎', '養'];
@@ -945,6 +946,7 @@
 
     return C;
   }
+  /*@report-end*/
 
   /* 3장 원고 사이에 넣을 개인 문장 재료 (모든 일주 공통 규칙) */
   function premiumReportParts(r) {
@@ -1217,7 +1219,7 @@
   }
 
   global.Saju = {
-    compute, typeOf, manual, headline, topics, premiumReport, premiumReportParts, reportLength, luckGuide, compat, couple, reunion, summaryOf, askAnswer, relGroup, REL_GROUPS, STEM_EL,
+    compute, typeOf, manual, headline, topics, premiumReport: typeof premiumReport === 'function' ? premiumReport : null, premiumReportParts, reportLength, luckGuide, compat, couple, reunion, summaryOf, askAnswer, relGroup, REL_GROUPS, STEM_EL,
     STEMS, STEMS_KO, BRANCHES, BRANCHES_KO, EL, EL_HANJA, EL_NAME, EL_KEY, TG_DESC, PILLAR_DESC, EL_DESC, ANIMALS
   };
 })(typeof window !== 'undefined' ? window : globalThis);

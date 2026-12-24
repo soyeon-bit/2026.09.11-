@@ -1,0 +1,9 @@
+{
+  "name": "sajuhanjan",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "node scripts/build.js && MOCK_EXTERNAL=1 node scripts/dev.js"
+  }
+}
