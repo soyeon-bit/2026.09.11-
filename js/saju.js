@@ -562,7 +562,9 @@
   const UNSEONG_HJ = ['長生', '沐浴', '冠帶', '建祿', '帝旺', '衰', '病', '死', '墓', '絶', '胎', '養'];
   const UNSEONG_START = [11, 6, 2, 9, 2, 9, 5, 0, 8, 3];
   // 십이운성 이름 옆 한자: 쇠(衰)는 오행 금과 헷갈리지 않게 쉬운 말을 붙여요
-  const unHj = u => u === 5 ? '衰 · ' + '기운이 차분해지는 때' : UNSEONG_HJ[u];
+  // 십이운성 이름 옆에는 한자 대신 사람의 한평생에 빗댄 쉬운 별명을 붙여요
+  const UNSEONG_NICK = ['갓 태어난 아기', '처음 씻는 아이', '어른 옷 입은 청년', '첫 월급 받는 직장인', '왕좌에 오른 왕', '노련해진 어른', '쉬어가는 어른', '조용히 생각에 잠긴 할아버지', '곳간을 지키는 때', '다시 태어나기 전 쉼', '엄마 뱃속 아기', '태어날 준비하는 아기'];
+  const unHj = u => UNSEONG_NICK[u];
   function unseong(stem, b) { const st = UNSEONG_START[stem]; return stem % 2 === 0 ? (b - st + 12) % 12 : (st - b + 12) % 12; }
   const UNSEONG_DESC = [
     ['막 태어난 아기처럼 새 출발의 기운', '호기심이 많고 사랑받는 힘이 있어요. 새로운 환경에서 금방 자리를 잡고, 주변의 도움을 자연스럽게 끌어와요.'],
@@ -853,12 +855,16 @@
     ]);
 
     // 5. 십이운성 분석
-    const unRows = known.map(({ i, p }) => { const u = unseong(r.dayStem, p.branch.idx); return { i, u, t: `${POS[i].life} · ${POS[i].k} ${p.branch.ko}(${p.branch.hz}) → 「${UNSEONG[u]}(${unHj(u)})」 ${UNSEONG_DESC[u][0]}. ${UNSEONG_DESC[u][1].split('. ')[0]}.` }; }).sort((a, b) => b.i - a.i);
+    const unRows = known.map(({ i, p }) => { const u = unseong(r.dayStem, p.branch.idx); return { i, u, t: `${POS[i].life} · 「${UNSEONG[u]}」 — ${UNSEONG_DESC[u][0]}. ${UNSEONG_DESC[u][1].split('. ')[0]}.` }; }).sort((a, b) => b.i - a.i);
     ch('🌗', '십이운성(十二運星) 분석', '인생 시기별 에너지의 높낮이', [
-      ['십이운성이란?', ['일간의 기운이 각 기둥에서 얼마나 강한지를 사람의 일생(장생→제왕→묘→절)에 비유한 거예요. 연주는 초년, 월주는 청년, 일주는 중년, 시주는 말년의 에너지예요.']],
+      ['십이운성이란? (쉽게 풀어볼게요)', [
+        '십이운성은 “내 기운이 인생의 그 시기에 얼마나 힘이 센지”를 사람의 한평생에 빗대어 본 거예요.',
+        '사람은 아기로 태어나(장생), 목욕하고 자라서(목욕), 어른 옷을 입고(관대), 첫 월급을 받고(건록), 가장 힘센 왕이 되었다가(제왕), 점점 노련해지고(쇠), 쉬어가고(병), 조용히 생각에 잠기고(사), 곳간에 모아두고(묘), 다시 태어날 준비를 해요(절·태·양). 이 열두 단계가 십이운성이에요.',
+        '그래서 「제왕」이나 「건록」이 나오면 그 시기에 힘이 가장 세서 크게 달려도 되는 때예요. 「사」나 「절」이 나오면 무서운 뜻이 아니라, 잠깐 멈추고 속을 채우는 때라는 뜻이에요. 운동선수도 경기 날과 쉬는 날이 다르듯, 달리는 때와 쉬는 때가 다를 뿐이에요.',
+        '사주의 네 기둥은 인생의 네 시기를 하나씩 맡고 있어요. 그래서 아래 그래프와 풀이는 초년기(0~20세) · 청년기(20~40세) · 중년기(40~60세) · 말년기(60세 이후)로 나눠 보여줘요. 막대가 높을수록 그 시기에 힘이 넘친다는 뜻이에요.']],
       ['시기별 십이운성', unRows.map(x => x.t).concat(r.hasTime ? [] : ['말년기 · 시주: 태어난 시간을 넣으면 말년의 에너지까지 볼 수 있어요.'])],
       ['총 요약', [(() => { const strongU = unRows.filter(x => [2, 3, 4].includes(x.u)); const weakU = unRows.filter(x => [6, 7, 9].includes(x.u)); return `${strongU.length ? strongU.map(x => POS[x.i].life.split('(')[0]).join('·') + '에 에너지가 가장 강해 그 시기에 큰 성과를 내기 좋아요. ' : ''}${weakU.length ? weakU.map(x => POS[x.i].life.split('(')[0]).join('·') + '는 에너지가 잔잔한 시기라 무리하기보다 내실을 다지면 좋아요.' : '전체적으로 에너지가 고르게 흘러 큰 굴곡이 적어요.'}`; })()]]
-    ], { kind: 'unseong', data: unRows.map(x => ({ k: POS[x.i].k, u: UNSEONG[x.u], hj: UNSEONG_HJ[x.u], lv: [3, 2, 4, 5, 5, 4, 2, 1, 2, 1, 2, 3][x.u] })) });
+    ], { kind: 'unseong', data: unRows.map(x => ({ k: POS[x.i].life.split('(')[0], u: UNSEONG[x.u], hj: UNSEONG_HJ[x.u], lv: [3, 2, 4, 5, 5, 4, 2, 1, 2, 1, 2, 3][x.u] })) });
 
     // 6. 십이신살과 귀인
     const salRows = known.map(({ i, p }) => { const s = sinsal12(r.yearBranch, p.branch.idx); return { i, s, t: `${POS[i].k} ${p.branch.ko}(${p.branch.hz}) — ${SINSAL12[s]}(${SINSAL12_HJ[s]}): ${SINSAL12_DESC[s].split('. ')[0]}.` }; }).sort((a, b) => b.i - a.i);
@@ -971,7 +977,7 @@
 
     // 5장: 시기별 상세
     const unSeen = new Set();
-    addSec(5, '내 사주의 십이운성 자세히', unRows.filter(x => !unSeen.has(x.u) && unSeen.add(x.u)).map(x => `【${UNSEONG[x.u]}(${unHj(x.u)}) · ${unRows.filter(y => y.u === x.u).map(y => POS[y.i].k).join('·')}】 ${UNSEONG_MS[x.u]}`));
+    addSec(5, '내 사주의 십이운성 자세히', unRows.filter(x => !unSeen.has(x.u) && unSeen.add(x.u)).map(x => `【${unRows.filter(y => y.u === x.u).map(y => POS[y.i].life.split('(')[0]).join('·')} · ${UNSEONG[x.u]} = ${UNSEONG_NICK[x.u]}】 ${UNSEONG_MS[x.u]}`));
     addSec(5, '시기별로 이렇게 쓰세요', unRows.map(x => `${POS[x.i].life} 「${UNSEONG[x.u]}」 — ${UNSEONG_DESC[x.u][1]} ${[3, 4].includes(x.u) ? '이 시기에는 크게 벌리고 리더 역할을 맡아도 좋아요.' : [6, 7, 8, 9].includes(x.u) ? '이 시기에는 속도를 줄이고 공부·정리·건강을 챙기면 다음 상승기에 크게 뛰어올라요.' : '이 시기에는 배우고 경험을 쌓는 만큼 다음 단계가 빨리 와요.'}`));
 
     // 6장: 신살 자세히

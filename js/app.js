@@ -257,6 +257,8 @@
     try { el = Saju.STEM_EL[Saju.compute(p).dayStem]; } catch (e) {}
     return `assets/tigers/face/${TIGER_EL[el]}.webp`;
   }
+  // 리포트 글에서 '계미(癸未)', '사(死)' 같은 한자 괄호를 빼서 쉽게 읽히게
+  const noHz = t => String(t).replace(/\s*\([\u3400-\u9fff\uf900-\ufaff][\u3400-\u9fff\uf900-\ufaff·・,\s]*\)/g, '');
   function lines(t) { return String(t).replace(/([.!?])\s+(?=\S)/g, '$1<br>'); } // 문장 끝에서만 줄바꿈 (쉼표로 이어지는 나열·연결은 한 줄로 이어 씀)
   function profileLabel(p) { return `${p.gender === 'F' ? '👩' : '👨'} ${esc(p.name)} <span class="muted">${String(p.y).slice(2)}.${String(p.m).padStart(2, '0')}.${String(p.d).padStart(2, '0')}${p.calendar !== 'solar' ? '(음)' : ''}</span>`; }
   function findProfile(id) { const s = store.get(); return s.saved.find(p => p.id === id) || s.temp[id] || (s.room && s.room.me.id === id ? s.room.me : null); }
@@ -436,11 +438,11 @@
         <h3>${esc(p.name)}님 사주 심층 리포트</h3>
         <p>${report.length}장 · 약 ${Math.round(repLen / 1000).toLocaleString()}천 자 · 상담 리포트 구성</p>
       </div>
-      <div class="toc">${report.map(c => `<a href="#" data-ch="${c.no}" class="${unlocked || c.no === 1 ? '' : 'lk'}"><span class="no">${c.no}</span>${c.em} ${c.title}${unlocked || c.no === 1 ? '' : ' <i>🔒</i>'}</a>`).join('')}</div>
+      <div class="toc">${report.map(c => `<a href="#" data-ch="${c.no}" class="${unlocked || c.no === 1 ? '' : 'lk'}"><span class="no">${c.no}</span>${c.em} ${noHz(c.title)}${unlocked || c.no === 1 ? '' : ' <i>🔒</i>'}</a>`).join('')}</div>
       ${report.map(c => { const open = unlocked || c.no === 1; return `<details class="topic chap" id="ch${c.no}" ${c.no === 1 ? 'open' : ''} ${open ? '' : 'data-lock="1"'}>
-        <summary><span class="chno">${c.no}장</span><span style="font-size:22px">${c.em}</span>${c.title}<span class="chev">${IC.down}</span></summary>
-        <div class="body ${open ? '' : 'locked'}"><div class="hl">${c.hl}</div>${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${h}</h4>${ps.map(x => `<p>${esc(bum(x))}</p>`).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>${CONFIG.coin} 1개</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
-      </details>${c.no === 1 && !unlocked ? `<div class="card line center">${report[1] ? `<div class="teaser"><small>${report[1].no}장 미리보기 · ${report[1].em} ${esc(report[1].title)}</small><p>${esc(bum(report[1].secs[0][1][0] || ''))}</p></div>` : ''}<p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 ${CONFIG.coin} 1개면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `${CONFIG.coin} 1개로 리포트 전체 보기` : `${CONFIG.coin} 사러 가기`}</button></div>` : ''}`; }).join('')}
+        <summary><span class="chno">${c.no}장</span><span style="font-size:22px">${c.em}</span>${noHz(c.title)}<span class="chev">${IC.down}</span></summary>
+        <div class="body ${open ? '' : 'locked'}"><div class="hl">${noHz(c.hl)}</div>${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${noHz(h)}</h4>${ps.map(x => `<p>${esc(bum(noHz(x)))}</p>`).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>${CONFIG.coin} 1개</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
+      </details>${c.no === 1 && !unlocked ? `<div class="card line center">${report[1] ? `<div class="teaser"><small>${report[1].no}장 미리보기 · ${report[1].em} ${esc(noHz(report[1].title))}</small><p>${esc(bum(noHz(report[1].secs[0][1][0] || '')))}</p></div>` : ''}<p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 ${CONFIG.coin} 1개면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `${CONFIG.coin} 1개로 리포트 전체 보기` : `${CONFIG.coin} 사러 가기`}</button></div>` : ''}`; }).join('')}
       ${unlocked ? bumLetter(r, p, nowDy) : ''}
       ${unlocked ? `<details class="topic chap"><summary><span class="chno">부록</span><span style="font-size:22px">🍀</span>나만의 개운법<span class="chev">${IC.down}</span></summary><div class="body"><div class="luck">${Saju.luckGuide(r).map(([em, k, v]) => `<div><span>${em} ${k}</span><b>${v}</b></div>`).join('')}</div></div></details>
       <button class="btn ghost" id="pdfBtn" style="margin-top:12px">📄 리포트 PDF로 저장</button>` : ''}
@@ -519,16 +521,16 @@
       const box = $('#ch3 .body', root); if (!box) return;
       const inp = r.input, seed = ((+inp.y) * 372 + (+inp.m) * 31 + (+inp.d) + (inp.hour == null || inp.hour === '' ? 0 : +inp.hour) * 7 + (inp.gender === 'M' ? 3 : 0)) & 4095;
       const L = personalLines(r, name, seed);
-      const me = t => `<p class="me-line"><b>📌 ${esc(name)}님만의 포인트</b><br>${esc(t)}</p>`;
+      const me = t => `<p class="me-line"><b>📌 ${esc(name)}님만의 포인트</b><br>${esc(noHz(t))}</p>`;
       // 원고 안에 표시해 둔 자리(slots)에 맞춤 문장을 넣네. 자리 표시가 없으면 기본 위치(d0 · f1 · s)
       const slots = d.slots || { season: { after: 'd0' }, strength: { after: 'f1' }, daeun: { after: 's' } };
       const slotAt = pos => Object.keys(slots).filter(k => slots[k].after === pos).map(k => me(bum((slots[k].lead ? slots[k].lead + ' ' : '') + L[k].replace(/^📌 /, '')))).join('');
-      const sec = (h, t, k) => `<h4 class="sech">${esc(h)}</h4><p>${esc(bum(varyText(t, seed, k)))}</p>`;
+      const sec = (h, t, k) => `<h4 class="sech">${esc(noHz(h))}</h4><p>${esc(bum(noHz(varyText(t, seed, k))))}</p>`;
       const total = d.description.concat(d.features).reduce((t, x) => t + x.t.length, 0) + d.summary.length;
       box.innerHTML = `<div class="hl">${esc(d.title)}</div><div class="deep-tag">✍️ ${esc(d.ko)} 일주 심층 원고 · ${name}님 맞춤 문장 3개 포함</div>
         <h4 class="sech big">Ⅰ. 일주의 기본 의미</h4>${d.description.map((x, k) => sec(x.h, x.t, k) + slotAt('d' + k)).join('')}
         <h4 class="sech big">Ⅱ. 성격과 특징</h4>${d.features.map((x, k) => sec(x.h, x.t, k + 3) + slotAt('f' + k)).join('')}
-        <h4 class="sech big">Ⅲ. 총 요약과 조언</h4>${slotAt('s')}<p>${esc(bum(varyText(d.summary, seed, 9)))}</p>`;
+        <h4 class="sech big">Ⅲ. 총 요약과 조언</h4>${slotAt('s')}<p>${esc(bum(noHz(varyText(d.summary, seed, 9))))}</p>`;
     } catch (e) { /* 원고가 없으면 기본 풀이 유지 */ }
   }
   /* 무료 영역 일주 카드 — 제목(별명)만 보여주고, 원고 전체는 결제 후 */
