@@ -420,7 +420,7 @@
 
       ${(() => { const L = Saju.salGwi(r); return `<h3 class="section-title"><span class="em">🔖</span>내 사주 속 살·귀인</h3>${L.length ? `<div class="salgwi">${L.map(x => `<div class="sg"><span class="em">${x.em}</span><div><b>${x.name}<small>${x.hj}</small><span class="tag ${x.kind === '귀인' ? 'gw' : ''}">${x.where}</span></b><p>${x.easy}</p></div></div>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">살(煞)은 나쁜 게 아니라 “강하게 쓰이는 기운”이라는 뜻일세. 자세한 쓰임은 심층 리포트 6장에서 풀어주지.</p>` : `<p class="muted">눈에 띄는 살이나 귀인 없이 고르게 짜인 사주일세. 큰 굴곡 없이 내 힘으로 쌓아가는 타입이지.</p>`}`; })()}
       <h3 class="section-title"><span class="em">⭐</span>용신·기신, 운 좌표</h3>
-      <p class="sub"><b class="hand" style="font-size:20px">${r.strength}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_HANJA[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀리네.</p>
+      <p class="sub"><b class="hand" style="font-size:20px">${Saju.STEMS_KO[r.dayStem]}${Saju.EL[r.me]} 일간 · ${r.strength}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_HANJA[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀리네.</p>
       <div class="yk">
         <div class="box good"><h4>⊕ 용신 (도움)</h4><div class="v">${r.yong.map(i => `${Saju.EL[i]}(${Saju.EL_HANJA[i]})`).join(' / ')}</div><p>이 오행 운이 들어오면 잘 풀리는 시기일세.</p></div>
         <div class="box bad"><h4>⊖ 기신 (조심)</h4><div class="v">${r.gi.map(i => `${Saju.EL[i]}(${Saju.EL_HANJA[i]})`).join(' / ')}</div><p>이 오행 운이 강할 때는 한 발 물러서게.</p></div>

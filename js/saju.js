@@ -142,7 +142,7 @@
       });
     });
     const ratio = support / total;
-    const strength = ratio >= 0.62 ? '태강' : ratio >= 0.47 ? '신강' : ratio >= 0.3 ? '신약' : '태약';
+    const strength = ratio >= 0.47 ? '신강' : '신약'; // 많이 알려진 말로만 (태강·태약은 쓰지 않아요)
     const strong = ratio >= 0.47;
     let yong, gi;
     if (strong) {
@@ -512,12 +512,12 @@
   const SG_GORAN = ['0-2', '1-5', '3-5', '7-11', '4-8'];
   const SG_GOSIN = { 11: 2, 0: 2, 1: 2, 2: 5, 3: 5, 4: 5, 5: 8, 6: 8, 7: 8, 8: 11, 9: 11, 10: 11 };
   const SG_GWASUK = { 11: 10, 0: 10, 1: 10, 2: 1, 3: 1, 4: 1, 5: 4, 6: 4, 7: 4, 8: 7, 9: 7, 10: 7 };
-  const SG_POS_NAME = ['시주', '일주', '월주', '연주'];
+  const SG_POS_NAME = ['말년기', '중년기', '청년기', '초년기'];
   // 살은 이 일곱 가지만 써요 (무료 카드 · 리포트 모두)
   const SAL7 = ['도화살', '역마살', '화개살', '홍염살', '양인살', '백호살', '괴강살'];
   function salGwi(r) {
     const P = r.pillars, out = [];
-    const where = idxs => idxs.map(i => SG_POS_NAME[i]).join('·');
+    const where = idxs => [...idxs].sort((a, b) => b - a).map(i => SG_POS_NAME[i]).join('·');
     const findB = targets => P.map((p, i) => (!p.unknown && targets.includes(p.branch.idx)) ? i : -1).filter(i => i >= 0);
     // 도화·역마·화개는 연지·일지 기준으로, 기준이 된 기둥 자신은 빼고 다른 기둥에서 찾아요
     const samhap = k => [...new Set([[3, r.yearBranch], [1, r.dayBranch]].flatMap(([bi, b]) => P.map((p, i) => (i !== bi && !p.unknown && p.branch.idx === SG_SAMHAP_SAL[b][k]) ? i : -1).filter(i => i >= 0)))].sort();
@@ -858,7 +858,7 @@
     const unRows = known.map(({ i, p }) => { const u = unseong(r.dayStem, p.branch.idx); return { i, u, t: `${POS[i].life} · 「${UNSEONG[u]}」 — ${UNSEONG_DESC[u][0]}. ${UNSEONG_DESC[u][1].split('. ')[0]}.` }; }).sort((a, b) => b.i - a.i);
     ch('🌗', '십이운성(十二運星) 분석', '인생 시기별 에너지의 높낮이', [
       ['십이운성이란?', ['십이운성은 “내 기운이 인생의 그 시기에 얼마나 힘이 센지”를 사람의 한평생에 빗대어 본 거예요. 운동선수도 경기 날과 쉬는 날이 다르듯, 달리는 때와 쉬는 때가 다를 뿐이에요.']],
-      ['시기별 십이운성', unRows.map(x => x.t).concat(r.hasTime ? [] : ['말년기 · 시주: 태어난 시간을 넣으면 말년의 에너지까지 볼 수 있어요.'])],
+      ['시기별 십이운성과 쓰는 법', unRows.filter((x, k) => unRows.findIndex(y => y.u === x.u) === k).map(x => `${unRows.filter(y => y.u === x.u).map(y => POS[y.i].life).join(' · ')} 「${UNSEONG[x.u]}」 — ${UNSEONG_DESC[x.u][0]}. ${UNSEONG_DESC[x.u][1]} ${[3, 4].includes(x.u) ? '이 시기에는 크게 벌리고 리더 역할을 맡아도 좋아요.' : [6, 7, 8, 9].includes(x.u) ? '이 시기에는 속도를 줄이고 공부·정리·건강을 챙기면 다음 상승기에 크게 뛰어올라요.' : '이 시기에는 배우고 경험을 쌓는 만큼 다음 단계가 빨리 와요.'}`).concat(r.hasTime ? [] : ['말년기: 태어난 시간을 넣으면 말년의 에너지까지 볼 수 있어요.'])],
       ['총 요약', [(() => { const strongU = unRows.filter(x => [2, 3, 4].includes(x.u)); const weakU = unRows.filter(x => [6, 7, 9].includes(x.u)); return `${strongU.length ? strongU.map(x => POS[x.i].life.split('(')[0]).join('·') + '에 에너지가 가장 강해 그 시기에 큰 성과를 내기 좋아요. ' : ''}${weakU.length ? weakU.map(x => POS[x.i].life.split('(')[0]).join('·') + '는 에너지가 잔잔한 시기라 무리하기보다 내실을 다지면 좋아요.' : '전체적으로 에너지가 고르게 흘러 큰 굴곡이 적어요.'}`; })()]]
     ], { kind: 'unseong', data: unRows.map(x => ({ k: POS[x.i].life.split('(')[0], u: UNSEONG[x.u], hj: UNSEONG_HJ[x.u], lv: [3, 2, 4, 5, 5, 4, 2, 1, 2, 1, 2, 3][x.u] })) });
 
@@ -874,7 +874,7 @@
     ch('✨', '신살과 귀인', sal7.length ? sal7.slice(0, 3).map(x => x.name).join(' · ') : '고르게 짜인 사주', [
       ['신살이란?', ['“살”은 무서운 게 아니라 내 사주에서 유난히 강하게 쓰이는 기운이에요. 범선생은 도화살·역마살·화개살·홍염살·양인살·백호살·괴강살, 이 일곱 가지만 골라서 봐요.']],
       ['내 사주에 있는 살', sal7.length ? sal7.map(x => `${x.em} ${x.name} — ${x.where}에 있어요. ${SAL7_MS[x.name]}`) : ['일곱 가지 살이 하나도 없는 고른 사주예요. 한쪽으로 튀는 기운 없이 내 힘으로 차근차근 쌓아가는 타입이에요.']],
-      ['주요 귀인과 합충', [...gw.map(({ i }) => `🌟 천을귀인 — ${POS[i].k}에 있어요. 어려울 때 꼭 누군가 나타나 돕는 최고의 귀인이에요.`), ...mc.map(({ i }) => `📚 문창귀인 — ${POS[i].k}에 있어요. 글·공부·시험 운이 좋고 머리가 총명해요.`), ...hapchung, ...(gw.length || mc.length || hapchung.length ? [] : ['특별한 귀인·합충 없이 잔잔한 구성이에요. 큰 굴곡 없이 내 페이스대로 가는 힘이 있어요.'])]],
+      ['주요 귀인과 합충', [...gw.map(({ i }) => `🌟 천을귀인 — ${POS[i].life.split("(")[0]}에 있어요. 어려울 때 꼭 누군가 나타나 돕는 최고의 귀인이에요.`), ...mc.map(({ i }) => `📚 문창귀인 — ${POS[i].life.split("(")[0]}에 있어요. 글·공부·시험 운이 좋고 머리가 총명해요.`), ...hapchung, ...(gw.length || mc.length || hapchung.length ? [] : ['특별한 귀인·합충 없이 잔잔한 구성이에요. 큰 굴곡 없이 내 페이스대로 가는 힘이 있어요.'])]],
       ['총 요약', [`${sal7.length ? `${name}님 사주에서 눈에 띄는 살은 ${sal7.map(x => x.name).join(', ')}이에요. ` : `${name}님 사주는 일곱 가지 살 없이 고르게 짜였어요. `}${gw.length ? '천을귀인이 있어 위기마다 돕는 사람이 나타나요. ' : ''}살은 좋고 나쁨보다 “어떻게 쓰느냐”가 중요해요. 도화는 인기, 역마는 기회, 화개는 깊이, 양인·백호·괴강은 추진력으로 쓰면 돼요.`]]
     ]);
 
@@ -973,7 +973,6 @@
 
     // 5장: 시기별 상세
     const unSeen = new Set();
-    addSec(5, '시기별로 이렇게 쓰세요', unRows.map(x => `${POS[x.i].life} 「${UNSEONG[x.u]}」 — ${UNSEONG_DESC[x.u][1]} ${[3, 4].includes(x.u) ? '이 시기에는 크게 벌리고 리더 역할을 맡아도 좋아요.' : [6, 7, 8, 9].includes(x.u) ? '이 시기에는 속도를 줄이고 공부·정리·건강을 챙기면 다음 상승기에 크게 뛰어올라요.' : '이 시기에는 배우고 경험을 쌓는 만큼 다음 단계가 빨리 와요.'}`));
 
     // 6장: 신살 자세히
 
@@ -1019,6 +1018,11 @@
     const TG_YEAR_DO = { 비견: '함께할 동료를 찾고, 혼자 결정한 일은 한 번 더 점검하기', 겁재: '지출 상한선 정하기, 동업·보증은 미루기', 식신: '새 취미·부업 시작하기, 건강 루틴 만들기', 상관: '실력을 보여줄 무대 찾기, 윗사람과 말다툼 피하기', 편재: '기회가 오면 잡되 투자 한도 정해두기', 정재: '저축 비율 올리기, 계약은 꼼꼼히', 편관: '무리한 일정 줄이기, 건강검진 받기', 정관: '승진·자격 도전하기, 평판 관리하기', 편인: '전문 공부 시작하기, 혼자만의 시간 확보하기', 정인: '시험·자격증 도전하기, 귀인의 조언 듣기' };
     addSec(12, '연도별 할 일', yrs.map(x => `${x.y}년 · ${x.tg} — ${TG_YEAR[x.tg]} 할 일: ${TG_YEAR_DO[x.tg]}.`));
 
+    // 같은 문장이 앞 장에서 이미 나왔으면 뒤에서는 빼요 (짧은 문장·표 칸은 그대로)
+    const seenS = new Set(), key = t => t.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+    for (const c of C) {
+      c.secs = c.secs.map(([h, ps]) => [h, ps.map(p => { if (typeof p !== 'string') return p; const parts = p.split(/(?<=[.!?])\s+/); const kept = parts.filter(sn => { const k = key(sn); if (k.length < 18) return true; if (seenS.has(k) && c.no !== 5) return false; seenS.add(k); return true; }); return kept.join(' '); }).filter(p => typeof p !== 'string' || p.replace(/^[^가-힣]*/, '').trim().length > 0)]).filter(([, ps]) => ps.length);
+    }
     return C;
   }
   /*@report-end*/
