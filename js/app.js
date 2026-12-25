@@ -410,7 +410,7 @@
       <p class="muted" style="font-size:14px;margin:0 0 4px">💡 점선 친 글자를 누르면 뜻이 나오네.</p>
       ${r.hasTime ? '' : '<p class="muted" style="font-size:13px;margin:0 0 10px">시간을 모르면 시주는 계산하지 않네.</p>'}
       <div class="pillars">
-        ${r.pillars.map(pp => `<div class="ph"><span class="dot" data-tip="${esc(Saju.PILLAR_DESC[pp.label])}">${pp.label}</span></div>`).join('')}
+        ${r.pillars.map(pp => `<div class="ph"><span class="dot" data-tip="${esc(Saju.PILLAR_DESC[pp.label])}">${pp.label}</span><small class="ph-life">${({시주:'말년',일주:'중년',월주:'청년',연주:'초년'})[pp.label] || ''}</small></div>`).join('')}
         ${r.pillars.map(pp => pp.unknown ? `<div class="cell unknown"><div class="hz">?</div></div>` : cellHtml(pp.stem)).join('')}
         ${r.pillars.map(pp => pp.unknown ? `<div class="cell unknown"><div>시간<br>미상</div></div>` : cellHtml(pp.branch)).join('')}
       </div>
@@ -420,7 +420,7 @@
 
       ${(() => { const L = Saju.salGwi(r); return `<h3 class="section-title"><span class="em">🔖</span>내 사주 속 살·귀인</h3>${L.length ? `<div class="salgwi">${L.map(x => `<div class="sg"><span class="em">${x.em}</span><div><b>${x.name}<small>${x.hj}</small><span class="tag ${x.kind === '귀인' ? 'gw' : ''}">${x.where}</span></b><p>${x.easy}</p></div></div>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">살(煞)은 나쁜 게 아니라 “강하게 쓰이는 기운”이라는 뜻일세. 자세한 쓰임은 심층 리포트 6장에서 풀어주지.</p>` : `<p class="muted">눈에 띄는 살이나 귀인 없이 고르게 짜인 사주일세. 큰 굴곡 없이 내 힘으로 쌓아가는 타입이지.</p>`}`; })()}
       <h3 class="section-title"><span class="em">⭐</span>용신·기신, 운 좌표</h3>
-      <p class="sub"><b class="hand" style="font-size:20px">${Saju.STEMS_KO[r.dayStem]}${Saju.EL[r.me]} 일간 · ${r.strength}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_HANJA[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀리네.</p>
+      <p class="sub"><b class="hand" style="font-size:20px">${Saju.STEMS_KO[r.dayStem]}${Saju.EL[r.me]} 일간 · ${r.strengthTxt}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_HANJA[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀리네.</p>
       <div class="yk">
         <div class="box good"><h4>⊕ 용신 (도움)</h4><div class="v">${r.yong.map(i => `${Saju.EL[i]}(${Saju.EL_HANJA[i]})`).join(' / ')}</div><p>이 오행 운이 들어오면 잘 풀리는 시기일세.</p></div>
         <div class="box bad"><h4>⊖ 기신 (조심)</h4><div class="v">${r.gi.map(i => `${Saju.EL[i]}(${Saju.EL_HANJA[i]})`).join(' / ')}</div><p>이 오행 운이 강할 때는 한 발 물러서게.</p></div>
@@ -490,7 +490,7 @@
     return `<div class="bum-letter"><img src="assets/tigers/cut/t1.webp" alt=""><div class="bl-h">${CONFIG.mascot}의 마지막 한마디</div>
       <p>${n}님, 여기까지 긴 이야기를 읽어주느라 수고 많았네.</p>
       <p>사주는 정해진 앞날을 맞히는 점괘가 아닐세. 내가 어떤 그릇으로 태어났는지 알고, 그 그릇을 어떻게 쓸지 정하는 공략집이지.</p>
-      <p>${n}님은 「${r.strength}」 사주에, ${y} 기운이 들어올 때 일이 잘 풀리는 사람일세. 막힐 때는 ${y} 기운을 곁에 두게. 사람이든, 색이든, 장소든 말일세.</p>
+      <p>${n}님은 「${r.strengthTxt}」 사주에, ${y} 기운이 들어올 때 일이 잘 풀리는 사람일세. 막힐 때는 ${y} 기운을 곁에 두게. 사람이든, 색이든, 장소든 말일세.</p>
       ${nowDy ? `<p>지금 지나는 ${nowDy.ko} 대운(${nowDy.start}~${nowDy.end}세)은 서두를 때가 아니라, 내 방식대로 한 걸음씩 쌓아갈 때일세.</p>` : ''}
       <p>좋은 운은 기다리는 사람보다 준비한 사람에게 먼저 오는 법이네. 이 리포트를 가끔 꺼내 보면서, 자네만의 길을 천천히 걸어가게.</p>
       <p class="bl-sign">— 차 한 잔 내려놓으며, ${CONFIG.mascot}</p></div>`;
@@ -503,8 +503,8 @@
       `📌 ${P.season}(${P.monthBranch}월)생인 ${name}님에게는 이런 결이 더해지네. ${P.seasonLine}`
     ], 1);
     const strength = pick([
-      `📌 ${name}님 사주는 「${r.strength}」이고 ${P.mostName} 기운이 가장 강하네. ${P.strengthLine}`,
-      `📌 「${r.strength}」 사주에 ${P.mostName} 기운이 가장 많은 ${name}님은, ${P.strengthLine}`
+      `📌 ${name}님 사주는 「${r.strengthTxt}」이고 ${P.mostName} 기운이 가장 강하네. ${P.strengthLine}`,
+      `📌 「${r.strengthTxt}」 사주에 ${P.mostName} 기운이 가장 많은 ${name}님은, ${P.strengthLine}`
     ], 2);
     const daeun = pick([
       `📌 지금 ${name}님은 ${P.dy.ko}대운(${P.dy.start}~${P.dy.end}세), “${P.dy.title}”의 시기일세. ${P.dyLine}`,

@@ -592,3 +592,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .newb{display:inline-block;background:#d0573f;color:#fff;font-size:10.5px;font-weight:700;border-radius:8px;padding:0 6px;vertical-align:2px;animation:newPulse 1.6s ease-in-out infinite}
 @keyframes newPulse{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.newb{animation:none}}
+
+.ph .ph-life{display:block;font-size:11px;color:var(--muted,#8a7d6e);margin-top:1px}
