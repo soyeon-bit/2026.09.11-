@@ -342,6 +342,8 @@
     });
   }
 
+  // 붓 애니메이션은 처음 볼 때만 1.4초 보여주고, 그다음부터는 결과가 오는 대로 바로 넘어가요
+  function inkMin() { try { if (localStorage.getItem('sajuhanjan.inkSeen')) return 0; localStorage.setItem('sajuhanjan.inkSeen', '1'); } catch (e) { return 0; } return 1400; }
   /* 풀이 기다리는 화면: 범선생이 붓으로 사주를 써내려가요 */
   function inkLoading(msgs = ['사주를 펼치는 중일세', '오행을 하나하나 세는 중이네', '붓에 먹을 듬뿍 묻히는 중', '자네 이야기를 적는 중일세'], tiger = 't1') {
     setTimeout(() => { const el = $('.inkload .msg'); if (!el) return; let i = 0; const tm = setInterval(() => { if (!document.body.contains(el)) return clearInterval(tm); i = (i + 1) % msgs.length; el.textContent = msgs[i] + '…'; }, 1300); }, 0);
@@ -376,9 +378,9 @@
       const got = repCache[ck];
       if (!got) {
         view.innerHTML = inkLoading();
-        const t0 = Date.now();
+        const t0 = Date.now(), minMs = inkMin();
         const want = location.hash;
-        api('report', { p: pBody(p) }).then(j => { if (!j.ok || !j.chapters) { view.innerHTML = `<div class="page empty">잠시 뒤 다시 열어주게.</div>`; return; } repCache[ck] = j; setTimeout(() => { if (location.hash === want) pageResult(id); }, Math.max(0, 1400 - (Date.now() - t0))); });
+        api('report', { p: pBody(p) }).then(j => { if (!j.ok || !j.chapters) { view.innerHTML = `<div class="page empty">잠시 뒤 다시 열어주게.</div>`; return; } repCache[ck] = j; setTimeout(() => { if (location.hash === want) pageResult(id); }, Math.max(0, minMs - (Date.now() - t0))); });
         return;
       }
       unlocked = got.open; report = got.chapters; srvIlju = got.ilju || null; var srvUntilR = got.until || null;
@@ -942,8 +944,8 @@
     if (SRV && SRV.me) {
       const ck = coupleKey(c) + '@' + SRV.me.uid;
       if (!(ck in cpCache)) {
-        const want = location.hash, t0 = Date.now();
-        api('check', { kind: 'couple', mode: c.mode || 'dating', a: pBody(c.a), b: pBody(c.b) }).then(r => { cpCache[ck] = r.open ? r.until : 0; setTimeout(() => { if (location.hash === want) coupleResult(id); }, Math.max(0, 1400 - (Date.now() - t0))); });
+        const want = location.hash, t0 = Date.now(), minMs = inkMin();
+        api('check', { kind: 'couple', mode: c.mode || 'dating', a: pBody(c.a), b: pBody(c.b) }).then(r => { cpCache[ck] = r.open ? r.until : 0; setTimeout(() => { if (location.hash === want) coupleResult(id); }, Math.max(0, minMs - (Date.now() - t0))); });
         view.innerHTML = c.mode === 'broke'
           ? inkLoading(['두 사람 사주를 펼치는 중일세', '헤어진 이유를 짚어보는 중이네', '다시 닿을 달을 세어보는 중', '두 사람 이야기를 적는 중일세'], 't3')
           : inkLoading(['두 사람 사주를 펼치는 중일세', '둘의 오행을 맞춰보는 중이네', '인연의 실을 따라가는 중', '두 사람 이야기를 적는 중일세'], 't2');
