@@ -216,9 +216,17 @@
     '차가운 계절에 태어나 겉은 차분해도 속은 따뜻함을 그리워해요.'
   ];
 
+  // 일지(태어난 날의 땅)를 그림으로: 계절 이름은 넣지 않아요 (절기와 체감 계절이 달라 헷갈리니까)
+  const BRANCH_SCENE = ['고요한 샘물', '촉촉한 흙', '울창한 숲', '여린 풀밭', '넓은 들판', '따스한 햇볕', '뜨거운 불꽃', '메마른 흙', '단단한 바위', '빛나는 보석', '너른 언덕', '깊은 바다'];
   function typeOf(r) {
     const t = DAY_TYPES[r.dayStem];
-    return { name: `${SEASONS[r.season]} ${t.nm}형`, em: t.em, line: `${t.line} 사주` };
+    return { name: `${BRANCH_SCENE[r.dayBranch]} 위의 ${t.nm}`, em: t.em, line: `${t.line} 사주` };
+  }
+  // 절기상 계절 + 끝자락 달은 체감 계절도 함께 (예: 8월생 → 여름 끝자락, 절기로는 가을)
+  function seasonName(r) {
+    const mb = r.pillars[2].branch.idx, S = ['봄', '여름', '가을', '겨울'];
+    const edge = { 8: [1, 2], 2: [3, 0], 5: [0, 1], 11: [2, 3] }[mb];
+    return edge ? `${S[edge[0]]} 끝자락·절기로는 ${S[edge[1]]}` : S[r.season];
   }
 
   const STEM_TRAITS = [
@@ -491,6 +499,19 @@
   const SG_HONGYEOM = [6, 6, 2, 7, 4, 4, 10, 9, 0, 8];
   const SG_BAEKHO = ['0-4', '1-7', '2-10', '3-1', '4-4', '8-10', '9-1'];
   const SG_GOEGANG = ['6-4', '6-10', '8-4', '8-10', '4-10'];
+  const SG_CHEONDEOK = [['b', 5], ['s', 6], ['s', 3], ['b', 8], ['s', 8], ['s', 7], ['b', 11], ['s', 0], ['s', 9], ['b', 2], ['s', 2], ['s', 1]]; // 월지별 [천간s/지지b, 값] (자월=사, 축월=경, 인월=정 …)
+  const SG_WOLDEOK = [8, 6, 2, 0, 8, 6, 2, 0, 8, 6, 2, 0]; // 월지별 천간 (신자진 임 · 사유축 경 · 인오술 병 · 해묘미 갑)
+  const SG_BOKSEONG = [[2], [1, 11], [0, 10], [9], [8], [7], [6], [5], [4], [3]];
+  const SG_TAEGEUK = [[0, 6], [0, 6], [3, 9], [3, 9], [4, 10, 1, 7], [4, 10, 1, 7], [2, 11], [2, 11], [5, 8], [5, 8]];
+  const SG_HAKDANG = [11, 6, 2, 9, 2, 9, 5, 0, 8, 3];
+  const SG_MUNGOK = [11, 0, 2, 3, 2, 3, 5, 6, 8, 9];
+  const SG_GEUMYEO = [4, 5, 7, 8, 7, 8, 10, 11, 1, 2];
+  const SG_AMROK = [11, 10, 8, 7, 8, 7, 5, 4, 2, 1];
+  const SG_WONJIN = { 0: 7, 7: 0, 1: 6, 6: 1, 2: 9, 9: 2, 3: 8, 8: 3, 4: 11, 11: 4, 5: 10, 10: 5 };
+  const SG_GWIMUN = { 0: 9, 9: 0, 1: 6, 6: 1, 2: 7, 7: 2, 3: 8, 8: 3, 4: 11, 11: 4, 5: 10, 10: 5 };
+  const SG_GORAN = ['0-2', '1-5', '3-5', '7-11', '4-8'];
+  const SG_GOSIN = { 11: 2, 0: 2, 1: 2, 2: 5, 3: 5, 4: 5, 5: 8, 6: 8, 7: 8, 8: 11, 9: 11, 10: 11 };
+  const SG_GWASUK = { 11: 10, 0: 10, 1: 10, 2: 1, 3: 1, 4: 1, 5: 4, 6: 4, 7: 4, 8: 7, 9: 7, 10: 7 };
   const SG_POS_NAME = ['시주', '일주', '월주', '연주'];
   function salGwi(r) {
     const P = r.pillars, out = [];
@@ -509,6 +530,30 @@
     const bk = P.map((p, i) => (!p.unknown && SG_BAEKHO.includes(p.stem.idx + '-' + p.branch.idx)) ? i : -1).filter(i => i >= 0);
     add('🐯', '백호살', '白虎煞', '살', bk, '호랑이처럼 강한 기운의 별이네. 위기에 강하고 카리스마가 있지만, 몸 다치는 일과 급한 결정은 조심하게.');
     if (SG_GOEGANG.includes(r.dayStem + '-' + r.dayBranch)) add('⚡', '괴강살', '魁罡煞', '살', [1], '우두머리 기질이 강한 별이네. 리더십과 배짱이 크니, 고집만 조금 내려놓으면 큰일을 해내지.');
+    // ---- 귀인 더 ----
+    const findS = targets => P.map((p, i) => (!p.unknown && targets.includes(p.stem.idx)) ? i : -1).filter(i => i >= 0);
+    const mb = P[2].branch.idx, cd = SG_CHEONDEOK[mb];
+    add('🙏', '천덕귀인', '天德貴人', '귀인', cd[0] === 's' ? findS([cd[1]]) : findB([cd[1]]), '하늘이 덕을 베풀어주는 귀인이네. 큰일이 닥쳐도 결국 좋게 풀리고, 남을 도운 만큼 복이 돌아오지.');
+    add('🌙', '월덕귀인', '月德貴人', '귀인', findS([SG_WOLDEOK[mb]]), '달처럼 은은하게 지켜주는 귀인이네. 성품이 온화해 사람이 따르고, 위기 때 조용히 도움이 들어오지.');
+    add('🍀', '복성귀인', '福星貴人', '귀인', findB(SG_BOKSEONG[r.dayStem]), '타고난 복의 별이네. 먹고사는 걱정이 덜하고, 큰 욕심 안 부려도 필요한 만큼은 채워지는 사주지.');
+    add('☯️', '태극귀인', '太極貴人', '귀인', findB(SG_TAEGEUK[r.dayStem]), '처음과 끝을 잘 맺는 귀인이네. 한번 시작한 일은 끝을 보고, 나이 들수록 지혜와 복이 깊어지지.');
+    add('🎓', '학당귀인', '學堂貴人', '귀인', findB([SG_HAKDANG[r.dayStem]]), '배움의 별이네. 공부·자격증·전문 기술에 운이 따르니, 평생 무언가를 배우는 사람이 크게 되지.');
+    add('✒️', '문곡귀인', '文曲貴人', '귀인', findB([SG_MUNGOK[r.dayStem]]), '말과 글로 사람을 움직이는 별이네. 기획·강의·글쓰기처럼 생각을 표현하는 일에서 이름을 얻지.');
+    add('👑', '금여록', '金輿祿', '귀인', findB([SG_GEUMYEO[r.dayStem]]), '황금 수레를 탄다는 별이네. 좋은 배우자나 든든한 동반자를 만나 생활이 넉넉해지는 복이 있지.');
+    add('🤫', '암록', '暗祿', '귀인', findB([SG_AMROK[r.dayStem]]), '보이지 않는 곳에서 들어오는 재물의 별이네. 생각지 못한 도움이나 숨은 수입이 생기기 쉽지.');
+    // ---- 살 더 ----
+    add('💞', '홍란성', '紅鸞星', '살', findB([(3 - r.yearBranch + 12) % 12]).filter(i => i !== 3), '좋은 인연과 경사를 부르는 별이네. 결혼·연애운이 밝고, 사람들에게 호감을 사기 쉽지.');
+    const others = b => P.map((p, i) => (i !== 1 && !p.unknown && p.branch.idx === b) ? i : -1).filter(i => i >= 0);
+    add('😤', '원진살', '怨嗔煞', '살', others(SG_WONJIN[r.dayBranch]), '가까운 사이일수록 서운함이 쌓이기 쉬운 별이네. 마음에 담아두지 말고 그때그때 말로 푸는 게 비결이지.');
+    add('🔮', '귀문관살', '鬼門關煞', '살', others(SG_GWIMUN[r.dayBranch]), '직감과 감수성이 남다른 별이네. 영감이 뛰어나 예술·상담에 강하지만, 예민해질 땐 잠과 휴식을 꼭 챙기게.');
+    const hc = P.reduce((a, p) => a + (p.unknown ? 0 : ([0, 7].includes(p.stem.idx) ? 1 : 0) + ([3, 6, 8].includes(p.branch.idx) ? 1 : 0)), 0);
+    if (hc >= 2) out.push({ em: '📌', name: '현침살', hj: '懸針煞', kind: '살', where: '사주 곳곳', easy: '바늘처럼 예리한 별이네. 꼼꼼함과 분석력이 뛰어나 의료·기술·글 쓰는 일에 강하고, 말은 조금 부드럽게 하면 좋지.' });
+    if (SG_GORAN.includes(r.dayStem + '-' + r.dayBranch)) add('🌾', '고란살', '孤鸞煞', '살', [1], '홀로 서는 힘이 강한 별이네. 독립심이 크니, 연애에서는 상대에게 기대는 연습을 조금 하면 더 따뜻해지지.');
+    add('🏔️', '고신살', '孤辰煞', '살', findB([SG_GOSIN[r.yearBranch]]).filter(i => i !== 3), '혼자만의 시간이 필요한 별이네. 홀로 집중할 때 실력이 나오니, 내 공간과 시간을 꼭 지켜주게.');
+    add('🍂', '과숙살', '寡宿煞', '살', findB([SG_GWASUK[r.yearBranch]]).filter(i => i !== 3), '속마음을 쉽게 드러내지 않는 별이네. 정이 깊은 만큼, 아끼는 사람에게는 먼저 표현해주면 관계가 단단해지지.');
+    const kong = [(r.dayBranch - r.dayStem + 10 + 12) % 12, (r.dayBranch - r.dayStem + 11 + 12) % 12];
+    add('🕳️', '공망', '空亡', '살', findB(kong).filter(i => i !== 1), '비어 있는 자리라는 뜻이네. 그 자리의 일에는 욕심을 덜 내면 오히려 마음이 편하고, 정신적인 일·공부에서는 힘이 되지.');
+    out.sort((a, b) => (a.kind === '귀인' ? 0 : 1) - (b.kind === '귀인' ? 0 : 1));
     return out;
   }
   /*@report-start — 여기부터 @report-end까지는 서버에서만 쓰는 1닢 리포트 원고예요. 배포할 때 공개 파일에서는 빠지네 */
@@ -785,11 +830,11 @@
 
     // 3. 일주 특징과 성격 분석
     const unText = UNSEONG_DESC[dayUn][1];
-    const seasonText = SEASON_NOTE[r.season];
+    const seasonText = ({ 8: '여름 끝자락에 태어났지만 절기로는 가을이 막 시작된 때라, 뜨거운 열정과 거두는 힘을 함께 가졌어요.', 2: '겨울 끝자락에 태어났지만 절기로는 봄이 막 시작된 때라, 차분함 속에 새로 시작하는 힘이 있어요.', 5: '봄 끝자락에 태어났지만 절기로는 여름이 막 시작된 때라, 부드러움 속에 뜨거운 에너지가 숨어 있어요.', 11: '가을 끝자락에 태어났지만 절기로는 겨울이 막 시작된 때라, 정리하는 힘과 속 깊은 따뜻함을 함께 가졌어요.' })[r.pillars[2].branch.idx] || SEASON_NOTE[r.season];
     ch('🔍', '일주 특징과 성격 분석', `${gzStr(dayP)} 일주 깊이 보기`, [
       ['일주의 기본 의미 ①  일간(日干)', [D[0], `일간은 사주에서 “나” 자체를 뜻해요. 나머지 일곱 글자는 모두 이 일간을 기준으로 해석되기 때문에, 일간을 이해하는 것이 사주 풀이의 출발점이에요.`]],
       ['일주의 기본 의미 ②  일지(日支)', [`일간을 받치는 땅은 ${BRANCH_DESC[dayB.idx][0]}예요. ${BRANCH_DESC[dayB.idx][1]}을 품은 기운이에요. 일지는 내 속마음, 가정, 배우자의 자리라서 밖에서 보이는 나와 집에서의 내가 어떻게 다른지를 알려줘요.`, `일지에는 ${dayB.tg}(${TG_HJ[dayB.tg]})이 있어요. ${dayB.tg}은 ${TG_FULL[dayB.tg]} 그래서 가까운 관계에서 이 기운이 가장 강하게 드러나요.`]],
-      ['일주의 기본 의미 ③  타고난 에너지 「' + UNSEONG[dayUn] + '」', [`일간이 일지에서 받는 십이운성(十二運星)은 「${UNSEONG[dayUn]}(${unHj(dayUn)})」, ${UNSEONG_DESC[dayUn][0]}이에요. ${unText}`, `${['봄', '여름', '가을', '겨울'][r.season]}생이에요. ${seasonText}`]],
+      ['일주의 기본 의미 ③  타고난 에너지 「' + UNSEONG[dayUn] + '」', [`일간이 일지에서 받는 십이운성(十二運星)은 「${UNSEONG[dayUn]}(${unHj(dayUn)})」, ${UNSEONG_DESC[dayUn][0]}이에요. ${unText}`, `${[2, 5, 8, 11].includes(r.pillars[2].branch.idx) ? '' : ['봄', '여름', '가을', '겨울'][r.season] + '생이에요. '}${seasonText}`]],
       ['😊 긍정적 특성', [D[1], `여기에 ${GROUP_NAME[topG]}의 기운이 가장 강해서 ${['자존심과 독립심이 더해져 어떤 상황에서도 스스로 서는 힘이 있어요.', '말·글·손재주 같은 표현력이 더해져 재능을 결과물로 보여주는 힘이 있어요.', '현실 감각과 돈 감각이 더해져 실속 있게 성과를 챙기는 힘이 있어요.', '책임감과 규칙을 지키는 힘이 더해져 조직에서 믿음을 얻어요.', '배움과 생각의 깊이가 더해져 한 분야의 전문가가 되는 힘이 있어요.'][topG]}`, `${r.strong ? '기운이 단단한 신강(身強) 사주라 위기에서도 쉽게 꺾이지 않아요.' : '기운이 섬세한 신약(身弱) 사주라 공감 능력이 뛰어나고 사람을 편하게 해줘요.'}`]],
       ['😣 부정적 특성', [D[2], `${r.strong ? '기운이 강한 만큼 내 방식이 맞다고 믿어 남의 조언을 흘려듣기 쉬워요. 결정 전에 한 사람에게만 의견을 물어도 실수가 크게 줄어요.' : '기운이 약한 만큼 주변 분위기에 쉽게 흔들리고, 혼자 결정하는 걸 부담스러워해요. 기준표를 미리 적어두면 흔들림이 줄어요.'}`, lack.length ? `사주에 ${lack.map(i => EL_NAME[i] + '(' + EL[i] + ')').join('·')} 기운이 없어서 ${lack.map(i => ['새로 시작하는 힘', '나를 드러내는 힘', '중심을 잡는 힘', '정리하고 끊어내는 힘', '쉬고 회복하는 힘'][i]).join(', ')}이 부족할 수 있어요.` : '오행이 모두 있어 큰 결핍은 없지만, 많은 기운이 넘치지 않게 조절하는 게 숙제예요.']],
       ['🤝 대인관계 특성', [D[3], grp[0] >= 2 ? '비겁(比劫)이 많아 친구·동료가 많고 의리가 강해요. 다만 돈이 얽히면 관계가 상하기 쉬우니 돈 거래는 문서로 남기세요.' : grp[4] >= 2 ? '인성(印星)이 많아 윗사람·선배의 도움을 많이 받아요. 먼저 조언을 구하면 길이 열려요.' : grp[1] >= 2 ? '식상(食傷)이 많아 후배와 아랫사람을 잘 챙기고, 말로 사람을 즐겁게 해요.' : '좁고 깊은 관계를 선호해요. 많은 사람보다 믿을 수 있는 몇 사람이 큰 힘이 돼요.', `특히 ${ANIMALS[[1, 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2][r.yearBranch]]}띠와는 합(合)이 맞아 편하게 지낼 수 있어요.`]],
@@ -964,7 +1009,7 @@
     // 10장: 기둥별 기운
     addSec(10, '기둥별 기운과 몸', known.slice().sort((a, b) => b.i - a.i).map(({ i, p }) => `${POS[i].k} ${gzStr(p)} — ${EL_NAME[p.stem.el]}·${EL_NAME[p.branch.el]} 기운. ${POS[i].life.split('(')[0]}에는 ${EL_ORGAN[p.branch.el].split(', ').slice(0, 2).join('·')} 쪽을 특히 살펴보세요.`));
     addSec(10, '오행으로 보는 체질', [...new Set([most, ...lack])].map(i => `【${EL_NAME[i]}(${EL_HANJA[i]}) ${i === most ? '많음' : '없음'}】 ${HEALTH_MS[i]}`));
-    addSec(10, '계절별 관리', [`봄에는 간·눈, 여름에는 심장·수면, 환절기에는 위장, 가을에는 폐·피부, 겨울에는 신장·허리를 챙기세요. ${name}님은 ${['봄', '여름', '가을', '겨울'][r.season]}생이라 ${['봄철 피로와 춘곤증', '여름철 열과 수면 부족', '가을철 건조함과 호흡기', '겨울철 냉기와 허리'][r.season]}에 특히 민감할 수 있어요.`]);
+    addSec(10, '계절별 관리', [`봄에는 간·눈, 여름에는 심장·수면, 환절기에는 위장, 가을에는 폐·피부, 겨울에는 신장·허리를 챙기세요. ${name}님은 ${[2, 5, 8, 11].includes(r.pillars[2].branch.idx) ? '절기로 ' : ''}${['봄', '여름', '가을', '겨울'][r.season]}생이라 ${['봄철 피로와 춘곤증', '여름철 열과 수면 부족', '가을철 건조함과 호흡기', '겨울철 냉기와 허리'][r.season]}에 특히 민감할 수 있어요.`]);
 
     // 11장: 대운 자세히
     const nowI = Math.max(0, DY.findIndex(d => d.now));
@@ -996,7 +1041,7 @@
       : '같은 일주 중에서도 섬세하고 주변 기운을 잘 받는 편이라, 좋은 사람과 환경을 고르는 것이 무엇보다 중요해요.';
     const DY = daeunReading(r), dy = DY.find(d => d.now) || DY[0];
     const dyLine = dy.sc >= 1 ? '이 일주의 장점을 마음껏 펼치기 좋은 때라, 미뤄둔 도전을 꺼내기 좋아요.' : dy.sc <= -1 ? '이 일주의 약점이 드러나기 쉬운 때라, 아래 조언을 특히 챙기면 좋아요.' : '큰 굴곡 없이 흘러가는 때라, 꾸준함이 가장 큰 무기가 돼요.';
-    return { season: ['봄', '여름', '가을', '겨울'][r.season], monthBranch: BRANCHES_KO[r.pillars[2].branch.idx], seasonLine, mostName: `${EL_NAME[most]}(${EL_HANJA[most]})`, strengthLine, dy, dyLine };
+    return { season: seasonName(r), monthBranch: BRANCHES_KO[r.pillars[2].branch.idx], seasonLine, mostName: `${EL_NAME[most]}(${EL_HANJA[most]})`, strengthLine, dy, dyLine };
   }
 
   function reportLength(chs) { return chs.reduce((t, c) => t + c.hl.length + c.secs.reduce((a, [h, ps]) => a + h.length + ps.join('').length, 0), 0); }
