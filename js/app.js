@@ -660,7 +660,34 @@
     return decodeProfile(code);
   }
   const expiredPage = what => { view.innerHTML = `<div class="page empty">${what} 링크가 만료됐거나 올바르지 않네.<br><span class="muted" style="font-size:14px">개인정보 보호를 위해 링크는 7일 뒤 사라지네.<br>보낸 사람에게 새 링크를 부탁해보게.</span><br><br><a class="btn" href="#/saju" style="text-decoration:none">내 사주 보기</a></div>`; };
-  async function inviteLink(me) { return `${location.origin}${location.pathname}#/join/${await linkCode(me)}`; }
+  async function inviteLink(me) {
+    if (!SRV) return `${location.origin}${location.pathname}#/join/${encodeProfile(me)}`;
+    // 초대 링크: 답장 열쇠(k)는 이 기기에만 남겨두고, 친구가 생일을 넣으면 지도를 열 때 자동으로 데려와요
+    const r = await api('link', { p: pBody(me), invite: 1 });
+    if (!r.ok || !r.t) { toast('링크를 만들지 못했네. 잠시 뒤 다시 해주게'); throw new Error('link'); }
+    if (r.k) store.set(s => { s.invites = [...(s.invites || []).filter(x => Date.now() - x.at < 7 * 864e5), { t: r.t, k: r.k, at: Date.now() }].slice(-20); });
+    return `${location.origin}${location.pathname}#/join/t.${r.t}`;
+  }
+  /* 초대 답장 받아오기: 친구가 넣은 사람을 내 지도에 넣어요 (이미 있으면 건너뜀) */
+  let inviteSyncAt = 0;
+  async function syncInvites() {
+    const s0 = store.get();
+    if (!SRV || !s0.room || !(s0.invites || []).length || Date.now() - inviteSyncAt < 8000) return;
+    inviteSyncAt = Date.now();
+    const live = s0.invites.filter(x => Date.now() - x.at < 7 * 864e5);
+    const r = await api('link?replies', { list: live.map(({ t, k }) => ({ t, k })) });
+    if (!r.ok || !Array.isArray(r.got)) return;
+    const added = [];
+    store.set(s => {
+      s.invites = live;
+      for (const g of r.got) for (const p of g.ps) {
+        const dup = x => x.name === p.name && +x.y === +p.y && +x.m === +p.m && +x.d === +p.d;
+        if (dup(s.room.me) || s.room.people.some(dup)) continue;
+        const nid = uid(); s.room.people.push({ id: nid, ...p, hour: p.hour == null ? '' : p.hour }); s.justAdded = nid; added.push(p.name);
+      }
+    });
+    if (added.length) { toast(`${added.join(', ')}님이 지도에 들어왔네! 🐯`); if (location.hash.startsWith('#/rank')) route(); }
+  }
   function copyText(t, msg) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(msg), () => prompt('아래 내용을 복사하게', t)); }
   function copyLink(url) {
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('링크를 복사했네'), () => prompt('아래 링크를 복사하게', url));
@@ -725,6 +752,7 @@
       });
       return;
     }
+    syncInvites();
     const me = s.room.me, r = Saju.compute(me), type = Saju.typeOf(r);
     const ranked = s.room.people.map(p => { const rp = Saju.compute(p); return { p, c: Saju.compat(r, rp), g: Saju.relGroup(r, rp) }; }).sort((a, b) => b.c.score - a.c.score);
     const groups = Saju.REL_GROUPS.map(g => ({ ...g, people: ranked.filter(x => x.g.key === g.key) }));
@@ -850,13 +878,15 @@
     header('sub'); tabbar('rank');
     const host = await readCode(code);
     if (!host) return expiredPage('초대');
+    const auto = SRV && String(code).startsWith('t.');
     view.innerHTML = `<div class="page">
       <div class="speech-wrap"><p class="speech">${esc(host.name)}님이\n자네를 관계 지도에 초대했다네</p></div>
       <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
       ${birthForm({ submit: '내 궁합 점수 보기' })}
-      <p class="notice">입력한 정보는 이 기기에서만 계산되네.</p>
+      <p class="notice">${auto ? `입력하면 ${esc(host.name)}님 관계 지도에 자네 호랑이가 자동으로 들어가네.<br>이름과 생년월일만 전달되고, 7일 뒤 서버에서 지워지네.` : '입력한 정보는 이 기기에서만 계산되네.'}</p>
     </div>`;
-    bindBirthForm(view, data => {
+    bindBirthForm(view, async data => {
+      const sent = auto ? (await api('link?reply=' + encodeURIComponent(String(code).slice(2)), { p: pBody(data) })).ok : false;
       const c = Saju.compat(Saju.compute(host), Saju.compute(data));
       const t = Saju.typeOf(Saju.compute(data));
       view.innerHTML = `<div class="page center">
@@ -866,8 +896,9 @@
         <p class="hand" style="font-size:28px;margin-top:0">${c.label}</p>
         <div class="manual" style="text-align:left">${c.notes.map(n => `<p class="hand" style="font-size:20px;margin:4px 0">· ${n}</p>`).join('') || '<p>무난하게 잘 지낼 사이일세.</p>'}</div>
         <p style="margin-top:18px">${esc(data.name)}님은 ${t.em} <b>${t.name}</b></p>
-        <button class="btn kakao" id="sendBack" style="margin-top:14px">💬 ${esc(host.name)}에게 내 자리 보내기</button>
-        <p class="muted" style="font-size:13px;margin:6px 0 0">${esc(host.name)}님이 이 링크를 누르면 지도에 내 호랑이가 들어가네</p>
+        ${sent ? `<div class="card line center" style="margin-top:14px"><b>🐯 ${esc(host.name)}님 지도에 들어갔네!</b><p class="muted" style="font-size:13px;margin:6px 0 0">${esc(host.name)}님이 관계 지도를 열면 자네 호랑이가 보이네</p></div>
+        <button class="btn ghost" id="sendBack" style="margin-top:10px">💬 ${esc(host.name)}에게 들어왔다고 알려주기</button>` : `<button class="btn kakao" id="sendBack" style="margin-top:14px">💬 ${esc(host.name)}에게 내 자리 보내기</button>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">${esc(host.name)}님이 이 링크를 누르면 지도에 내 호랑이가 들어가네</p>`}
         <a class="btn ghost" href="#/rank" style="text-decoration:none;margin-top:10px">나도 관계 지도 만들기</a>
       </div>`;
       $('#sendBack', view).onclick = async () => {
@@ -1460,7 +1491,7 @@
         <h3>1. 수집 항목 및 방법</h3><ul><li>필수: 이름(또는 별명), 성별, 생년월일, 양력/음력 구분</li><li>선택: 출생 시각</li><li>카카오 로그인 시: 카카오 회원번호, 프로필 닉네임</li><li>사주 입력 정보(이름·생년월일시)는 이용자 기기에 저장되며, 회사 서버에는 저장하지 않습니다. 유료 풀이를 열 때 계산을 위해 서버로 전송되지만 저장하지 않고, 다시 보기 확인용으로 원래 값을 알아볼 수 없게 변환한 값만 보관합니다.</li><li>결제 시: 주문번호, 상품명(${CONFIG.coin} 묶음), 결제 금액, 결제 일시, 결제 수단 종류(카카오페이머니/카드), 카카오페이 결제 고유번호 (카드번호 등 결제 수단 정보는 카카오페이가 직접 처리하며 회사는 받지 않습니다)</li><li>자동 수집: 접속 로그, 쿠키, 서비스 이용 기록</li></ul>
         <p>관계 지도에 다른 사람의 정보를 입력하는 경우 그 사람의 동의를 받은 뒤 입력해주세요. 만 14세 미만 아동의 회원가입은 받지 않습니다.</p>
         <h3>2. 이용 목적</h3><ul><li>사주 풀이 및 궁합 콘텐츠 생성·제공</li><li>${CONFIG.coin} 결제 처리, 결제 취소·환불, ${CONFIG.coin} 잔액 관리</li><li>고객 문의 응대, 서비스 개선 및 통계</li></ul>
-        <h3>3. 보유 및 이용 기간</h3><ul><li>계약·청약철회 기록, 대금 결제 및 재화 공급 기록: 5년 (전자상거래법)</li><li>소비자 불만·분쟁 처리 기록: 3년 (전자상거래법)</li><li>접속 로그: 3개월 (통신비밀보호법)</li><li>사주 입력 정보: 서버에 저장하지 않음 (이용자 기기 보관함에서 직접 삭제)</li><li>유료 풀이 열람 기록(변환값): 연 날부터 1년, 기간이 끝나면 자동 파기</li><li>결제하지 않고 중단한 주문: 1일 뒤 자동 파기 (실패 기록은 30일)</li><li>공유·초대 링크: 만든 날부터 7일 뒤 자동 파기</li><li>회원 정보(회원번호·닉네임·${CONFIG.coin} 잔액): 탈퇴 시 즉시 파기</li></ul>
+        <h3>3. 보유 및 이용 기간</h3><ul><li>계약·청약철회 기록, 대금 결제 및 재화 공급 기록: 5년 (전자상거래법)</li><li>소비자 불만·분쟁 처리 기록: 3년 (전자상거래법)</li><li>접속 로그: 3개월 (통신비밀보호법)</li><li>사주 입력 정보: 서버에 저장하지 않음 (이용자 기기 보관함에서 직접 삭제)</li><li>유료 풀이 열람 기록(변환값): 연 날부터 1년, 기간이 끝나면 자동 파기</li><li>결제하지 않고 중단한 주문: 1일 뒤 자동 파기 (실패 기록은 30일)</li><li>공유·초대 링크와 초대 답장(초대받은 사람이 넣은 이름·생년월일): 만든 날부터 7일 뒤 자동 파기</li><li>회원 정보(회원번호·닉네임·${CONFIG.coin} 잔액): 탈퇴 시 즉시 파기</li></ul>
         <p>보유 기간이 끝난 정보는 매일 자동으로 파기합니다.</p>
         <h3>4. 제3자 제공</h3><p>회사는 이용자의 동의, 법령상 요구 외에는 개인정보를 외부에 제공하지 않습니다.</p>
         <h3>5. 처리 위탁</h3><table><tr><th>수탁업체</th><th>위탁 업무</th></tr><tr><td>주식회사 카카오페이</td><td>결제 처리 및 결제 취소(환불)</td></tr><tr><td>주식회사 카카오</td><td>카카오 로그인</td></tr><tr><td>Vercel Inc. (미국)</td><td>웹 호스팅 및 서버 운영</td></tr><tr><td>Upstash, Inc. (미국)</td><td>회원·${CONFIG.coin}·주문·결제 기록 저장</td></tr><tr><td>Resend, Inc. (미국)</td><td>운영자 결제 알림 메일 발송</td></tr></table><p style="font-size:13px">카카오페이에는 결제에 필요한 주문번호, 상품명, 금액, 회원번호(가맹점 회원 식별용)만 전달하며 이름·생년월일은 전달하지 않습니다. 미국 업체에는 서비스 운영에 필요한 범위(카카오 회원번호, 닉네임, 주문·결제 기록, 7일짜리 공유 링크 정보)만 인터넷 전송으로 보관·처리되며, 회원 탈퇴 또는 보유 기간이 끝나면 지체 없이 삭제합니다.</p>
