@@ -342,6 +342,26 @@
     });
   }
 
+  /* 풀이 기다리는 화면: 범선생이 붓으로 사주를 써내려가요 */
+  function inkLoading() {
+    const msgs = ['사주를 펼치는 중일세', '오행을 하나하나 세는 중이네', '붓에 먹을 듬뿍 묻히는 중', '자네 이야기를 적는 중일세'];
+    setTimeout(() => { const el = $('.inkload .msg'); if (!el) return; let i = 0; const tm = setInterval(() => { if (!document.body.contains(el)) return clearInterval(tm); i = (i + 1) % msgs.length; el.textContent = msgs[i] + '…'; }, 1300); }, 0);
+    return `<div class="page inkload" role="status" aria-live="polite">
+      <div class="ink-stage">
+        <img class="ink-tiger" src="assets/tigers/cut/t1.webp" alt="${CONFIG.mascot}">
+        <div class="ink-paper">
+          <svg viewBox="0 0 220 90" aria-hidden="true">
+            <path class="stroke s1" d="M18 30 C50 22 80 26 104 30"/>
+            <path class="stroke s2" d="M30 52 C70 44 120 50 160 46"/>
+            <path class="stroke s3" d="M22 72 C60 66 100 74 140 68 C160 66 180 70 198 66"/>
+          </svg>
+          <svg class="ink-brush" viewBox="0 0 40 120" aria-hidden="true"><rect x="16" y="0" width="8" height="78" rx="3" fill="#8a5a2b"/><rect x="14" y="70" width="12" height="10" rx="2" fill="#c9a14a"/><path d="M14 80 Q20 118 20 118 Q20 118 26 80 Z" fill="#2b2420"/></svg>
+        </div>
+      </div>
+      <p class="msg hand">${msgs[0]}…</p>
+    </div>`;
+  }
+
   /* ===================== 결과 ===================== */
   function elClass(i) { return 'c-' + Saju.EL_KEY[i]; }
   function pageResult(id) {
@@ -356,9 +376,10 @@
       const ck = pKey(p) + (SRV.me ? '@' + SRV.me.uid : '');
       const got = repCache[ck];
       if (!got) {
-        view.innerHTML = `<div class="page empty">${CONFIG.mascot}이 사주를 펼치는 중일세…</div>`;
+        view.innerHTML = inkLoading();
+        const t0 = Date.now();
         const want = location.hash;
-        api('report', { p: pBody(p) }).then(j => { if (!j.ok || !j.chapters) { view.innerHTML = `<div class="page empty">잠시 뒤 다시 열어주게.</div>`; return; } repCache[ck] = j; if (location.hash === want) pageResult(id); });
+        api('report', { p: pBody(p) }).then(j => { if (!j.ok || !j.chapters) { view.innerHTML = `<div class="page empty">잠시 뒤 다시 열어주게.</div>`; return; } repCache[ck] = j; setTimeout(() => { if (location.hash === want) pageResult(id); }, Math.max(0, 1400 - (Date.now() - t0))); });
         return;
       }
       unlocked = got.open; report = got.chapters; srvIlju = got.ilju || null; var srvUntilR = got.until || null;
