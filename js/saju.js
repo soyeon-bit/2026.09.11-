@@ -457,7 +457,7 @@
     const order = Object.keys(g).sort((a, b) => g[b] - g[a]);
     const weakEl = r.counts.indexOf(Math.min(...r.counts));
     return {
-      good: [S[order[0]][0], S[order[1]][0], `${EL_NAME[r.me]} 일간답게 ${['새 일을 벌이는 시작의 힘', '분위기를 띄우는 밝은 힘', '흔들림 없이 버티는 힘', '맺고 끊는 결단의 힘', '상황을 읽는 유연한 힘'][r.me]}이 있어요`],
+      good: [S[order[0]][0], S[order[1]][0], `${STEMS_KO[r.dayStem]}${EL[r.me]} 일간답게 ${['새 일을 벌이는 시작의 힘', '분위기를 띄우는 밝은 힘', '흔들림 없이 버티는 힘', '맺고 끊는 결단의 힘', '상황을 읽는 유연한 힘'][r.me]}이 있어요`],
       bad: [S[order[0]][1], S[order[1]][1], `${EL_NAME[weakEl]} 기운이 약해 ${['시작이 늦어지거나', '표현을 아끼거나', '중심이 흔들리거나', '정리를 미루거나', '쉬지 못하거나'][weakEl]} 할 때가 있어요`]
     };
   }
@@ -485,7 +485,7 @@
     return {
       type: `${T.em} ${T.line} 사람`, year: ny.year, yearScore, best, worst,
       daeun: cur ? `${cur.ko}대운 · ${cur.title}` : '대운 준비 중',
-      keys: [EL_NAME[r.me] + ' 일간', r.strength, EL_NAME[r.core] + ' 기운이 보약'],
+      keys: [STEMS_KO[r.dayStem] + EL[r.me] + ' 일간', r.strength, EL_NAME[r.core] + ' 기운이 보약'],
       color: luckGuide(r)[0][2], one: r.strong ? '혼자 다 짊어지지 말고 맡기게' : '좋은 사람 곁에 두는 게 최고의 개운법일세'
     };
   }
@@ -907,7 +907,7 @@
 
     // 10. 건강운
     ch('🩺', '건강운 분석', `${EL_NAME[most]} 기운 과다${lack.length ? ' · ' + EL_NAME[lack[0]] + ' 기운 부족' : ''}`, [
-      ['주요 건강 포인트', [`🔺 많은 ${EL_NAME[most]}(${EL_HANJA[most]}) 기운: ${EL_ORGAN[most]} 쪽이 과로하기 쉬워요.`, ...lack.map(i => `🔻 없는 ${EL_NAME[i]}(${EL_HANJA[i]}) 기운: ${EL_ORGAN[i]} 쪽을 미리 챙기세요.`), `일간 ${EL_NAME[r.me]}(${EL_HANJA[r.me]}) 기준으로는 ${EL_ORGAN[r.me]} 쪽이 나의 기본 체질 포인트예요.`]],
+      ['주요 건강 포인트', [`🔺 많은 ${EL_NAME[most]}(${EL_HANJA[most]}) 기운: ${EL_ORGAN[most]} 쪽이 과로하기 쉬워요.`, ...lack.map(i => `🔻 없는 ${EL_NAME[i]}(${EL_HANJA[i]}) 기운: ${EL_ORGAN[i]} 쪽을 미리 챙기세요.`), `일간 ${STEMS_KO[r.dayStem]}${EL[r.me]} 기준으로는 ${EL_ORGAN[r.me]} 쪽이 나의 기본 체질 포인트예요.`]],
       ['건강 관리 조언', [`${EL_NAME[lack[0] ?? r.core]} 기운 채우기: ${EL_CARE[lack[0] ?? r.core]}.`, `${EL_NAME[most]} 기운 식히기: ${['무리한 일정 줄이기, 화를 참지 말고 풀기', '뜨거운 음식·술 줄이기, 명상', '과식 줄이기, 걷기', '건조한 환경 피하기, 말 줄이고 쉬기', '몸을 따뜻하게, 생각 줄이고 운동하기'][most]}.`, '※ 사주 건강 풀이는 생활 습관 참고용이에요. 증상이 있으면 꼭 전문의와 상담하세요.']]
     ]);
 
@@ -1252,7 +1252,7 @@
   // 한 사람의 연애 스타일 (일간·배우자 자리·상대를 보는 자리·신강약을 합쳐 사람마다 다르게)
   function loveProfile(a, b) {
     const e = STEM_EL[a.dayStem];
-    return `【${a.input.name}님 · ${STEMS_KO[a.dayStem]}${'목화토금수'[e]}(${STEMS[a.dayStem]}${EL_HANJA[e]}) 일간】 ${a.input.name}님은 ${STEM_LOVE[a.dayStem]} ${BRANCH_WANT[a.dayBranch]} ${viewLine(a, b)} ${strengthLine(a)}`;
+    return `【${a.input.name}님 · ${STEMS_KO[a.dayStem]}${'목화토금수'[e]} 일간】 ${a.input.name}님은 ${STEM_LOVE[a.dayStem]} ${BRANCH_WANT[a.dayBranch]} ${viewLine(a, b)} ${strengthLine(a)}`;
   }
   function loveStyles(a, b) {
     const same = a.dayStem === b.dayStem && a.dayBranch === b.dayBranch;
@@ -1360,7 +1360,7 @@
     const newLoveMs = newLove
       ? `${A}님 사주에서 연인을 뜻하는 별은 ${star} 기운이네. ${newLove}에는 그해의 기운에 이 별이 들어와, 새로운 사람을 만날 기회가 눈에 띄게 늘어나는 해일세. 이 재회가 이어지든 아니든 ${A}님의 연애운 자체가 닫혀 있지 않다는 뜻이니 너무 조급해하지 말게. 그해에는 소개나 모임, 새로 시작하는 공부나 일터처럼 낯선 자리에 자주 나가는 것이 좋네. 그 전까지는 지난 연애에서 배운 점과 내가 진짜 원하는 사람의 모습을 정리해두게. 그래야 다음 인연이 왔을 때 단번에 알아보네. 참고로 ${A}님 마음은 ${['곧고 함께 성장하려는', '밝고 표현이 큰', '묵직하고 믿음직한', '분명하고 의리 있는', '깊고 생각이 넓은'][lov]} 사람에게 유독 오래 머무니, 새 인연을 고를 때 이 점을 기억해두게.`
       : `${A}님 사주에서 연인을 뜻하는 별은 ${star} 기운인데, 앞으로 몇 해 안에는 이 별이 크게 들어오는 해가 뚜렷하지 않네. 연애운이 없다는 뜻이 아니라, 큰 인연이 요란하게 찾아오기보다 일상 속에서 천천히 스며드는 시기라는 뜻일세. 이럴 때는 사람을 찾아 나서기보다 나를 가꾸는 시간이 다음 인연을 불러오네. 운동이나 배움처럼 꾸준히 쌓는 일을 하나 시작하고, 그 자리에서 만나는 사람들을 편하게 대하게. 마음의 여유가 생긴 사람에게 인연은 생각보다 가까이에서 찾아오네. 참고로 ${A}님 마음은 ${['곧고 함께 성장하려는', '밝고 표현이 큰', '묵직하고 믿음직한', '분명하고 의리 있는', '깊고 생각이 넓은'][lov]} 사람에게 유독 오래 머무니, 새 인연을 고를 때 이 점을 기억해두게.`;
-    return { pct, verdict, months, monthsMs, monthFirst, heart, tie, tieMs, dont, dontMs: DONT_MS[band] + ` 특히 ${A}님은 ${'목화토금수'[ea]}(${EL_HANJA[ea]}) 일간이라 ${['내 말이 맞다고 설득하려 드는 연락', '감정이 달아오른 순간 바로 보내는 연락', '몇 달 침묵하다 갑자기 무거운 이야기를 꺼내는 연락', '잘잘못을 조목조목 짚는 연락', '속마음은 숨긴 채 떠보기만 하는 연락'][ea]}을 조심하게. 그게 ${A}님이 가장 저지르기 쉬운 실수일세.`, score: c.score, why, relMs: `${CP_REL_MS[rel]} ${dir} ${RE_MS[rel]}`, styleMs: loveStyles(a, b), again: AGAIN_MS[rel] + ` 그리고 ${A}님은 ${sa ? `이번엔 중요한 결정을 혼자 내리지 말고 ${B}님 의견을 먼저 묻는 습관을` : `서운한 일을 참아두지 말고 그날그날 가볍게 말하는 습관을`} 들이게. ${B}님은 ${sb ? '앞서 끌고 가는 편이라, 그 습관 하나가 둘의 균형을 잡아주네.' : '맞춰주다 지치는 편이라, 그 습관 하나가 큰 위로가 되네.'}`, newLove: newLoveMs };
+    return { pct, verdict, months, monthsMs, monthFirst, heart, tie, tieMs, dont, dontMs: DONT_MS[band] + ` 특히 ${A}님은 ${STEMS_KO[a.dayStem]}${'목화토금수'[ea]} 일간이라 ${['내 말이 맞다고 설득하려 드는 연락', '감정이 달아오른 순간 바로 보내는 연락', '몇 달 침묵하다 갑자기 무거운 이야기를 꺼내는 연락', '잘잘못을 조목조목 짚는 연락', '속마음은 숨긴 채 떠보기만 하는 연락'][ea]}을 조심하게. 그게 ${A}님이 가장 저지르기 쉬운 실수일세.`, score: c.score, why, relMs: `${CP_REL_MS[rel]} ${dir} ${RE_MS[rel]}`, styleMs: loveStyles(a, b), again: AGAIN_MS[rel] + ` 그리고 ${A}님은 ${sa ? `이번엔 중요한 결정을 혼자 내리지 말고 ${B}님 의견을 먼저 묻는 습관을` : `서운한 일을 참아두지 말고 그날그날 가볍게 말하는 습관을`} 들이게. ${B}님은 ${sb ? '앞서 끌고 가는 편이라, 그 습관 하나가 둘의 균형을 잡아주네.' : '맞춰주다 지치는 편이라, 그 습관 하나가 큰 위로가 되네.'}`, newLove: newLoveMs };
   }
 
   /* ---------- 관계 지도: 상대 일간이 나에게 어떤 십신 자리인지 ---------- */
