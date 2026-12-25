@@ -680,10 +680,11 @@
     const added = [];
     store.set(s => {
       s.invites = live;
+      for (const g of r.got) { const iv = s.invites.find(x => x.t === g.t); if (iv) iv.n = g.ps.length; }
       for (const g of r.got) for (const p of g.ps) {
         const dup = x => x.name === p.name && +x.y === +p.y && +x.m === +p.m && +x.d === +p.d;
         if (dup(s.room.me) || s.room.people.some(dup)) continue;
-        const nid = uid(); s.room.people.push({ id: nid, ...p, hour: p.hour == null ? '' : p.hour }); s.justAdded = nid; added.push(p.name);
+        const nid = uid(); s.room.people.push({ id: nid, ...p, hour: p.hour == null ? '' : p.hour, newAt: Date.now() }); s.justAdded = nid; added.push(p.name);
       }
     });
     if (added.length) { toast(`${added.join(', ')}님이 지도에 들어왔네! 🐯`); if (location.hash.startsWith('#/rank')) route(); }
@@ -721,7 +722,7 @@
         const [px, py] = pos((R1 + R2) / 2 + 2, sm);
         if (x) {
           const nm = x.p.name.length > 4 ? x.p.name.slice(0, 4) + '…' : x.p.name;
-          svg += `<g class="pin${x.p.id === store.get().justAdded ? ' new' : ''}" data-pid="${x.p.id}">${x.p.id === store.get().justAdded ? `<circle class="glow" cx="${px}" cy="${py - 9}" r="18"/>` : ''}<circle cx="${px}" cy="${py - 9}" r="15" fill="#fffaf2"/><image href="${tigerOf(x.p)}" x="${px - 14}" y="${py - 23}" width="28" height="28" style="clip-path:circle(50%)"/><text x="${px}" y="${py + 15}" class="mg-n">${esc(nm)}</text><text x="${px}" y="${py + 28}" class="mg-sc">${x.c.score}점</text></g>`;
+          svg += `<g class="pin${x.p.id === store.get().justAdded ? ' new' : ''}" data-pid="${x.p.id}">${x.p.id === store.get().justAdded ? `<circle class="glow" cx="${px}" cy="${py - 9}" r="18"/>` : ''}<circle cx="${px}" cy="${py - 9}" r="15" fill="#fffaf2"/><image href="${tigerOf(x.p)}" x="${px - 14}" y="${py - 23}" width="28" height="28" style="clip-path:circle(50%)"/>${x.p.newAt && Date.now() - x.p.newAt < 3 * 864e5 ? `<rect class="mg-new" x="${px + 4}" y="${py - 30}" width="26" height="12" rx="6"/><text class="mg-newt" x="${px + 17}" y="${py - 21}">NEW</text>` : ''}<text x="${px}" y="${py + 15}" class="mg-n">${esc(nm)}</text><text x="${px}" y="${py + 28}" class="mg-sc">${x.c.score}점</text></g>`;
         } else {
           svg += `<text x="${px}" y="${py + 4}" class="mg-empty">비어 있음</text>`;
         }
@@ -771,6 +772,7 @@
         <button class="btn" id="addP">+ 사람 추가</button>
         <button class="btn dark" id="invite">초대 링크 복사</button>
       </div>
+      ${(() => { const iv = (s.invites || []).filter(x => Date.now() - x.at < 7 * 864e5); if (!SRV || !iv.length) return ''; const came = iv.reduce((a, x) => a + (x.n || 0), 0); return `<div class="invstat"><span>📮 초대 링크 <b>${iv.length}개</b> 보냄</span><span>🐯 <b>${came}명</b> 들어옴</span><small>링크는 보낸 날부터 7일 동안 열려 있네</small></div>`; })()}
       ${ranked.length ? `<div class="grid2" style="margin-top:10px">
         <button class="btn ghost" id="saveMap">🖼️ 이미지 저장</button>
         <button class="btn kakao" id="shareMap">💬 카톡으로 공유</button>
@@ -786,7 +788,7 @@
       <h3 class="section-title"><span class="em">🏆</span>궁합 랭킹</h3>
       ${ranked.length ? ranked.map((x, i) => `<div class="rank ${i === 0 ? 'top1' : ''}" data-pid="${x.p.id}">
           <span class="n">${i + 1}</span>
-          <img class="av" src="${tigerOf(x.p)}" alt=""><div class="who"><b>${esc(x.p.name)}</b> <span class="muted" style="font-size:13px">${x.g.name} 자리 · ${x.p.y}</span><small>${x.c.label}${x.c.notes[0] ? ' · ' + x.c.notes[0] : ''}</small></div>
+          <img class="av" src="${tigerOf(x.p)}" alt=""><div class="who"><b>${esc(x.p.name)}</b>${x.p.newAt && Date.now() - x.p.newAt < 3 * 864e5 ? ' <span class="newb">NEW</span>' : ''} <span class="muted" style="font-size:13px">${x.g.name} 자리 · ${x.p.y}</span><small>${x.c.label}${x.c.notes[0] ? ' · ' + x.c.notes[0] : ''}</small></div>
           <span class="sc">${x.c.score}</span>
           <button class="del" data-id="${x.p.id}" aria-label="삭제">✕</button>
         </div>`).join('') : `<div class="empty">아직 지도에 아무도 없네.<br>사람을 추가하거나 친구에게 링크를 보내보게.</div>`}
@@ -899,8 +901,18 @@
         ${sent ? `<div class="card line center" style="margin-top:14px"><b>🐯 ${esc(host.name)}님 지도에 들어갔네!</b><p class="muted" style="font-size:13px;margin:6px 0 0">${esc(host.name)}님이 관계 지도를 열면 자네 호랑이가 보이네</p></div>
         <button class="btn ghost" id="sendBack" style="margin-top:10px">💬 ${esc(host.name)}에게 들어왔다고 알려주기</button>` : `<button class="btn kakao" id="sendBack" style="margin-top:14px">💬 ${esc(host.name)}에게 내 자리 보내기</button>
         <p class="muted" style="font-size:13px;margin:6px 0 0">${esc(host.name)}님이 이 링크를 누르면 지도에 내 호랑이가 들어가네</p>`}
-        <a class="btn ghost" href="#/rank" style="text-decoration:none;margin-top:10px">나도 관계 지도 만들기</a>
+        <button class="btn ghost" id="mkMap" style="margin-top:10px">나도 관계 지도 만들기</button>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">누르면 ${esc(host.name)}님이 자네 지도에 바로 들어가네</p>
       </div>`;
+      $('#mkMap', view).onclick = () => {
+        const same = x => x.name === host.name && +x.y === +host.y && +x.m === +host.m && +x.d === +host.d;
+        const hp = { ...host, hour: host.hour == null ? '' : host.hour, newAt: Date.now() };
+        store.set(s => {
+          if (!s.room) s.room = { me: { id: uid(), ...data }, people: [], at: Date.now() };
+          if (!same(s.room.me) && !s.room.people.some(same)) { const nid = uid(); s.room.people.push({ id: nid, ...hp }); s.justAdded = nid; }
+        });
+        toast(`${host.name}님이 자네 지도에 들어갔네! 🐯`); location.hash = '#/rank';
+      };
       $('#sendBack', view).onclick = async () => {
       const back = `${location.origin}${location.pathname}#/add/${await linkCode(data)}`;
       const text = `${host.name}, 나 들어왔어! 🐯 우리 궁합 ${c.score}점이래.\n이 링크 누르면 네 관계 지도에 내 자리가 생겨.\n${back}`;
@@ -918,7 +930,7 @@
       location.hash = '#/rank'; return;
     }
     const same = x => x.name === p.name && x.y === p.y && x.m === p.m && x.d === p.d;
-    if (!s0.room.people.some(same)) { const nid = uid(); store.set(s => { s.room.people.push({ id: nid, ...p }); s.justAdded = nid; }); toast(`${p.name}님이 지도에 들어왔네! 🐯`); }
+    if (!s0.room.people.some(same)) { const nid = uid(); store.set(s => { s.room.people.push({ id: nid, ...p, newAt: Date.now() }); s.justAdded = nid; }); toast(`${p.name}님이 지도에 들어왔네! 🐯`); }
     else toast(`${p.name}님은 이미 지도에 있네`);
     location.hash = '#/rank';
   }

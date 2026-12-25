@@ -584,3 +584,11 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @keyframes inkDraw3{0%,55%{stroke-dashoffset:200}85%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes inkBrush{0%{transform:translate(0,0) rotate(20deg)}25%{transform:translate(100px,4px) rotate(28deg)}27%{transform:translate(10px,24px) rotate(20deg)}55%{transform:translate(150px,20px) rotate(28deg)}57%{transform:translate(4px,46px) rotate(20deg)}85%{transform:translate(185px,42px) rotate(28deg)}100%{transform:translate(0,0) rotate(20deg)}}
 @media (prefers-reduced-motion:reduce){.ink-tiger,.ink-brush{animation:none}.ink-paper .stroke{animation:none;stroke-dashoffset:0}}
+
+/* 관계 지도: 초대 현황 · NEW 표시 */
+.invstat{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;margin:10px 0 0;padding:10px 12px;background:#fff;border:1px dashed var(--line);border-radius:14px;font-size:14.5px}
+.invstat b{color:var(--accent)}.invstat small{flex-basis:100%;text-align:center;color:var(--ink-3,#9a8b7c);font-size:12px}
+.relmap .mg-new{fill:#d0573f}.relmap .mg-newt{fill:#fff;font-size:8px;font-weight:700;text-anchor:middle}
+.newb{display:inline-block;background:#d0573f;color:#fff;font-size:10.5px;font-weight:700;border-radius:8px;padding:0 6px;vertical-align:2px;animation:newPulse 1.6s ease-in-out infinite}
+@keyframes newPulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.newb{animation:none}}
