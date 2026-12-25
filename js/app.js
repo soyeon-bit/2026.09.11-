@@ -343,12 +343,11 @@
   }
 
   /* 풀이 기다리는 화면: 범선생이 붓으로 사주를 써내려가요 */
-  function inkLoading() {
-    const msgs = ['사주를 펼치는 중일세', '오행을 하나하나 세는 중이네', '붓에 먹을 듬뿍 묻히는 중', '자네 이야기를 적는 중일세'];
+  function inkLoading(msgs = ['사주를 펼치는 중일세', '오행을 하나하나 세는 중이네', '붓에 먹을 듬뿍 묻히는 중', '자네 이야기를 적는 중일세'], tiger = 't1') {
     setTimeout(() => { const el = $('.inkload .msg'); if (!el) return; let i = 0; const tm = setInterval(() => { if (!document.body.contains(el)) return clearInterval(tm); i = (i + 1) % msgs.length; el.textContent = msgs[i] + '…'; }, 1300); }, 0);
     return `<div class="page inkload" role="status" aria-live="polite">
       <div class="ink-stage">
-        <img class="ink-tiger" src="assets/tigers/cut/t1.webp" alt="${CONFIG.mascot}">
+        <img class="ink-tiger" src="assets/tigers/cut/${tiger}.webp" alt="${CONFIG.mascot}">
         <div class="ink-paper">
           <svg viewBox="0 0 220 90" aria-hidden="true">
             <path class="stroke s1" d="M18 30 C50 22 80 26 104 30"/>
@@ -942,7 +941,14 @@
     let srvUntil = null;
     if (SRV && SRV.me) {
       const ck = coupleKey(c) + '@' + SRV.me.uid;
-      if (!(ck in cpCache)) { const want = location.hash; api('check', { kind: 'couple', mode: c.mode || 'dating', a: pBody(c.a), b: pBody(c.b) }).then(r => { cpCache[ck] = r.open ? r.until : 0; if (location.hash === want) coupleResult(id); }); view.innerHTML = `<div class="page empty">${CONFIG.mascot}이 두 사람 사주를 펼치는 중일세…</div>`; return; }
+      if (!(ck in cpCache)) {
+        const want = location.hash, t0 = Date.now();
+        api('check', { kind: 'couple', mode: c.mode || 'dating', a: pBody(c.a), b: pBody(c.b) }).then(r => { cpCache[ck] = r.open ? r.until : 0; setTimeout(() => { if (location.hash === want) coupleResult(id); }, Math.max(0, 1400 - (Date.now() - t0))); });
+        view.innerHTML = c.mode === 'broke'
+          ? inkLoading(['두 사람 사주를 펼치는 중일세', '헤어진 이유를 짚어보는 중이네', '다시 닿을 달을 세어보는 중', '두 사람 이야기를 적는 중일세'], 't3')
+          : inkLoading(['두 사람 사주를 펼치는 중일세', '둘의 오행을 맞춰보는 중이네', '인연의 실을 따라가는 중', '두 사람 이야기를 적는 중일세'], 't2');
+        return;
+      }
       srvUntil = cpCache[ck] || null;
     }
     const broke = c.mode === 'broke', open = SRV ? !!srvUntil : s.unlocked.includes(id), item = broke ? 'reunion' : 'couple', cost = CONFIG.cost[item];
