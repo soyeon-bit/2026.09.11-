@@ -13,3 +13,8 @@ const a = src.indexOf('/*@report-start'), b = src.indexOf('/*@report-end*/');
 if (a < 0 || b < a) throw new Error('saju.js에 @report 표시가 없어요');
 fs.writeFileSync(path.join(out, 'js/saju.js'), src.slice(0, a) + '/* 1닢 리포트 원고는 서버에 있어요 */' + src.slice(b + '/*@report-end*/'.length));
 console.log('public/ 빌드 완료 · saju.js', src.length, '→', fs.statSync(path.join(out, 'js/saju.js')).size, 'bytes');
+// 새 버전 알림: 빌드마다 다른 표식을 version.json과 index.html에 같이 넣어요
+const ver = (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 12) || String(Date.now());
+fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ v: ver }));
+const ih = path.join(out, 'index.html');
+fs.writeFileSync(ih, fs.readFileSync(ih, 'utf8').replace('<script src="js/lunar.js">', `<script>window.BUILD_V=${JSON.stringify(ver)}</script><script src="js/lunar.js">`));

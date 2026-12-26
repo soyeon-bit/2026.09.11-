@@ -71,7 +71,7 @@
   const repCache = {};
   const pKey = p => { const cal = ['solar', 'lunar', 'leap'].includes(p.calendar) ? p.calendar : 'solar', noH = p.hour === '' || p.hour == null;
     return [cal, +p.y, +p.m, +p.d, noH ? '' : +p.hour, noH ? 0 : (+p.minute || 0), p.gender === 'M' ? 'M' : 'F'].join('-'); };
-  const pBody = p => ({ name: p.name, gender: p.gender, calendar: p.calendar, y: p.y, m: p.m, d: p.d, hour: p.hour, minute: p.minute });
+  const pBody = p => ({ name: p.name, gender: p.gender, calendar: p.calendar, y: p.y, m: p.m, d: p.d, hour: p.hour, minute: p.minute, love: p.love || '' });
   const coupleKey = c => `c:${c.mode || 'dating'}:${pKey(c.a)}|${pKey(c.b)}`;
   async function api(path, body) {
     const r = await fetch('/api/' + path, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -105,6 +105,20 @@
     if (r.ok && r.n) { await srvRefresh(); toast(`공유 선물 ${r.n}개를 넣어줬네!`); payFx(r.n); }
   }
 
+  // 새 버전이 올라오면 아래에 새로고침 안내를 띄워요 (화면 돌아올 때 + 10분마다 확인)
+  let verShown = false, verAt = 0;
+  function checkVersion() {
+    if (verShown || !window.BUILD_V || Date.now() - verAt < 60000) return; verAt = Date.now();
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.v || j.v === window.BUILD_V || verShown) return; verShown = true;
+      const b = document.createElement('button'); b.className = 'newver';
+      b.innerHTML = '<span class="nv-ic">🐯</span><span><b>새 풀이가 올라왔네!</b><small>눌러서 새로고침하게</small></span><span class="nv-x" aria-label="닫기">✕</span>';
+      b.onclick = e => { if (e.target.classList.contains('nv-x')) { b.remove(); return; } location.reload(); };
+      document.body.appendChild(b);
+    }).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+  setInterval(checkVersion, 600000);
   function toast(msg) {
     $$('.toast').forEach(x => x.remove());
     const t = document.createElement('div');
@@ -191,6 +205,7 @@
   function closeModal() { const m = $('#modal'); if (m) m.remove(); }
 
   /* ===================== 공용 폼 ===================== */
+  const LOVE_OPTS = [['single', '미혼'], ['married', '기혼']];
   function birthForm(opts = {}) {
     const p = opts.preset || {};
     const nameLabel = opts.nameLabel || '이름';
@@ -214,6 +229,8 @@
           <label class="chip" style="justify-content:center;border-radius:18px"><input type="checkbox" name="notime" ${p.hour === null ? 'checked' : ''} style="accent-color:var(--accent)"> 모름</label>
         </div>
         <p class="muted" style="font-size:13px;margin:8px 4px 0">시간을 몰라도 나머지 여섯 글자로 풀어주지.</p>
+        ${opts.love ? `<label class="label">내 상태 <small class="muted" style="font-weight:400">· 연애·결혼 풀이를 맞춰주지</small></label>
+        <div class="seg" data-name="love">${LOVE_OPTS.map(([v, t]) => `<button type="button" data-v="${v}" class="${(p.love || '') === v ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
         ${opts.save ? `<label class="check"><input type="checkbox" name="save" ${opts.saveDefault ? 'checked' : ''}> 이 사주 저장하기</label>` : '<div style="height:20px"></div>'}
         <button class="btn" type="submit">${opts.submit || '사주 보러 가기'}</button>
       </form>`;
@@ -236,6 +253,7 @@
         hour: nt.checked || f.hour.value === '' ? null : +f.hour.value,
         minute: nt.checked || f.minute.value === '' ? 0 : +f.minute.value
       };
+      if ($('.seg[data-name="love"]', f)) data.love = segv('love') || '';
       if (!data.name) return toast('이름을 적어주게');
       if (!data.gender) return toast('성별을 골라주게');
       if (!(data.y >= 1900 && data.y <= 2100) || !(data.m >= 1 && data.m <= 12) || !(data.d >= 1 && data.d <= 31)) return toast('생년월일을 다시 확인해주게');
@@ -262,6 +280,13 @@
     let el = 0;
     try { el = Saju.STEM_EL[Saju.compute(p).dayStem]; } catch (e) {}
     return `assets/tigers/face/${TIGER_EL[el]}.webp`;
+  }
+  // 리포트 단락: 글 · 체크 목록({checks}) · 설명 상자({box}: '- ' 점, '**굵게**')
+  const repLine = t => esc(bum(noHz(t))).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  function repPara(x) {
+    if (x && x.checks) return `<ul class="rep-checks">${x.checks.map(t => `<li>✅ ${repLine(t)}</li>`).join('')}</ul>`;
+    if (x && x.box) return `<div class="rep-box">${x.box.map(t => /^- /.test(t) ? `<p class="rb-dot">• ${repLine(t.slice(2))}</p>` : `<p>${repLine(t)}</p>`).join('')}</div>`;
+    return `<p>${repLine(x)}</p>`;
   }
   // 리포트 글에서 '계미(癸未)', '사(死)' 같은 한자 괄호를 빼서 쉽게 읽히게
   const noHz = t => String(t).replace(/\s*\([\u3400-\u9fff\uf900-\ufaff][\u3400-\u9fff\uf900-\ufaff·・,\s]*\)/g, '');
@@ -353,7 +378,7 @@
       <div class="mascot-wrap">${mascot('sleepy', 'fan')}</div>
       ${s.saved.length ? `<div class="row between"><span class="hand" style="font-size:19px">저장된 사주</span><a href="#/box" style="color:var(--accent);font-size:14px;text-decoration:none">편집</a></div>
       <div class="chips" style="margin:10px 0 4px">${s.saved.map(p => `<button class="chip" data-id="${p.id}">${profileLabel(p)}</button>`).join('')}</div>` : ''}
-      ${birthForm({ save: true, saveDefault: true, submit: '사주 보러 가기' })}
+      ${birthForm({ save: true, saveDefault: true, love: true, submit: '사주 보러 가기' })}
     </div>`;
     $$('.chips .chip', view).forEach(c => c.onclick = () => location.hash = '#/result/' + c.dataset.id);
     bindBirthForm(view, (data, res, save) => {
@@ -396,7 +421,7 @@
     let unlocked = s.unlocked.includes(id);
     let report, srvIlju = null;
     if (SRV) {
-      const ck = pKey(p) + (SRV.me ? '@' + SRV.me.uid : '');
+      const ck = pKey(p) + ':' + (p.love || '') + (SRV.me ? '@' + SRV.me.uid : '');
       const got = repCache[ck];
       if (!got) {
         view.innerHTML = inkLoading();
@@ -413,9 +438,13 @@
     const maxC = Math.max(4, ...r.counts);
     const nowDy = r.daYun.find(d => r.age >= d.start && r.age <= d.end);
     if (!report) report = Saju.premiumReport(r, p.name);
-    const repLen = SRV ? repCache[pKey(p) + (SRV.me ? '@' + SRV.me.uid : '')].len : Saju.reportLength(report);
+    const repLen = SRV ? repCache[pKey(p) + ':' + (p.love || '') + (SRV.me ? '@' + SRV.me.uid : '')].len : Saju.reportLength(report);
 
     const shared = id.startsWith('share-');
+    const chap = c => { const open = unlocked || c.no === 1; return `<details class="topic chap" id="ch${c.no}" ${c.no === 1 ? 'open' : ''} ${open ? '' : 'data-lock="1"'}>
+        <summary><span class="chno">${c.no}장</span><span style="font-size:22px">${c.em}</span>${noHz(c.title)}<span class="chev">${IC.down}</span></summary>
+        <div class="body ${open ? '' : 'locked'}">${c.hl ? `<div class="hl">${noHz(c.hl)}</div>` : ''}${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${noHz(h)}</h4>${ps.map(repPara).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>${CONFIG.coin} 1개</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
+      </details>${c.no === 1 && !unlocked ? `<div class="card line center">${report[1] ? `<div class="teaser"><small>${report[1].no}장 미리보기 · ${report[1].em} ${esc(noHz(report[1].title))}</small><p>${esc(bum(noHz(report[1].secs[0][1][0] || '')))}</p></div>` : ''}<p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 ${CONFIG.coin} 1개면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `${CONFIG.coin} 1개로 리포트 전체 보기` : `${CONFIG.coin} 사러 가기`}</button></div>` : ''}`; };
     view.innerHTML = `<div class="page">
       ${shared ? `<div class="login-card on" style="margin-bottom:14px"><div><b>💌 ${esc(p.name)}님이 보낸 사주일세</b><span>자네 사주도 궁금하지 않은가? 생일만 넣으면 무료로 봐주지</span></div><a class="btn kakao-login" href="#/saju" style="text-decoration:none;width:auto">🐯 나도 보기</a></div>` : ''}
       <h1 class="big-title voice">${esc(p.name)} 님 사주일세</h1>
@@ -458,11 +487,9 @@
         <h3>${esc(p.name)}님 사주 심층 리포트</h3>
         <p>${report.length}장 · 약 ${Math.round(repLen / 1000).toLocaleString()}천 자 · 상담 리포트 구성</p>
       </div>
+      ${chap(report[0])}
       <div class="toc">${report.map(c => `<a href="#" data-ch="${c.no}" class="${unlocked || c.no === 1 ? '' : 'lk'}"><span class="no">${c.no}</span>${c.em} ${noHz(c.title)}${unlocked || c.no === 1 ? '' : ' <i>🔒</i>'}</a>`).join('')}</div>
-      ${report.map(c => { const open = unlocked || c.no === 1; return `<details class="topic chap" id="ch${c.no}" ${c.no === 1 ? 'open' : ''} ${open ? '' : 'data-lock="1"'}>
-        <summary><span class="chno">${c.no}장</span><span style="font-size:22px">${c.em}</span>${noHz(c.title)}<span class="chev">${IC.down}</span></summary>
-        <div class="body ${open ? '' : 'locked'}"><div class="hl">${noHz(c.hl)}</div>${chapterExtra(c)}${(open ? c.secs : c.secs.slice(0, 1)).map(([h, ps]) => `<h4 class="sech">${noHz(h)}</h4>${ps.map(x => `<p>${esc(bum(noHz(x)))}</p>`).join('')}`).join('')}${c.no === 7 && open ? `<a class="btn couple-cta" href="#/couple" onclick="localStorage.setItem('cm','dating')">💞 그 사람 사주까지 넣고 커플 궁합 보기 <small>${CONFIG.coin} 1개</small></a><p class="muted center" style="font-size:13px;margin:6px 0 0">상대 생년월일만 알면 혼자서도 볼 수 있네</p>` : ''}</div>
-      </details>${c.no === 1 && !unlocked ? `<div class="card line center">${report[1] ? `<div class="teaser"><small>${report[1].no}장 미리보기 · ${report[1].em} ${esc(noHz(report[1].title))}</small><p>${esc(bum(noHz(report[1].secs[0][1][0] || '')))}</p></div>` : ''}<p class="hand" style="font-size:22px;margin:0 0 6px">${report.length}장 심층 리포트는 ${CONFIG.coin} 1개면 열어주지</p><p class="muted" style="margin:0 0 14px">1장은 무료로 먼저 읽어보게 · 한 번 열면 계속 다시 볼 수 있네</p><button class="btn" id="unlock">${s.coins > 0 ? `${CONFIG.coin} 1개로 리포트 전체 보기` : `${CONFIG.coin} 사러 가기`}</button></div>` : ''}`; }).join('')}
+      ${report.slice(1).map(chap).join('')}
       ${unlocked ? bumLetter(r, p, nowDy) : ''}
       ${unlocked ? `<details class="topic chap"><summary><span class="chno">부록</span><span style="font-size:22px">🍀</span>나만의 개운법<span class="chev">${IC.down}</span></summary><div class="body"><div class="luck">${Saju.luckGuide(r).map(([em, k, v]) => `<div><span>${em} ${k}</span><b>${v}</b></div>`).join('')}</div></div></details>
       <button class="btn ghost" id="pdfBtn" style="margin-top:12px">📄 리포트 PDF로 저장</button>` : ''}
@@ -766,7 +793,7 @@
       view.innerHTML = `<div class="page">
         <div class="speech-wrap"><p class="speech">궁합이 좀 안 좋으면 어떤가~\n괜찮네~ (안 괜찮음)</p></div>
         <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
-        ${birthForm({ nameLabel: '내 이름', submit: '내 관계 지도 만들기' })}
+        ${birthForm({ nameLabel: '내 이름', submit: '내 관계 지도 만들기', love: true })}
         <p class="notice">지도는 이 기기에만 저장되네. 친구에게 링크를 보내 함께 채울 수 있네.</p>
       </div>`;
       bindBirthForm(view, data => {
@@ -908,7 +935,7 @@
     view.innerHTML = `<div class="page">
       <div class="speech-wrap"><p class="speech">${esc(host.name)}님이\n자네를 관계 지도에 초대했다네</p></div>
       <div class="mascot-wrap">${mascot('wink', 'heart')}</div>
-      ${birthForm({ submit: '내 궁합 점수 보기' })}
+      ${birthForm({ submit: '내 궁합 점수 보기', love: true })}
       <p class="notice">${auto ? `입력하면 ${esc(host.name)}님 관계 지도에 자네 호랑이가 자동으로 들어가네.<br>이름과 생년월일만 전달되고, 7일 뒤 서버에서 지워지네.` : '입력한 정보는 이 기기에서만 계산되네.'}</p>
     </div>`;
     bindBirthForm(view, async data => {

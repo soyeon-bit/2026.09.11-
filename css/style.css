@@ -594,3 +594,17 @@ body{word-break:keep-all;overflow-wrap:break-word}
 @media (prefers-reduced-motion:reduce){.newb{animation:none}}
 
 .ph .ph-life{display:block;font-size:11px;color:var(--muted,#8a7d6e);margin-top:1px}
+.seg4 button{padding:13px 2px;font-size:15px;white-space:nowrap}
+.rep-checks{list-style:none;padding:0;margin:6px 0 12px}
+.rep-checks li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin:7px 0;font-size:16px}
+.rep-box{background:#fbf6ec;border-left:4px solid var(--accent);border-radius:14px;padding:16px 18px;margin:8px 0 4px}
+.rep-box p{margin:6px 0;line-height:1.65}
+.rep-box p.rb-dot{margin:3px 0 3px 10px;color:var(--ink,#3b2f26)}
+.rep-box b{color:var(--accent)}
+
+.newver{position:fixed;left:50%;bottom:124px;transform:translateX(-50%);z-index:130;display:flex;align-items:center;gap:10px;background:var(--dark);color:#fff;border:0;border-radius:18px;padding:12px 14px 12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.22);font:inherit;text-align:left;width:min(340px,calc(100% - 32px));animation:nvup .35s ease-out;cursor:pointer}
+.newver .nv-ic{font-size:26px}
+.newver b{display:block;font-size:15px}
+.newver small{display:block;font-size:13px;opacity:.75;margin-top:1px}
+.newver .nv-x{margin-left:auto;opacity:.6;padding:4px 6px;font-size:14px}
+@keyframes nvup{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
