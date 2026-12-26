@@ -213,7 +213,7 @@
           <input class="input" name="minute" inputmode="numeric" maxlength="2" placeholder="분" value="${p.minute ?? ''}">
           <label class="chip" style="justify-content:center;border-radius:18px"><input type="checkbox" name="notime" ${p.hour === null ? 'checked' : ''} style="accent-color:var(--accent)"> 모름</label>
         </div>
-        <p class="muted" style="font-size:13px;margin:8px 4px 0">시간을 모르면 시주 없이 풀어주지.</p>
+        <p class="muted" style="font-size:13px;margin:8px 4px 0">시간을 몰라도 나머지 여섯 글자로 풀어주지.</p>
         ${opts.save ? `<label class="check"><input type="checkbox" name="save" ${opts.saveDefault ? 'checked' : ''}> 이 사주 저장하기</label>` : '<div style="height:20px"></div>'}
         <button class="btn" type="submit">${opts.submit || '사주 보러 가기'}</button>
       </form>`;
@@ -265,6 +265,20 @@
   }
   // 리포트 글에서 '계미(癸未)', '사(死)' 같은 한자 괄호를 빼서 쉽게 읽히게
   const noHz = t => String(t).replace(/\s*\([\u3400-\u9fff\uf900-\ufaff][\u3400-\u9fff\uf900-\ufaff·・,\s]*\)/g, '');
+  // 화면에 보이는 글자 속 사주 용어(십성·일간·대운 …)를 쉬운 말로 바꿔요. data-raw 칸은 그대로 둬요
+  const EZ_SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/;
+  function ezNode(n) {
+    if (n.nodeType === 3) {
+      const v = n.nodeValue;
+      if (v && Saju.EZ_TEST.test(v) && !(n.parentElement && n.parentElement.closest('[data-raw]'))) { const w = Saju.easy(v); if (w !== v) n.nodeValue = w; }
+    } else if (n.nodeType === 1 && !EZ_SKIP.test(n.tagName) && !n.hasAttribute('data-raw')) {
+      for (const c of n.childNodes) ezNode(c);
+    }
+  }
+  if (Saju.easy && typeof MutationObserver !== 'undefined') {
+    const ezStart = () => { ezNode(document.body); new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') ezNode(m.target); else m.addedNodes.forEach(ezNode); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+    if (document.body) ezStart(); else document.addEventListener('DOMContentLoaded', ezStart);
+  }
   function lines(t) { return String(t).replace(/([.!?])\s+(?=\S)/g, '$1<br>'); } // 문장 끝에서만 줄바꿈 (쉼표로 이어지는 나열·연결은 한 줄로 이어 씀)
   function profileLabel(p) { return `${p.gender === 'F' ? '👩' : '👨'} ${esc(p.name)} <span class="muted">${String(p.y).slice(2)}.${String(p.m).padStart(2, '0')}.${String(p.d).padStart(2, '0')}${p.calendar !== 'solar' ? '(음)' : ''}</span>`; }
   function findProfile(id) { const s = store.get(); return s.saved.find(p => p.id === id) || s.temp[id] || (s.room && s.room.me.id === id ? s.room.me : null); }
@@ -414,9 +428,9 @@
 
       <h3 class="section-title"><span class="em">🪷</span>사주표</h3>
       <p class="muted" style="font-size:14px;margin:0 0 4px">💡 점선 친 글자를 누르면 뜻이 나오네.</p>
-      ${r.hasTime ? '' : '<p class="muted" style="font-size:13px;margin:0 0 10px">시간을 모르면 시주는 계산하지 않네.</p>'}
+      ${r.hasTime ? '' : '<p class="muted" style="font-size:13px;margin:0 0 10px">시간을 모르면 태어난 시 기둥은 빼고 보네.</p>'}
       <div class="pillars">
-        ${r.pillars.map(pp => `<div class="ph"><span class="dot" data-tip="${esc(Saju.PILLAR_DESC[pp.label])}">${pp.label}</span><small class="ph-life">${({시주:'말년',일주:'중년',월주:'청년',연주:'초년'})[pp.label] || ''}</small></div>`).join('')}
+        ${r.pillars.map(pp => `<div class="ph"><span class="dot" data-tip="${esc(Saju.PILLAR_DESC[pp.label])}">${({ 시주: '태어난 시', 일주: '태어난 날', 월주: '태어난 달', 연주: '태어난 해' })[pp.label] || pp.label}</span><small class="ph-life">${({시주:'말년',일주:'중년',월주:'청년',연주:'초년'})[pp.label] || ''}</small></div>`).join('')}
         ${r.pillars.map(pp => pp.unknown ? `<div class="cell unknown"><div class="hz">?</div></div>` : cellHtml(pp.stem)).join('')}
         ${r.pillars.map(pp => pp.unknown ? `<div class="cell unknown"><div>시간<br>미상</div></div>` : cellHtml(pp.branch)).join('')}
       </div>
@@ -424,15 +438,15 @@
       <h3 class="section-title"><span class="em">🌿</span>오행 균형</h3>
       ${r.counts.map((c, i) => `<div class="bar"><span class="dot" data-tip="${esc(Saju.EL_DESC[i])}">${Saju.EL[i]}</span><div class="track"><div class="fill" style="width:0;background:${colors[i]}" data-w="${(c / maxC) * 100}"></div></div><span>${c}</span></div>`).join('')}
 
-      ${(() => { const L = Saju.salGwi(r); return `<h3 class="section-title"><span class="em">🔖</span>내 사주 속 살·귀인</h3>${L.length ? `<div class="salgwi">${L.map(x => `<div class="sg"><span class="em">${x.em}</span><div><b>${x.name}<small>${x.hj}</small></b><p>${x.easy}</p></div></div>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">살(煞)은 나쁜 게 아니라 “강하게 쓰이는 기운”이라는 뜻일세. 자세한 쓰임은 심층 리포트 6장에서 풀어주지.</p>` : `<p class="muted">눈에 띄는 살이나 귀인 없이 고르게 짜인 사주일세. 큰 굴곡 없이 내 힘으로 쌓아가는 타입이지.</p>`}`; })()}
-      <h3 class="section-title"><span class="em">⭐</span>용신·기신, 운 좌표</h3>
+      ${(() => { const L = Saju.salGwi(r); return `<h3 class="section-title"><span class="em">🔖</span>내 사주 속 살·귀인</h3>${L.length ? `<div class="salgwi">${L.map(x => `<div class="sg"><span class="em">${x.em}</span><div><b>${Saju.EZ_SAL[x.name] || x.name}<small data-raw>${x.name}</small></b><p>${x.easy}</p></div></div>`).join('')}</div><p class="muted" style="font-size:13px;margin:6px 0 0">살(煞)은 나쁜 게 아니라 “강하게 쓰이는 기운”이라는 뜻일세. 자세한 쓰임은 심층 리포트 6장에서 풀어주지.</p>` : `<p class="muted">눈에 띄는 살이나 귀인 없이 고르게 짜인 사주일세. 큰 굴곡 없이 내 힘으로 쌓아가는 타입이지.</p>`}`; })()}
+      <h3 class="section-title"><span class="em">⭐</span>나에게 필요한 기운·조심할 기운</h3>
       <p class="sub"><b class="hand" style="font-size:20px">${Saju.STEMS_KO[r.dayStem]}${Saju.EL[r.me]} 일간 · ${r.strengthTxt}</b> · 핵심 용신은 ${Saju.EL[r.core]}(${Saju.EL_HANJA[r.core]}) — ${r.johu !== null ? '태어난 계절에 꼭 필요한 기운이라,' : '사주의 균형을 잡아주는 기운이라,'} 이 오행이 들어오면 일이 잘 풀리네.</p>
       <div class="yk">
         <div class="box good"><h4>⊕ 용신 (도움)</h4><div class="v">${r.yong.map(i => `${Saju.EL[i]}(${Saju.EL_HANJA[i]})`).join(' / ')}</div><p>이 오행 운이 들어오면 잘 풀리는 시기일세.</p></div>
         <div class="box bad"><h4>⊖ 기신 (조심)</h4><div class="v">${r.gi.map(i => `${Saju.EL[i]}(${Saju.EL_HANJA[i]})`).join(' / ')}</div><p>이 오행 운이 강할 때는 한 발 물러서게.</p></div>
       </div>
 
-      <h3 class="section-title"><span class="em">🛤️</span>대운, 10년 단위 흐름</h3>
+      <h3 class="section-title"><span class="em">🛤️</span>10년마다 바뀌는 운의 흐름</h3>
       <p class="sub">현재 만 <b style="color:var(--accent)">${r.manAge}세</b>${nowDy ? ` · ${nowDy.ko} 대운 (${nowDy.start}~${nowDy.end}세)` : ''}</p>
       <div class="grid4">${r.daYun.map(d => `<div class="dy ${d === nowDy ? 'now' : ''}"><small>${d === nowDy ? '지금 ' : ''}${d.start}~${d.end}세</small><b>${d.ko}</b></div>`).join('')}</div>
       <p class="muted" style="font-size:13px">${r.forward ? '순행' : '역행'} · 실제 절기 시각 기준 · 나이는 한국식 세는나이</p>
@@ -553,7 +567,7 @@
     } catch (e) { }
   }
   function chapterExtra(c) {
-    if (c.kind === 'grid') return `<table class="mtab"><tr><th></th>${c.data.map(x => `<th>${x.k}</th>`).join('')}</tr><tr><td>간지</td>${c.data.map(x => `<td><b>${x.gz}</b></td>`).join('')}</tr><tr><td>천간</td>${c.data.map(x => `<td>${x.stem}</td>`).join('')}</tr><tr><td>지지</td>${c.data.map(x => `<td>${x.branch}</td>`).join('')}</tr></table>`;
+    if (c.kind === 'grid') return `<table class="mtab"><tr><th></th>${c.data.map(x => `<th>${x.k}</th>`).join('')}</tr><tr><td>글자</td>${c.data.map(x => `<td><b>${x.gz}</b></td>`).join('')}</tr><tr><td>천간</td>${c.data.map(x => `<td>${x.stem}</td>`).join('')}</tr><tr><td>지지</td>${c.data.map(x => `<td>${x.branch}</td>`).join('')}</tr></table>`;
     if (c.kind === 'unseong') return `<div class="unbars">${c.data.map(x => `<div><i style="height:${x.lv * 18}px"></i><b>${x.u}</b><small>${x.k}</small></div>`).join('')}</div>`;
     if (c.kind === 'years') return `<div class="yrline">${c.data.map(x => `<div class="s${x.stars}"><i style="height:${x.stars * 14}px"></i><small>${String(x.y).slice(2)}</small></div>`).join('')}</div>`;
     if (c.kind === 'months') return `<div class="yrline">${c.data.map(x => `<div class="s${x.stars}"><i style="height:${x.stars * 14}px"></i><small>${x.m}월</small></div>`).join('')}</div>`;
@@ -591,7 +605,7 @@
   }
 
   function cellHtml(x) {
-    return `<div class="cell ${elClass(x.el)}"><span class="el">${Saju.EL[x.el]}</span><div class="hz">${x.hz}</div><div class="ko"><span class="dot" data-tip="${esc(Saju.EL_DESC[x.el])}">${x.ko}</span></div><div class="tg"><span class="dot" data-tip="${esc(Saju.TG_DESC[x.tg] || '')}">${x.tg}</span></div></div>`;
+    return `<div class="cell ${elClass(x.el)}"><span class="el">${Saju.EL[x.el]}</span><div class="hz">${x.hz}</div><div class="ko"><span class="dot" data-tip="${esc(Saju.EL_DESC[x.el])}">${x.ko}</span></div><div class="tg"><span class="dot" data-tip="${esc(Saju.TG_DESC[x.tg] || '')}">${Saju.EZ_TEN[x.tg] || x.tg}</span></div></div>`;
   }
 
   /* 풀이 열기: 엽전 1닢 쓰고 열기 (엽전은 「엽전」 화면에서 카카오페이로 묶음 결제) */
