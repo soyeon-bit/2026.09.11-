@@ -250,6 +250,12 @@
     });
   }
 
+  // 한 번 넣은 내 사주는 보관함에 담아요 (같은 사람이면 새로 안 만듦) → 다시 입력할 필요 없게
+  function keepMine(data) {
+    let id; const k = pKey(data);
+    store.set(s => { const hit = (s.saved || []).find(x => pKey(x) === k && x.name === data.name); if (hit) id = hit.id; else { id = uid(); (s.saved = s.saved || []).unshift({ id, ...data, at: Date.now() }); } });
+    return id;
+  }
   // 사람마다 그 사람 일간 오행에 맞는 호랑이 (목 아기범 · 화 복숭범 · 토 누렁범 · 금 흰범 · 수 잿빛범 / 범이는 '나')
   const TIGER_EL = ['t6', 't4', 't3', 't2', 't5'];
   function tigerOf(p) {
@@ -750,6 +756,7 @@
         <p class="notice">지도는 이 기기에만 저장되네. 친구에게 링크를 보내 함께 채울 수 있네.</p>
       </div>`;
       bindBirthForm(view, data => {
+        keepMine(data);
         store.set(s => { s.room = { me: { id: uid(), ...data }, people: s.pendingAdd ? [{ id: uid(), ...s.pendingAdd }] : [], at: Date.now() }; delete s.pendingAdd; });
         route();
       });
@@ -892,7 +899,7 @@
     bindBirthForm(view, async data => {
       const sent = auto ? (await api('link?reply=' + encodeURIComponent(String(code).slice(2)), { p: pBody(data) })).ok : false;
       const c = Saju.compat(Saju.compute(host), Saju.compute(data));
-      const t = Saju.typeOf(Saju.compute(data));
+      const t = Saju.typeOf(Saju.compute(data)), myId = keepMine(data);
       view.innerHTML = `<div class="page center">
         <div class="mascot-wrap">${mascot('smile', 'heart')}</div>
         <h1 class="big-title">${esc(host.name)} ♥ ${esc(data.name)}</h1>
@@ -903,6 +910,8 @@
         ${sent ? `<div class="card line center" style="margin-top:14px"><b>🐯 ${esc(host.name)}님 지도에 들어갔네!</b><p class="muted" style="font-size:13px;margin:6px 0 0">${esc(host.name)}님이 관계 지도를 열면 자네 호랑이가 보이네</p></div>
         <button class="btn ghost" id="sendBack" style="margin-top:10px">💬 ${esc(host.name)}에게 들어왔다고 알려주기</button>` : `<button class="btn kakao" id="sendBack" style="margin-top:14px">💬 ${esc(host.name)}에게 내 자리 보내기</button>
         <p class="muted" style="font-size:13px;margin:6px 0 0">${esc(host.name)}님이 이 링크를 누르면 지도에 내 호랑이가 들어가네</p>`}
+        <a class="btn" href="#/result/${myId}" style="margin-top:10px;display:block;text-decoration:none">📜 내 사주풀이 보기</a>
+        <p class="muted" style="font-size:13px;margin:6px 0 0">방금 넣은 사주로 바로 열리네 · 보관함에도 담아뒀네</p>
         <button class="btn ghost" id="mkMap" style="margin-top:10px">나도 관계 지도 만들기</button>
         <p class="muted" style="font-size:13px;margin:6px 0 0">누르면 ${esc(host.name)}님이 자네 지도에 바로 들어가네</p>
       </div>`;
@@ -972,7 +981,7 @@
     $$('#modeSeg button', view).forEach(b => b.onclick = () => { store.set(s => s.coupleDraft = { ...dr, mode: b.dataset.v }); route(); });
     const bk = $('#back', view); if (bk) bk.onclick = e => { e.preventDefault(); store.set(s => s.coupleDraft = { mode: dr.mode, step: 0 }); route(); };
     bindBirthForm(view, data => {
-      if (step === 0) { store.set(s => s.coupleDraft = { mode: dr.mode, step: 1, me: data }); route(); window.scrollTo(0, 0); return; }
+      if (step === 0) { keepMine(data); store.set(s => s.coupleDraft = { mode: dr.mode, step: 1, me: data }); route(); window.scrollTo(0, 0); return; }
       const id = 'c' + uid();
       store.set(s => { (s.couples = s.couples || []).unshift({ id, mode: dr.mode, a: dr.me, b: data, at: Date.now() }); s.coupleDraft = { mode: dr.mode, step: 0 }; });
       location.hash = '#/couple/' + id;
