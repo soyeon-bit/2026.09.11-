@@ -253,7 +253,7 @@
   // 한 번 넣은 내 사주는 보관함에 담아요 (같은 사람이면 새로 안 만듦) → 다시 입력할 필요 없게
   function keepMine(data) {
     let id; const k = pKey(data);
-    store.set(s => { const hit = (s.saved || []).find(x => pKey(x) === k && x.name === data.name); if (hit) id = hit.id; else { id = uid(); (s.saved = s.saved || []).unshift({ id, ...data, at: Date.now() }); } });
+    store.set(s => { const hit = (s.saved || []).find(x => pKey(x) === k && x.name === data.name); if (hit) id = hit.id; else { id = uid(); (s.saved = s.saved || []).unshift({ ...data, id, at: Date.now() }); } });
     return id;
   }
   // 사람마다 그 사람 일간 오행에 맞는 호랑이 (목 아기범 · 화 복숭범 · 토 누렁범 · 금 흰범 · 수 잿빛범 / 범이는 '나')
@@ -882,7 +882,8 @@
       <div class="manual">${x.c.notes.length ? x.c.notes.map(n => `<div class="mi" style="grid-template-columns:24px 1fr"><span>·</span><span class="v">${bum(n)}</span></div>`).join('') : '<p class="sub">특별히 부딪히거나 끌리는 요소 없이 무난한 사이일세.</p>'}</div>
       <p class="sub" style="font-size:14px;margin-top:12px">${bum(x.g.desc)}</p>
       <p class="notice">궁합 점수는 명리학 기반 참고용 재미 콘텐츠일세.</p>
-      <button class="btn" id="cl" style="margin-top:14px">닫기</button>`, m => $('#cl', m).onclick = closeModal);
+      <button class="btn" id="myRes" style="margin-top:14px">📜 내 사주풀이 보러가기</button>
+      <button class="btn ghost" id="cl" style="margin-top:10px">닫기</button>`, m => { $('#cl', m).onclick = closeModal; $('#myRes', m).onclick = () => { const id = keepMine(me); closeModal(); location.hash = '#/result/' + id; }; });
   }
 
   async function pageJoin(code) {
