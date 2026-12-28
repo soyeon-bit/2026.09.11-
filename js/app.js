@@ -256,6 +256,7 @@
       if ($('.seg[data-name="love"]', f)) data.love = segv('love') || '';
       if (!data.name) return toast('이름을 적어주게');
       if (!data.gender) return toast('성별을 골라주게');
+      if (data.love === '') return toast('내 상태(미혼·기혼)를 골라주게');
       if (!(data.y >= 1900 && data.y <= 2100) || !(data.m >= 1 && data.m <= 12) || !(data.d >= 1 && data.d <= 31)) return toast('생년월일을 다시 확인해주게');
       if (data.hour !== null && !(data.hour >= 0 && data.hour <= 23)) return toast('시간은 0~23 사이로 적어주게');
       if (data.calendar === 'solar') {
@@ -482,6 +483,10 @@
 
       ${unlocked ? `<div class="print-cover"><img src="assets/tigers/cut/t1.webp" alt=""><div class="pc-tag">범선생 · 상세 사주 리포트</div><h1>${esc(p.name)}님의 사주 공략집</h1><p class="pc-gz">${r.pillars[1].stem.ko}${r.pillars[1].branch.ko}(${r.pillars[1].stem.hz}${r.pillars[1].branch.hz}) 일주 · ${r.strength}</p><p class="pc-d">양력 ${r.solarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ' · 시간 모름'}</p><p class="pc-by">풀이 ${CONFIG.mascot}</p></div>` : ''}
       ${typeof srvUntilR !== 'undefined' && srvUntilR ? `<p class="view-until">📅 ${new Date(srvUntilR).toLocaleDateString('ko-KR')}까지 다시 볼 수 있네 · PDF로 저장해두면 계속 볼 수 있네</p>` : ''}
+      ${!p.love && r.age < 60 && s.saved.some(x => x.id === id) ? `<div class="ask-love">
+        <div class="al-q"><span class="al-ic">💍</span><div><b>${esc(p.name)}님은 결혼하셨나?</b><small>알려주면 연애·결혼 풀이를 상황에 맞게 고쳐주지.</small></div></div>
+        <div class="seg al-seg">${LOVE_OPTS.map(([v, t]) => `<button type="button" data-love="${v}">${t}</button>`).join('')}</div>
+      </div>` : ''}
       <div class="rep-cover">
         <div class="rc-tag">PREMIUM REPORT</div>
         <h3>${esc(p.name)}님 사주 심층 리포트</h3>
@@ -513,6 +518,7 @@
     $('#shareBtn').onclick = () => sajuShareSheet(p);
     const sv = $('#sumSave', view); if (sv) sv.onclick = () => saveSummaryImage(r, p);
     if (unlocked) loadIlju(r, view, p.name, srvIlju);
+    $$('.ask-love [data-love]', view).forEach(bt => bt.onclick = () => { const v = bt.dataset.love; store.set(st => { const hit = st.saved.find(x => x.id === id); if (hit) hit.love = v; }); toast(v === 'married' ? '부부운·가정운으로 다시 풀어주지' : '연애운·결혼운으로 풀어주지'); pageResult(id); });
     $$('.toc a', view).forEach(a => a.onclick = e => { e.preventDefault(); const d = $('#ch' + a.dataset.ch, view); if (a.classList.contains('lk')) { unlockFlow(id, 'report', { kind: 'report', p: pBody(p) }); return; } d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     const pb = $('#pdfBtn', view); if (pb) pb.onclick = () => { $$('details.chap', view).forEach(d => d.open = true); setTimeout(() => window.print(), 300); };
   }

@@ -608,3 +608,10 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .newver small{display:block;font-size:13px;opacity:.75;margin-top:1px}
 .newver .nv-x{margin-left:auto;opacity:.6;padding:4px 6px;font-size:14px}
 @keyframes nvup{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+
+.ask-love{background:#fff8ec;border:1.5px solid #e9cf9f;border-radius:18px;padding:16px;margin:18px 0 12px}
+.ask-love .al-q{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.ask-love .al-ic{font-size:28px;line-height:1}
+.ask-love b{display:block;font-size:17px}
+.ask-love small{display:block;color:var(--muted,#8a7c6e);font-size:14px;margin-top:3px;line-height:1.5}
+.ask-love .al-seg{margin:0}
