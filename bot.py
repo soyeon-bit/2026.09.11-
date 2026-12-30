@@ -10,124 +10,22 @@ from __future__ import annotations
 
 import logging
 import os
-import re
-from collections import defaultdict, deque
-from dataclasses import dataclass, field
-from pathlib import Path
 
-import anthropic
 import discord
-import yaml
 from discord import app_commands
-from dotenv import load_dotenv
 
-load_dotenv()
+from team import (
+    LEADER_ID, REPLY_INSTRUCTION, TASK_INSTRUCTION, TEAM, Employee,
+    ask, forget, meeting_turn, meeting_wrapup, remember,
+)
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-log = logging.getLogger("ai-team")
+log = logging.getLogger("ai-team.discord")
 
-MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
-HISTORY_LIMIT = int(os.getenv("HISTORY_LIMIT", "30"))  # 채널별로 기억할 최근 메시지 수
 CATEGORY_NAME = os.getenv("TEAM_CATEGORY", "🏢 AI 팀")
 MEETING_CHANNEL = os.getenv("MEETING_CHANNEL", "전체회의")
 WEBHOOK_NAME = "AI 직원"
 DISCORD_LIMIT = 2000
-
-
-# ───────────────────────── 직원 명부 ─────────────────────────
-
-
-@dataclass
-class Employee:
-    id: str
-    name: str
-    title: str
-    prompt: str
-    emoji: str = ""
-    avatar: str = ""
-    channel: str = ""
-    aliases: list[str] = field(default_factory=list)
-    effort: str = "medium"
-
-    @property
-    def display(self) -> str:
-        return f"{self.emoji} {self.name} | {self.title}".strip()
-
-    def called_in(self, text: str) -> bool:
-        return any(word and word in text for word in [self.name, *self.aliases])
-
-
-def load_team(path: str = "employees.yaml") -> tuple[str, str, dict[str, Employee]]:
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    team = {e["id"]: Employee(**e) for e in data["employees"]}
-    leader = data.get("leader") or next(iter(team))
-    return data.get("company", ""), leader, team
-
-
-COMPANY, LEADER_ID, TEAM = load_team(os.getenv("EMPLOYEES_FILE", "employees.yaml"))
-
-
-def system_prompt(emp: Employee) -> str:
-    roster = "\n".join(f"- {e.name} ({e.title})" for e in TEAM.values())
-    return (
-        f"당신은 '{emp.name}', 직함은 '{emp.title}'입니다. 디스코드 서버에서 대표와 동료 AI 직원들과 함께 일합니다.\n\n"
-        f"## 회사 정보\n{COMPANY}\n\n"
-        f"## 팀원\n{roster}\n\n"
-        f"## 나의 역할\n{emp.prompt}\n\n"
-        "## 대화 규칙\n"
-        "- 한국어로, 동료에게 말하듯 자연스럽고 간결하게 답합니다. 디스코드 마크다운을 써도 됩니다.\n"
-        "- 이름표('[이름]:')를 붙이지 말고 본문만 씁니다.\n"
-        "- 내 전문 분야가 아닌 일은 맞는 동료 이름을 언급해 넘깁니다.\n"
-        "- 다른 직원의 말을 반복하지 말고, 내 관점에서 새로 보탤 것만 말합니다.\n"
-        "- 확인하지 않은 사실이나 수치를 지어내지 않습니다."
-    )
-
-
-# ───────────────────────── 대화 기록 ─────────────────────────
-
-# 채널 id → 최근 메시지 [(말한 사람, 내용)]
-history: dict[int, deque[tuple[str, str]]] = defaultdict(lambda: deque(maxlen=HISTORY_LIMIT))
-
-
-def transcript(channel_id: int) -> str:
-    lines = [f"[{who}] {text}" for who, text in history[channel_id]]
-    return "\n".join(lines) if lines else "(아직 대화 없음)"
-
-
-# ───────────────────────── Claude 호출 ─────────────────────────
-
-claude = anthropic.AsyncAnthropic()
-
-
-async def ask(emp: Employee, channel_id: int, instruction: str) -> str:
-    """직원 한 명에게 지금까지의 채널 대화를 보여 주고 다음 발언을 받아 온다."""
-    content = (
-        f"## 채널 최근 대화\n{transcript(channel_id)}\n\n"
-        f"## 지금 할 일\n{instruction}"
-    )
-    try:
-        resp = await claude.beta.messages.create(
-            model=MODEL,
-            max_tokens=16000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",  # 안전 필터로 거절되면 서버가 다른 모델로 자동 재시도
-            output_config={"effort": emp.effort},
-            system=[{"type": "text", "text": system_prompt(emp), "cache_control": {"type": "ephemeral"}}],
-            messages=[{"role": "user", "content": content}],
-        )
-    except anthropic.RateLimitError:
-        return "⏳ 지금 요청이 너무 많아요. 잠시 후 다시 불러 주세요."
-    except anthropic.AuthenticationError:
-        return "🔑 Claude API 키가 올바르지 않습니다. `.env`의 ANTHROPIC_API_KEY를 확인해 주세요."
-    except anthropic.APIStatusError as e:
-        log.exception("Claude API error")
-        return f"⚠️ Claude API 오류 ({e.status_code})"
-    except anthropic.APIConnectionError:
-        return "🌐 Claude API에 연결하지 못했습니다."
-
-    if resp.stop_reason == "refusal":
-        return "🙅 이 요청은 도와드리기 어렵습니다."
-    text = "".join(b.text for b in resp.content if b.type == "text").strip()
-    return text or "(할 말이 없습니다)"
 
 
 # ───────────────────────── 디스코드 ─────────────────────────
@@ -189,12 +87,12 @@ async def speak(channel: discord.abc.Messageable, emp: Employee, text: str) -> N
             await hook.send(chunk, username=emp.display, avatar_url=emp.avatar or None, **kwargs)
         else:
             await channel.send(f"**{emp.display}**\n{chunk}"[:DISCORD_LIMIT])
-    history[channel.id].append((emp.name, text))
+    remember(channel.id, emp.name, text)
 
 
 async def reply_as(channel: discord.abc.Messageable, emp: Employee, instruction: str) -> str:
     async with channel.typing():
-        text = await ask(emp, channel.id, instruction)
+        text = await ask(emp, channel.id, instruction, "디스코드")
     await speak(channel, emp, text)
     return text
 
@@ -217,7 +115,7 @@ async def on_message(message: discord.Message) -> None:
     if not text:
         return
 
-    history[message.channel.id].append((f"대표 {message.author.display_name}", text))
+    remember(message.channel.id, f"대표 {message.author.display_name}", text)
 
     called = [e for e in TEAM.values() if e.called_in(text)]
     if not called and bot.user in message.mentions:
@@ -226,7 +124,7 @@ async def on_message(message: discord.Message) -> None:
         called = [owner]
 
     for emp in called:  # 여러 명을 부르면 순서대로 답하며, 앞사람 답을 보고 이어 말함
-        await reply_as(message.channel, emp, "대표의 마지막 메시지에 답하세요.")
+        await reply_as(message.channel, emp, REPLY_INSTRUCTION)
 
 
 # ───────────────────────── 슬래시 명령 ─────────────────────────
@@ -274,8 +172,8 @@ async def cmd_setup(interaction: discord.Interaction) -> None:
 async def cmd_task(interaction: discord.Interaction, 직원: app_commands.Choice[str], 내용: str) -> None:
     emp = TEAM[직원.value]
     await interaction.response.send_message(f"📋 **{emp.name}**에게 업무 지시: {내용}")
-    history[interaction.channel.id].append((f"대표 {interaction.user.display_name}", f"[{emp.name}에게 업무 지시] {내용}"))
-    await reply_as(interaction.channel, emp, "대표가 맡긴 업무를 지금 수행하고, 바로 쓸 수 있는 결과물로 보고하세요.")
+    remember(interaction.channel.id, f"대표 {interaction.user.display_name}", f"[{emp.name}에게 업무 지시] {내용}")
+    await reply_as(interaction.channel, emp, TASK_INSTRUCTION)
 
 
 @bot.tree.command(name="회의", description="AI 직원들이 주제를 놓고 회의합니다")
@@ -291,26 +189,18 @@ async def cmd_meeting(
     names = ", ".join(e.name for e in members)
     await interaction.response.send_message(f"## 🗣️ 회의 시작\n**안건:** {주제}\n**참석:** {names}")
     channel = interaction.channel
-    history[channel.id].append((f"대표 {interaction.user.display_name}", f"[회의 안건] {주제}"))
+    remember(channel.id, f"대표 {interaction.user.display_name}", f"[회의 안건] {주제}")
 
     speakers = [e for e in members if e.id != LEADER_ID]
     for r in range(1, 라운드 + 1):
         for emp in speakers:
-            await reply_as(
-                channel, emp,
-                f"회의 {r}라운드입니다. 안건 '{주제}'에 대해 당신의 전문 분야 관점에서 의견을 3~6문장으로 말하세요. "
-                "앞사람 의견에 동의·반박·보완할 점이 있으면 이름을 불러 짚어 주세요.",
-            )
-    await reply_as(
-        channel, leader,
-        f"회의 진행자로서 안건 '{주제}'의 회의를 마무리하세요. 다음 형식으로 정리합니다:\n"
-        "**결정 사항** / **할 일(담당자·기한)** / **대표에게 확인할 질문**",
-    )
+            await reply_as(channel, emp, meeting_turn(주제, r))
+    await reply_as(channel, leader, meeting_wrapup(주제))
 
 
 @bot.tree.command(name="기억삭제", description="이 채널의 대화 기억을 지웁니다")
 async def cmd_forget(interaction: discord.Interaction) -> None:
-    history.pop(interaction.channel.id, None)
+    forget(interaction.channel.id)
     await interaction.response.send_message("🧹 이 채널의 대화 기억을 지웠어요. 새로 시작합니다!")
 
 
