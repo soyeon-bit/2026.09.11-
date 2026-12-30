@@ -615,3 +615,5 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .ask-love b{display:block;font-size:17px}
 .ask-love small{display:block;color:var(--muted,#8a7c6e);font-size:14px;margin-top:3px;line-height:1.5}
 .ask-love .al-seg{margin:0}
+
+.ilju-card .ic-line{color:#5a4a3c;font-size:20px;margin:-4px 0 8px}

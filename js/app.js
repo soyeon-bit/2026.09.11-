@@ -452,9 +452,7 @@
       <p class="big-sub">${CONFIG.mascot}이 풀어주지 · 양력 ${r.solarStr} · 음력 ${r.lunarStr}${r.hasTime ? ` · ${String(p.hour).padStart(2, '0')}:${String(p.minute || 0).padStart(2, '0')}` : ''}</p>
 
       <div class="quote"><div class="qh">${CONFIG.mascot}이 딱 보니께</div>${lines(bum(hl.main))}</div>
-      <p class="center" style="margin:14px 0 0;font-size:20px">${type.em} <b class="hand" style="font-size:28px">${type.name}</b></p>
-      <p class="center hand" style="color:var(--accent);font-size:20px;margin:0">${bum(type.line)}</p>
-      <div id="iljuCard"></div>
+      <div id="iljuCard" data-em="${type.em}" data-line="${esc(bum(type.line))}"></div>
 
       <h3 class="section-title"><span class="em">🪷</span>사주표</h3>
       <p class="muted" style="font-size:14px;margin:0 0 4px">💡 점선 친 글자를 누르면 뜻이 나오네.</p>
@@ -594,7 +592,7 @@
       const T = await (await fetch('data/ilju/titles.json')).json(); const it = T[i]; if (!it) return;
       const box = $('#iljuCard', view); if (!box) return;
       const gz = r.pillars[1].stem.ko + r.pillars[1].branch.ko, hz = r.pillars[1].stem.hz + r.pillars[1].branch.hz;
-      box.innerHTML = `<div class="ilju-card"><div class="ic-tag">${esc(p.name)}님의 일주</div><div class="ic-gz">${gz}<small>(${hz})</small></div><div class="ic-title">“${esc(it.t)}”</div><p class="ic-teaser">${esc(bum(it.s))}</p>
+      box.innerHTML = `<div class="ilju-card"><div class="ic-tag">${esc(p.name)}님의 일주</div><div class="ic-gz">${gz}<small>(${hz})</small></div><div class="ic-title">${box.dataset.em ? box.dataset.em + ' ' : ''}“${esc(it.t)}”</div>${box.dataset.line ? `<p class="ic-line hand">${box.dataset.line}</p>` : ''}<p class="ic-teaser">${esc(bum(it.s))}</p>
         ${unlocked ? `<a href="#" class="ic-go">일주 원고 전체 보기 →</a>` : `<p class="ic-lock">🔒 성격·장단점·인간관계·일 스타일까지<br>${gz} 일주 원고 전체는 <b>${CONFIG.coin} 1개</b>를 내면 볼 수 있네</p>`}</div>`;
       const go = $('.ic-go', box); if (go) go.onclick = e => { e.preventDefault(); const d = $('#ch3', view); d.open = true; d.scrollIntoView({ behavior: 'smooth' }); };
     } catch (e) { }
